@@ -28,6 +28,7 @@ test.describe('Read Tracking - continuous view rendering', () => {
         // display:none until this is turned on in Settings.
         await page.locator('#settings-btn').click();
         await page.locator('#toggle-read-tracking').check();
+        await page.locator('#settings-btn').click();                    // close the menu, as a reader would: it covers part of the page
         await expect(page.locator('.read-tick').first()).toBeVisible();
     });
 

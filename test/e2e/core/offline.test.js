@@ -17,10 +17,11 @@ const savedState = page => page.evaluate(async () => ({
 }));
 
 test.describe('Offline copy (opt-in service worker)', () => {
-    test('by default nothing is downloaded, registered or shown', async ({ page }) => {
+    test('by default nothing is downloaded or registered, and the status line says it is not saved', async ({ page }) => {
         await page.goto('/?sw=on');
         await expect(page.locator('#toggle-offline')).not.toBeChecked();
-        await expect(page.locator('#home-offline-status')).toBeHidden();
+        await expect(page.locator('#home-offline-status')).toHaveText('Not saved. Reading needs internet.');
+        await expect(page.locator('#home-offline-status')).toHaveAttribute('data-state', 'off');
         await page.waitForTimeout(1500);                  // give a worker time to appear if it wrongly would
         expect(await savedState(page)).toEqual({ registrations: 0, caches: [] });
     });

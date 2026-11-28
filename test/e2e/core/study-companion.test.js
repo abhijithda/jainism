@@ -25,7 +25,9 @@ async function startStudy(page, view) {
     await page.locator(`.view-toggle-btn[data-view="${view}"]`).click();
     await page.locator('#settings-btn').click();
     await page.locator('#toggle-study').check();
-    await expect(page.locator('#study-btn')).toBeVisible();
+    // On a phone the Study button lives in the progress ring's card (the header has no room for it).
+    const phone = (page.viewportSize()?.width || 1280) <= 700;
+    await expect(page.locator(phone ? '#progress-btn' : '#study-btn')).toBeVisible();
     await expect(page.locator('#toggle-read-tracking')).toBeChecked();   // Study needs the ticks
     await page.locator('#settings-btn').click();                          // close the menu
 }
@@ -44,9 +46,9 @@ test('continuous view: tick a block, get a nudge, open it, see the question and 
     await nudge.locator('.study-nudge-open').click();
     await expect(page.locator('#study-drawer')).toBeVisible();
     await expect(page.locator('#study-body')).toContainText('how it differs from Loka Moodhata');
-    await page.getByRole('button', { name: 'Show what the book says' }).first().click();
+    await page.getByRole('button', { name: 'Show what the FAQs say' }).first().click();
     await expect(page.locator('#study-body .ai-passage').first()).toBeVisible();
-    await expect(page.locator('#study-body')).toContainText('What the book says about Loka Moodhata');
+    await expect(page.locator('#study-body')).toContainText('What the FAQs say about Loka Moodhata');
     await page.screenshot({ path: 'test-results/study-continuous.png' });
 });
 
@@ -57,7 +59,7 @@ test('book view: a chip in the panel opens that passage in the book', async ({ p
     for (let i = 0; i < 80 && !(await tick.isVisible()); i++) await page.keyboard.press('ArrowRight');
     await tick.click();
     await page.locator('#study-btn').click();
-    await page.getByRole('button', { name: 'Show what the book says' }).first().click();
+    await page.getByRole('button', { name: 'Show what the FAQs say' }).first().click();
     const chip = page.locator('#study-body .ai-passage .ai-cite').first();
     const label = await chip.textContent();
     await chip.click();
@@ -69,7 +71,7 @@ test('"I got it" is remembered across a reload: the same question is not asked a
     await startStudy(page, 'continuous');
     await page.locator(`#${devaBlock.id} .read-tick`).click();
     await page.locator('#study-btn').click();
-    await page.getByRole('button', { name: 'Show what the book says' }).first().click();
+    await page.getByRole('button', { name: 'Show what the FAQs say' }).first().click();
     await page.getByRole('button', { name: /I got it/ }).first().click();
 
     await page.reload();
@@ -98,6 +100,24 @@ test('on a phone the panel and nudge fit the screen and the page does not scroll
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(0);
     await page.screenshot({ path: 'test-results/study-phone.png' });
+});
+
+test('on a phone Study is reached from the progress ring: its card has the Study questions row and the ring shows the count', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await startStudy(page, 'continuous');
+    await expect(page.locator('#study-btn')).toBeHidden();                 // no room in the header
+    await page.locator(`#${devaBlock.id} .read-tick`).click();             // a question is now waiting
+    await expect(page.locator('#progress-badge')).not.toBeEmpty();
+    await page.locator('#progress-btn').click();
+    await expect(page.locator('#progress-pop')).toBeVisible();
+    const row = page.locator('#study-btn-pop');
+    await expect(row).toBeVisible();
+    const card = await page.locator('#progress-pop').boundingBox();
+    expect(card.x).toBeGreaterThanOrEqual(0);
+    expect(card.x + card.width).toBeLessThanOrEqual(360);
+    await row.click();
+    await expect(page.locator('#study-drawer')).toBeVisible();
+    await expect(page.locator('#progress-pop')).toBeHidden();
 });
 
 test('off by default, and nothing study-related shows in print', async ({ page }) => {

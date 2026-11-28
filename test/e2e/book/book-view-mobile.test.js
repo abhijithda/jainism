@@ -137,12 +137,28 @@ test.describe('Phone layout', () => {
         await expectNoSidewaysScroll(page, 'book (after a4 -> dynamic)');
     });
 
-    test('the whole header (search and Settings) is on screen, not cut off', async ({ page }) => {
-        for (const id of ['#search-bar', '#settings-btn', '#zen-mode-btn']) {
+    test('the whole header (Home, search icon, Full screen and Settings) is on screen, not cut off', async ({ page }) => {
+        for (const id of ['#home-btn', '#search-toggle', '#settings-btn', '#zen-mode-btn']) {
             const box = await page.locator(id).boundingBox();
+            expect(box, `${id} is shown`).not.toBeNull();
             expect(box.x).toBeGreaterThanOrEqual(0);
             expect(box.x + box.width).toBeLessThanOrEqual(390);
         }
+    });
+
+    test('the search box is behind the search icon, opens over the header, fits the screen and closes again', async ({ page }) => {
+        await expect(page.locator('#search-bar')).toBeHidden();
+        await page.locator('#search-toggle').click();
+        await page.locator('#search-bar').fill('dev');
+        for (const sel of ['#search-bar', '#omni-menu']) {
+            const box = await page.locator(sel).boundingBox();
+            expect(box.x).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width).toBeLessThanOrEqual(390);
+        }
+        await expect(page.locator('#omni-menu .omni-topic').first()).toBeVisible();
+        await page.locator('#omni-back').click();
+        await expect(page.locator('#search-bar')).toBeHidden();
+        await expect(page.locator('#omni-menu')).toBeHidden();
     });
 
     test('the Settings menu fits inside the screen', async ({ page }) => {
