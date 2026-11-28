@@ -39,6 +39,7 @@ test.describe('Read Tracking - shared mechanism and settings', () => {
     });
 
     test('read state survives a full page reload (localStorage, no login)', async ({ page }) => {
+        await page.locator('#settings-btn').click();                    // close the menu, as a reader would: it covers part of the page
         await page.locator('#q_001_b_1 .read-tick').click();
         await expect(page.locator('#q_001_b_1')).toHaveClass(/read/);
 
