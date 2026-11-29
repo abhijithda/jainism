@@ -146,3 +146,14 @@ body.ai-resizing { user-select: none; cursor: ew-resize; }
 
 /* Read by screen readers (the two cards already say where the model runs), not shown. */
 .ai-config-sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* Phones: the sizes sit inside three nested frames (dialog section, card, rule), so the padding is trimmed and the two
+   status tags stack instead of sitting side by side. Without this the Medium row was about 6px too wide at 390px. */
+@media (max-width: 480px) {
+    .ai-config { padding: 14px 12px; }
+    .ai-config-section { padding: 6px 8px 10px; }
+    .ai-config-option { padding: 8px; }
+    .ai-config-option > :not(.ai-config-tier) { margin-left: 4px; padding-left: 8px; }
+    .ai-config-size { padding: 7px 8px; gap: 8px; }
+    .ai-config-tags { flex-direction: column; align-items: flex-end; gap: 3px; }
+}
