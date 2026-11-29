@@ -1309,7 +1309,8 @@ ai/
   (f16) build; if the device needs the compatibility build, Local's first start offers that one. It costs disk space twice (folder + browser) and a second
   pass of copying. Declining, cancelling or any failure leaves the normal browser download to go ahead; Stop stops. Unit tests with fakes
   (`model-files.test.js`, `model-folder-memory.test.js`, `ai-panel-folder.test.js`, `ai-config.test.js`); real IndexedDB check in
-  `test/e2e/core/model-folder-memory.test.js` (not run yet). **Verify on his machine:** choose a folder, download a size into it, clear site data, reopen
+  `test/e2e/core/model-folder-memory.test.js` (not run yet); the \"Choose a local model\" dialog has layout checks and screenshot baselines in
+  `test/e2e/core/model-dialog.test.js` (baselines not generated yet: run `npm run test:update-snapshots` or the Update Playwright Snapshots workflow once, and review the images). **Verify on his machine:** choose a folder, download a size into it, clear site data, reopen
   Configure (tags, Load now), change the size; the permission prompt after a browser restart; the folder holds the tokenizer files and Local starts with
   no further downloads.
 - **TODO (decide later):** keep or remove the optional Anthropic backend in the proxy (`BACKEND = "anthropic"`, off by default;
