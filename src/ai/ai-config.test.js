@@ -6,6 +6,7 @@ const { openAiConfig, closeAiConfig, isAiConfigOpen } = require('./ai-config');
 const { saveSettings, loadSettings } = require('../core/settings');
 const { KEY_STORAGE_KEY } = require('./engines/custom');
 const modelFiles = require('./engines/model-files');
+const folderMemory = require('./engines/model-folder-memory');
 const { LOCAL_TIERS } = require('./config');
 
 const KEY = 'sk-test-SECRET-123';
@@ -78,7 +79,7 @@ describe('only the chosen engine\u2019s settings are shown', () => {
         $('ai-config-btn').click();
         expect(shown('ai-config-local')).toBe(true);
         expect(shown('ai-config-cloud')).toBe(false);
-        expect($('ai-config-title').textContent).toBe('On-device model');
+        expect($('ai-config-title').textContent).toBe('Choose a local model');
         expect(getComputedStyle($('ai-config-cloud')).display).toBe('none');
         delete navigator.gpu;
     });
@@ -257,53 +258,188 @@ describe('local: a model in this browser, or one already on this computer', () =
         const flushAll = async () => { for (let i = 0; i < 5; i++) await flush(); };
         afterEach(() => { delete window.showDirectoryPicker; jest.restoreAllMocks(); });
 
-        test('the Save button is offered only where a folder can be picked for writing', () => {
+        test('the two choices are named by who runs the model, and the legend is kept for screen readers only', () => {
             openAiConfig({ section: 'local' });
-            expect($('ai-config-save-folder').hidden).toBe(true);
+            const cards = [...document.querySelectorAll('#ai-config-local .ai-config-option > label strong')].map(x => x.textContent);
+            expect(cards).toEqual(['Run a model in this browser', 'Connect to a model server on this computer']);
+            expect(document.querySelector('#ai-config-local > legend').className).toBe('ai-config-sr');
+        });
+
+        test('Choose folder is offered only where a folder can be picked for writing', async () => {
+            openAiConfig({ section: 'local' });
+            await flushAll();
+            expect($('ai-config-choose-folder').hidden).toBe(true);
+            expect($('ai-config-folder-note').textContent).toMatch(/Chrome or Edge/);
             window.showDirectoryPicker = jest.fn();
             closeAiConfig();
             openAiConfig({ section: 'local' });
-            expect($('ai-config-save-folder').hidden).toBe(false);
+            await flushAll();
+            expect($('ai-config-choose-folder').hidden).toBe(false);
+            expect($('ai-config-folder-name').textContent).toBe('No download folder chosen');
         });
 
+        describe('the download folder row', () => {
+            const dir = { name: 'saved-models' };
+            const tags = id => [...$(`ai-tier-status-${id}`).querySelectorAll('span')].map(x => x.textContent);
+            let inBrowser, inFolder, access;
+            beforeEach(() => {
+                inBrowser = [LOCAL_TIERS.small.model];
+                inFolder = [LOCAL_TIERS.medium.model];
+                access = 'granted';
+                window.showDirectoryPicker = jest.fn().mockResolvedValue(dir);
+                window.caches = {};
+                jest.spyOn(folderMemory, 'recallFolder').mockImplementation(async () => dir);
+                jest.spyOn(folderMemory, 'rememberFolder').mockResolvedValue(true);
+                jest.spyOn(folderMemory, 'folderAccess').mockImplementation(async (_h, opts = {}) => (opts.request ? 'granted' : access));
+                jest.spyOn(modelFiles, 'isModelCached').mockImplementation(async id => inBrowser.includes(id));
+                jest.spyOn(modelFiles, 'listFolderModels').mockImplementation(async () => inFolder);
+                jest.spyOn(modelFiles, 'loadRecordLookup').mockResolvedValue(id => ({ model_id: id }));
+            });
+            afterEach(() => { delete window.caches; });
+            const open = async () => { openAiConfig({ section: 'local' }); await flushAll(); };
+            const select = async id => { $(`ai-tier-${id}`).checked = true; $(`ai-tier-${id}`).dispatchEvent(new Event('change', { bubbles: true })); await flushAll(); };
+
+            test('shows the folder, and per size what is in the browser and in the folder', async () => {
+                await open();
+                expect($('ai-config-folder-name').textContent).toBe('saved-models');
+                expect($('ai-config-forget-folder').hidden).toBe(false);
+                expect($('ai-config-choose-folder').textContent).toBe('Change\u2026');
+                expect(tags('small')).toEqual(['In browser']);
+                expect(tags('medium')).toEqual(['Not in browser', 'In folder']);
+                expect(tags('large')).toEqual(['Not downloaded']);
+            });
+
+            test('a size that is in the folder but not the browser offers Load now, which loads only that size', async () => {
+                const load = jest.spyOn(modelFiles, 'loadModelsFromFolder').mockResolvedValue({ restored: [LOCAL_TIERS.medium.model], warnings: [], bytes: 2 * 1024 * 1024 });
+                await open();
+                await select('medium');
+                expect($('ai-config-load-now').hidden).toBe(false);
+                expect($('ai-config-load-now').textContent).toBe('Load Medium now');
+                expect($('ai-config-download-now').hidden).toBe(true);
+                expect($('ai-config-save-folder').hidden).toBe(true);
+                expect($('ai-config-folder-note').textContent).toMatch(/Medium is in your folder but not in this browser/);
+                $('ai-config-load-now').click();
+                await flushAll();
+                expect(folderMemory.folderAccess).toHaveBeenCalledWith(dir, { request: true });
+                expect(load.mock.calls[0][0].modelIds).toEqual([LOCAL_TIERS.medium.model, LOCAL_TIERS.medium.compat]);
+                expect($('ai-config-folder-status').textContent).toMatch(/Loaded Medium/);
+            });
+
+            test('a size in neither place offers to download it into the folder, then loads it', async () => {
+                const download = jest.spyOn(modelFiles, 'downloadModelToFolder').mockResolvedValue({ bytes: 3 * 1024 * 1024 });
+                const load = jest.spyOn(modelFiles, 'loadModelsFromFolder').mockResolvedValue({ restored: [LOCAL_TIERS.large.model], warnings: [], bytes: 1 });
+                await open();
+                await select('large');
+                expect($('ai-config-download-now').hidden).toBe(false);
+                expect($('ai-config-download-now').textContent).toBe('Download Large into folder');
+                expect($('ai-config-load-now').hidden).toBe(true);
+                $('ai-config-download-now').click();
+                await flushAll();
+                expect(folderMemory.folderAccess).toHaveBeenCalledWith(dir, { request: true, mode: 'readwrite' });
+                expect(download.mock.calls[0][0]).toMatchObject({ modelId: LOCAL_TIERS.large.model, dir });
+                expect(load.mock.calls[0][0].modelIds).toEqual([LOCAL_TIERS.large.model]);
+                expect($('ai-config-folder-status').textContent).toMatch(/Downloaded Large \(3 MB\) into the folder and loaded it/);
+            });
+
+            test('a size only in the browser offers Save, which writes into the remembered folder without asking for another', async () => {
+                const save = jest.spyOn(modelFiles, 'saveModelsToFolder').mockResolvedValue({ saved: [LOCAL_TIERS.small.model], skipped: [], bytes: 1024 * 1024 });
+                await open();
+                expect($('ai-config-save-folder').hidden).toBe(false);
+                expect($('ai-config-save-folder').textContent).toBe('Save Small to folder');
+                $('ai-config-save-folder').click();
+                await flushAll();
+                expect(window.showDirectoryPicker).not.toHaveBeenCalled();
+                expect(save.mock.calls[0][0].dir).toBe(dir);
+                expect($('ai-config-folder-status').textContent).toMatch(/Saved Small/);
+            });
+
+            test('when the browser has not allowed reading the folder yet, Check folder asks for it', async () => {
+                access = 'prompt';
+                await open();
+                expect($('ai-config-check-folder').hidden).toBe(false);
+                expect(tags('medium')).toEqual(['Not downloaded']);          // the folder's contents are not known yet
+                expect($('ai-config-folder-note').textContent).toMatch(/Check the folder/);
+                expect($('ai-config-load-now').hidden).toBe(true);
+                access = 'granted';
+                $('ai-config-check-folder').click();
+                await flushAll();
+                expect(folderMemory.folderAccess).toHaveBeenCalledWith(dir, { request: true });
+                expect($('ai-config-check-folder').hidden).toBe(true);
+                expect(tags('medium')).toEqual(['Not in browser', 'In folder']);
+            });
+
+            test('where a folder can be chosen there is no separate "Load from another folder" link or hint', async () => {
+                await open();
+                expect($('ai-config-load-folder').hidden || $('ai-config-load-folder').closest('p').hidden).toBe(true);
+                expect($('ai-config-folder-name').closest('.ai-config-row').hidden).toBe(false);
+            });
+
+            test('Choose folder picks one with write access and remembers it', async () => {
+                folderMemory.recallFolder.mockResolvedValue(null);
+                await open();
+                expect($('ai-config-folder-name').textContent).toBe('No download folder chosen');
+                $('ai-config-choose-folder').click();
+                await flushAll();
+                expect(window.showDirectoryPicker).toHaveBeenCalledWith({ mode: 'readwrite', id: 'pooja-model' });
+                expect(folderMemory.rememberFolder).toHaveBeenCalledWith(dir);
+                expect($('ai-config-folder-status').textContent).toMatch(/remember .saved-models. as the download folder/);
+            });
+
+            test('Forget clears the remembered folder and the row goes back to "none chosen"', async () => {
+                const forget = jest.spyOn(folderMemory, 'forgetFolder').mockImplementation(async () => { folderMemory.recallFolder.mockResolvedValue(null); return true; });
+                await open();
+                $('ai-config-forget-folder').click();
+                await flushAll();
+                expect(forget).toHaveBeenCalled();
+                expect($('ai-config-folder-name').textContent).toBe('No download folder chosen');
+                expect($('ai-config-forget-folder').hidden).toBe(true);
+            });
+        });
+
+        // Load works through a file input (the fallback for browsers without a folder picker).
+        const loadViaFileInput = async () => {
+            Object.defineProperty($('ai-config-folder-input'), 'files', { value: [], configurable: true });
+            $('ai-config-folder-input').dispatchEvent(new Event('change'));
+            await flushAll();
+        };
+
         test('Load reports what it put back into the browser', async () => {
-            window.showDirectoryPicker = jest.fn().mockResolvedValue({});
             jest.spyOn(modelFiles, 'loadRecordLookup').mockResolvedValue(() => ({}));
             jest.spyOn(modelFiles, 'loadModelsFromFolder').mockResolvedValue({ restored: [LOCAL_TIERS.small.model], warnings: ['Note.'], bytes: 3 * 1024 * 1024 });
             openAiConfig({ section: 'local' });
-            $('ai-config-load-folder').click();
-            await flushAll();
+            await loadViaFileInput();
             expect($('ai-config-folder-status').textContent).toMatch(/Loaded Small \(3 MB\).*without downloading.*Note\./);
             expect($('ai-config-load-folder').disabled).toBe(false);
         });
 
-        test('Load says so when the loaded size is not the one selected', async () => {
-            window.showDirectoryPicker = jest.fn().mockResolvedValue({});
+        test('Load restores only the selected size, says a folder without it has none, and never changes the download folder', async () => {
             jest.spyOn(modelFiles, 'loadRecordLookup').mockResolvedValue(() => ({}));
-            jest.spyOn(modelFiles, 'loadModelsFromFolder').mockResolvedValue({ restored: [LOCAL_TIERS.large.model], warnings: [], bytes: 1024 * 1024 });
+            const remember = jest.spyOn(folderMemory, 'rememberFolder');
+            const load = jest.spyOn(modelFiles, 'loadModelsFromFolder').mockResolvedValue({ restored: [LOCAL_TIERS.large.model], warnings: [], bytes: 1024 * 1024 });
             openAiConfig({ section: 'local' });
-            document.getElementById('ai-tier-small').checked = true;
-            $('ai-config-load-folder').click();
-            await flushAll();
-            expect($('ai-config-folder-status').textContent).toMatch(/Loaded Large.*Small.*still download/);
+            document.getElementById('ai-tier-large').checked = true;
+            await loadViaFileInput();
+            expect(load.mock.calls[0][0].modelIds).toEqual([LOCAL_TIERS.large.model, LOCAL_TIERS.large.compat]);
+            expect($('ai-config-folder-status').textContent).toMatch(/Loaded Large.*without downloading/);
+            load.mockRejectedValueOnce(new modelFiles.NoSavedCopyError('That folder has no saved copy of the size you chose.'));
+            await loadViaFileInput();
+            expect($('ai-config-folder-status').textContent).toMatch(/no saved copy of the size you chose/);
+            expect(remember).not.toHaveBeenCalled();
         });
 
         test('Load shows a refused folder\u2019s own explanation', async () => {
-            window.showDirectoryPicker = jest.fn().mockResolvedValue({});
             jest.spyOn(modelFiles, 'loadRecordLookup').mockResolvedValue(() => ({}));
             jest.spyOn(modelFiles, 'loadModelsFromFolder').mockRejectedValue(new modelFiles.ModelFolderError('That folder doesn\u2019t hold a saved model.'));
             openAiConfig({ section: 'local' });
-            $('ai-config-load-folder').click();
-            await flushAll();
+            await loadViaFileInput();
             expect($('ai-config-folder-status').textContent).toBe('That folder doesn\u2019t hold a saved model.');
         });
 
-        test('cancelling the folder picker says nothing', async () => {
-            window.showDirectoryPicker = jest.fn().mockRejectedValue(new DOMException('cancelled', 'AbortError'));
+        test('without a folder picker the Load link is shown, and the download folder row is not', async () => {
             openAiConfig({ section: 'local' });
-            $('ai-config-load-folder').click();
             await flushAll();
-            expect($('ai-config-folder-status').textContent).toBe('');
+            expect($('ai-config-load-folder').closest('p').hidden).toBe(false);
+            expect($('ai-config-folder-name').closest('.ai-config-row').hidden).toBe(true);
         });
 
         test('Save says what it saved, or that nothing is downloaded yet', async () => {
@@ -315,12 +451,12 @@ describe('local: a model in this browser, or one already on this computer', () =
             $('ai-config-save-folder').click();
             await flushAll();
             expect($('ai-config-folder-status').textContent).toMatch(/Saved Medium \(5 MB\)/);
-            // every size's normal and compatibility build is offered to save; only fully downloaded ones are written
-            expect(save.mock.calls[0][0].models).toHaveLength(6);
+            // only the selected size's normal and compatibility build are offered to save (fully downloaded ones are written)
+            expect(save.mock.calls[0][0].models.map(m => m.modelId)).toEqual([LOCAL_TIERS.small.model, LOCAL_TIERS.small.compat]);
             save.mockResolvedValueOnce({ saved: [], skipped: [], bytes: 0 });
             $('ai-config-save-folder').click();
             await flushAll();
-            expect($('ai-config-folder-status').textContent).toMatch(/Nothing to save yet.*downloads once/);
+            expect($('ai-config-folder-status').textContent).toMatch(/Nothing to save: the Small model isn.t fully downloaded.*downloads once/);
         });
 
         test('without a folder picker, Load falls back to a file input (a folder chosen with webkitdirectory)', () => {

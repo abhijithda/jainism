@@ -1290,17 +1290,29 @@ ai/
   (`engines/model-files.test.js`) and the real Cache API plus a real folder handle (`test/e2e/core/model-files.test.js`, using a
   small stand-in model); the real multi-GB model and the real folder picker were not exercised. **Verify on his machine:** save
   after a real download, clear site data, load, confirm Local starts with no network traffic.
-- **Built, not yet verified in a real browser: persistent storage and a remembered folder** (`engines/model-folder-memory.js`, hooks in
-  `engines/local.js`, the offer in `ai-panel.js`, a "Forget remembered folder" button in Configure). (1) When Local's first use starts
-  (the click that sends a question, never page load) the engine calls `navigator.storage.persist()` without waiting for the answer;
-  Chrome decides quietly, Firefox may prompt. It only stops automatic eviction, not the reader clearing site data. (2) Save, and Load
-  through the folder picker, store the folder handle in IndexedDB. When Local is about to download (the model isn't completely cached)
-  the panel offers "Load the saved model from <folder>?"; if the browser still grants read access it loads without asking, otherwise
-  one click is needed (permission is usually asked again each session, so truly automatic loading only happens where the browser kept
-  it). Only the selected size's models are restored; if loading fails nothing is cached and the download goes ahead. Save and Load
-  otherwise cover every size; the selected size only decides which one Local starts. Unit tests with fakes; real IndexedDB check in
-  `test/e2e/core/model-folder-memory.test.js` (not run yet). **Verify on his machine:** the prompt appears only with an empty cache,
-  and the permission prompt after a browser restart.
+- **Built, not yet verified in a real browser: persistent storage, a download folder, and download-into-a-folder-first** (`engines/model-folder-memory.js`,
+  `downloadModelToFolder` in `engines/model-files.js`, hooks in `engines/local.js`, the offers in `ai-panel.js`, the folder row in Configure). (1) When Local's
+  first use starts (the click that sends a question, never page load) the engine calls `navigator.storage.persist()` without waiting for the answer; it only
+  stops automatic eviction, not the reader clearing site data. (2) Everything works on the **selected size only**: Save copies just that size from the
+  browser's cache, Load restores just that size (a folder without it says so), and the manifest keeps other sizes already listed. (3) **Configure, \"On-device
+  model\":** each size shows tags (In browser / Not in browser / Not downloaded, and In folder once the folder is readable). The browser tag is found by
+  looking in the cache for the model id's usual address (`MODEL_HOST`), without loading WebLLM, so it is best effort and cosmetic. Folder row: Choose folder
+  (picker with write access, remembered at once), Change, Forget, and Check folder when the browser hasn't allowed reading it yet. Buttons depend on the
+  selected size: Load X now (in folder, not in browser), Download X into folder (in neither), Save X to folder (only in browser); Save uses the remembered
+  folder when write access is granted. \"Load from a folder\" is only a fallback link for browsers without a folder picker (Firefox, Safari): it loads the selected size through a file input, and those browsers show no download folder row. In Chrome and Edge, Change\u2026 plus Load now covers loading from any folder. (4) Just before Local would download (model not
+  completely cached) the panel loads the selected size from the remembered folder (no question if the browser still allows reading, one click otherwise);
+  if the folder has no copy, or none is chosen, it downloads into the chosen folder (no question if write access is still granted, otherwise one click) or
+  offers \"Choose a folder / Browser only\" (Chrome/Edge on a computer only). `downloadModelToFolder` streams one model (config, file list, weights,
+  tokenizer files, compiled code) to disk, keeps weight files already there at the right size (a resumed download), checks sizes, writes the manifest last;
+  then `loadModelsFromFolder` puts it in the cache. Tokenizer files and compiled code are best effort (WebLLM fetches a missing one itself); the tokenizer list
+  comes from `tokenizer_files` in mlc-chat-config.json, assumed, not yet checked against the real file. The Configure download button fetches the normal
+  (f16) build; if the device needs the compatibility build, Local's first start offers that one. It costs disk space twice (folder + browser) and a second
+  pass of copying. Declining, cancelling or any failure leaves the normal browser download to go ahead; Stop stops. Unit tests with fakes
+  (`model-files.test.js`, `model-folder-memory.test.js`, `ai-panel-folder.test.js`, `ai-config.test.js`); real IndexedDB check in
+  `test/e2e/core/model-folder-memory.test.js` (not run yet); the \"Choose a local model\" dialog has layout checks and screenshot baselines in
+  `test/e2e/core/model-dialog.test.js` (baselines not generated yet: run `npm run test:update-snapshots` or the Update Playwright Snapshots workflow once, and review the images). **Verify on his machine:** choose a folder, download a size into it, clear site data, reopen
+  Configure (tags, Load now), change the size; the permission prompt after a browser restart; the folder holds the tokenizer files and Local starts with
+  no further downloads.
 - **TODO (decide later):** keep or remove the optional Anthropic backend in the proxy (`BACKEND = "anthropic"`, off by default;
   the free Workers AI backend is the default). He tests with his own Anthropic key meanwhile.
 - **Done (after the tags review, 2026-11-16):** the tag boost already existed (a tag hit counts as 3 body hits) and works with the

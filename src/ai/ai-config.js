@@ -15,9 +15,10 @@ import { LOCAL_TIERS } from './config.js';
 import { PROVIDER_INFO, normalizeBaseUrl, isLocalBaseUrl, createKeyStore } from './engines/custom.js';
 import { listServerModels } from './engines/local-server.js';
 import {
-    saveModelsToFolder, loadModelsFromFolder, folderSource, fileListSource, loadRecordLookup, canSaveToFolder, ModelFolderError,
+    saveModelsToFolder, loadModelsFromFolder, downloadModelToFolder, folderSource, fileListSource, loadRecordLookup, canSaveToFolder,
+    ModelFolderError, isModelCached, listFolderModels,
 } from './engines/model-files.js';
-import { rememberFolder, recallFolder, forgetFolder } from './engines/model-folder-memory.js';
+import { rememberFolder, recallFolder, forgetFolder, folderAccess } from './engines/model-folder-memory.js';
 
 const $ = id => document.getElementById(id);
 
@@ -55,27 +56,39 @@ function build() {
     const srcServer = el('input', { type: 'radio', name: 'ai-local-source', value: 'server', id: 'ai-lsource-server' });
 
     const tierList = el('div', { id: 'ai-config-browser', className: 'ai-config-own' });
-    tierList.append(el('p', { className: 'ai-config-hint', text: 'Runs entirely on this device; nothing is sent anywhere. Bigger models usually write better summaries, but take longer to download and need more graphics memory. Only the models listed here are offered.' }));
+    tierList.append(el('p', { className: 'ai-config-hint', text: 'Everything runs on this device and nothing is sent anywhere. Larger sizes write better answers, but take longer to download and need more graphics memory.' }));
     AI_LOCAL_TIERS.forEach(id => {
         const t = LOCAL_TIERS[id];
         const radio = el('input', { type: 'radio', name: 'ai-local-tier', value: id, id: `ai-tier-${id}` });
-        tierList.append(el('label', { className: 'ai-config-tier', htmlFor: `ai-tier-${id}` },
+        tierList.append(el('label', { className: 'ai-config-tier ai-config-size', htmlFor: `ai-tier-${id}` },
             radio,
-            el('span', {},
+            el('span', { className: 'ai-config-size-text' },
                 el('strong', { text: t.label }),
-                el('span', { className: 'ai-config-hint', text: ` \u2014 download ${t.size}, needs ${t.gpu} of graphics memory` }))));
+                el('span', { className: 'ai-config-hint', text: `${t.size} download \u00b7 needs ${t.gpu} of graphics memory` })),
+            el('span', { className: 'ai-config-tags', id: `ai-tier-status-${id}` })));
     });
     // The browser keeps the model until its data is cleared; a copy in a folder survives that.
-    const saveFolder = el('button', { type: 'button', id: 'ai-config-save-folder', className: 'ai-config-small', text: 'Save downloaded model to a folder\u2026' });
-    const loadFolder = el('button', { type: 'button', id: 'ai-config-load-folder', className: 'ai-config-small', text: 'Load a saved model from a folder\u2026' });
-    const forgetFolderBtn = el('button', { type: 'button', id: 'ai-config-forget-folder', className: 'ai-config-small', text: 'Forget remembered folder', hidden: true });
+    const folderName = el('span', { id: 'ai-config-folder-name', className: 'ai-config-folder-name' });
+    const chooseFolder = el('button', { type: 'button', id: 'ai-config-choose-folder', className: 'ai-config-small', text: 'Choose folder\u2026' });
+    const checkFolder = el('button', { type: 'button', id: 'ai-config-check-folder', className: 'ai-config-small', text: 'Check folder', hidden: true });
+    const forgetFolderBtn = el('button', { type: 'button', id: 'ai-config-forget-folder', className: 'ai-config-small', text: 'Forget', hidden: true });
+    const loadNow = el('button', { type: 'button', id: 'ai-config-load-now', className: 'ai-config-small', hidden: true });
+    const downloadNow = el('button', { type: 'button', id: 'ai-config-download-now', className: 'ai-config-small', hidden: true });
+    const saveFolder = el('button', { type: 'button', id: 'ai-config-save-folder', className: 'ai-config-small', text: 'Save to folder' });
+    const loadFolder = el('button', { type: 'button', id: 'ai-config-load-folder', className: 'ai-config-link', text: 'Load from another folder\u2026' });
+    const folderRow = el('div', { className: 'ai-config-row' }, el('span', { className: 'ai-config-label', text: 'Download folder:' }), folderName, chooseFolder, checkFolder, forgetFolderBtn);
+    const loadHint = el('p', { className: 'ai-config-hint' }, loadFolder, ' copies the selected size from a folder you saved earlier into this browser.');
+    const folderNote = el('p', { id: 'ai-config-folder-note', className: 'ai-config-hint' });
     const folderInput = el('input', { type: 'file', id: 'ai-config-folder-input', hidden: true, multiple: true });
     folderInput.setAttribute('webkitdirectory', '');
     const folderStatus = el('p', { id: 'ai-config-folder-status', className: 'ai-config-status', role: 'status' });
     tierList.append(
-        el('p', { className: 'ai-config-hint', text: 'The browser keeps the model until its data is cleared. To avoid downloading it again after that, save a copy to a folder and load it back later. The folder you used is remembered on this device: when Local needs to download a model, it offers to load it from that folder first. Saving and loading cover every size that is downloaded or saved; the size selected above only decides which one Local starts.' }),
-        el('div', { className: 'ai-config-row' }, saveFolder, loadFolder, forgetFolderBtn, folderInput),
-        folderStatus);
+        el('p', { className: 'ai-config-hint', text: 'Clearing the browser\u2019s data also removes the downloaded model. A download folder keeps a copy outside the browser: Local downloads into it first, then loads from it, so a cleared browser never means downloading again. The folder is remembered on this device.' }),
+        folderRow,
+        el('div', { className: 'ai-config-row' }, loadNow, downloadNow, saveFolder, folderInput),
+        folderNote,
+        folderStatus,
+        loadHint);
 
     const serverBase = el('input', { type: 'url', id: 'ai-config-server-base', autocomplete: 'off', spellcheck: false, placeholder: AI_LOCAL_SERVER_DEFAULT_URL });
     const serverModel = el('input', { type: 'text', id: 'ai-config-server-model', autocomplete: 'off', spellcheck: false, placeholder: 'e.g. llama3.2:3b' });
@@ -84,20 +97,24 @@ function build() {
     const serverCheck = el('button', { type: 'button', id: 'ai-config-server-check', className: 'ai-config-small', text: 'Check connection' });
     const serverStatus = el('p', { id: 'ai-config-server-status', className: 'ai-config-status', role: 'status' });
     const serverForm = el('div', { id: 'ai-config-server', className: 'ai-config-own' },
-        el('p', { className: 'ai-config-hint', text: 'Uses a model you already have on this computer, through a local model server such as Ollama (http://localhost:11434/v1) or LM Studio (http://localhost:1234/v1). Nothing is downloaded by this page, and clearing your browser\u2019s data doesn\u2019t remove the model.' }),
-        field('Server address', serverBase, 'Must be on this computer (http://localhost\u2026). The server has to allow requests from this page: Ollama needs its OLLAMA_ORIGINS setting to include this site\u2019s address, LM Studio needs \u201cEnable CORS\u201d. Your browser may also ask whether this site can access devices on your computer; choose Allow.'),
-        field('Model', serverModel, 'The name as the server lists it. \u201cCheck connection\u201d shows what it has. Choose a model installed on this computer: a server can also offer models it runs online, and those would not stay on this computer.'),
+        el('p', { className: 'ai-config-hint', text: 'Connects to a model server already running on this computer, such as Ollama or LM Studio. This page downloads nothing, and clearing the browser\u2019s data doesn\u2019t affect the model.' }),
+        field('Server address', serverBase, 'It must be on this computer (http://localhost\u2026). Ollama\u2019s usual address is http://localhost:11434/v1 and LM Studio\u2019s is http://localhost:1234/v1. The server has to allow requests from this page: Ollama needs this site\u2019s address in its OLLAMA_ORIGINS setting, and LM Studio needs \u201cEnable CORS\u201d. Your browser may also ask whether this site can access devices on your computer; choose Allow.'),
+        field('Model', serverModel, 'The name exactly as the server lists it; \u201cCheck connection\u201d shows what it has. Pick a model installed on this computer: some servers also offer models they run online, and those would not stay on this computer.'),
         serverModels,
         el('div', { className: 'ai-config-row' }, serverCheck),
         serverStatus);
 
-    const tiers = el('fieldset', { id: 'ai-config-local', className: 'ai-config-section' }, el('legend', { text: 'On-device model' }),
-        el('label', { className: 'ai-config-tier', htmlFor: 'ai-lsource-browser' }, srcBrowser,
-            el('span', {}, el('strong', { text: 'In this browser' }), el('span', { className: 'ai-config-hint', text: ' \u2014 downloaded once, then kept by the browser' }))),
-        tierList,
-        el('label', { className: 'ai-config-tier', htmlFor: 'ai-lsource-server' }, srcServer,
-            el('span', {}, el('strong', { text: 'A model already on this computer' }), el('span', { className: 'ai-config-hint', text: ' \u2014 through Ollama, LM Studio or similar' }))),
-        serverForm);
+    const tiers = el('fieldset', { id: 'ai-config-local', className: 'ai-config-section' }, el('legend', { className: 'ai-config-sr', text: 'Where the model runs' }),
+        // Each choice is a card holding its own settings, so everything under "In this browser" (the sizes, the folder)
+        // visibly belongs to it, and the chosen card is the one with the green frame.
+        el('div', { className: 'ai-config-option' },
+            el('label', { className: 'ai-config-tier', htmlFor: 'ai-lsource-browser' }, srcBrowser,
+                el('span', {}, el('strong', { text: 'Run a model in this browser' }), el('span', { className: 'ai-config-hint', text: ' \u2014 nothing to install; downloaded once, then kept by the browser' }))),
+            tierList),
+        el('div', { className: 'ai-config-option' },
+            el('label', { className: 'ai-config-tier', htmlFor: 'ai-lsource-server' }, srcServer,
+                el('span', {}, el('strong', { text: 'Connect to a model server on this computer' }), el('span', { className: 'ai-config-hint', text: ' \u2014 Ollama, LM Studio or similar' }))),
+            serverForm));
 
     // ── Cloud: this site's assistant, or the reader's own service ────────
     const sourceSite = el('input', { type: 'radio', name: 'ai-cloud-source', value: 'site', id: 'ai-source-site' });
@@ -177,7 +194,7 @@ function build() {
     });
 
     // ── Local browser model: save to / load from a folder ────────────────
-    const setFolderBusy = busy => { saveFolder.disabled = busy; loadFolder.disabled = busy; };
+    const setFolderBusy = busy => { [saveFolder, loadFolder, chooseFolder, checkFolder, forgetFolderBtn, loadNow, downloadNow].forEach(b => { b.disabled = busy; }); };
     const showFolderError = err => {
         if (err?.name === 'AbortError') { folderStatus.textContent = ''; return; }   // the reader cancelled the folder picker
         folderStatus.textContent = err instanceof ModelFolderError ? err.message : `That didn\u2019t work: ${err?.message || err}`;
@@ -185,8 +202,65 @@ function build() {
     const mb = bytes => `${Math.round(bytes / (1024 * 1024))} MB`;
     const sizeName = modelId => Object.values(LOCAL_TIERS).find(t => t.model === modelId || t.compat === modelId)?.label || modelId;
     const sizeList = ids => [...new Set(ids.map(sizeName))].join(', ');
-    const refreshForgetButton = async () => { forgetFolderBtn.hidden = !(await recallFolder()); };
-    refreshFolderButton = refreshForgetButton;
+    // Save and Load work on the size selected above only (less disk space, less time).
+    const selectedTierId = () => { const id = document.querySelector('input[name="ai-local-tier"]:checked')?.value || loadSettings().aiLocalModel; return LOCAL_TIERS[id] ? id : 'small'; };
+    const selectedTier = () => LOCAL_TIERS[selectedTierId()];
+
+    // What is where, for the size list and the buttons: which sizes are in the browser, and (when the browser allows
+    // reading the remembered folder) which are in the folder. Looking never downloads or loads anything.
+    const view = { handle: null, access: null, folderIds: null, browser: {} };
+    const tags = (id, texts) => {
+        const box = tierList.querySelector(`#ai-tier-status-${id}`);
+        box.textContent = '';
+        texts.forEach(([text, ok]) => box.append(el('span', { className: ok ? 'ai-config-tag ai-config-tag--ok' : 'ai-config-tag', text })));
+    };
+    const render = () => {
+        const { handle, access, folderIds } = view;
+        const inFolder = id => (folderIds ? folderIds.some(m => m === LOCAL_TIERS[id].model || m === LOCAL_TIERS[id].compat) : null);
+        AI_LOCAL_TIERS.forEach(id => {
+            const B = !!view.browser[id], F = inFolder(id);
+            tags(id, [B ? ['In browser', true] : [F ? 'Not in browser' : 'Not downloaded', false], ...(F ? [['In folder', true]] : [])]);
+        });
+        const picker = canSaveToFolder();
+        folderName.textContent = handle ? handle.name : 'No download folder chosen';
+        chooseFolder.textContent = handle ? 'Change\u2026' : 'Choose folder\u2026';
+        chooseFolder.hidden = !picker;
+        folderRow.hidden = !picker;          // without a folder picker there is no download folder to show
+        loadHint.hidden = picker;            // where a folder can be chosen, "Change\u2026" and "Load now" cover loading; the file-input link is only the fallback
+        forgetFolderBtn.hidden = !handle;
+        checkFolder.hidden = !(handle && access === 'prompt');
+        const tierId = selectedTierId(), T = LOCAL_TIERS[tierId];
+        const B = !!view.browser[tierId], F = inFolder(tierId);
+        loadNow.textContent = `Load ${T.label} now`;
+        downloadNow.textContent = `Download ${T.label} into folder`;
+        saveFolder.textContent = `Save ${T.label} to folder`;
+        loadNow.hidden = !(handle && F === true && !B);
+        downloadNow.hidden = !(picker && handle && F === false && !B);
+        saveFolder.hidden = !(picker && B && F !== true);
+        folderNote.textContent = !handle ? (picker ? 'Choose a folder to keep a copy of the model outside the browser.' : 'Saving to a folder needs Chrome or Edge on a computer. Loading a saved folder works in other browsers.')
+            : F === null ? 'Check the folder to see which sizes it holds.'
+            : F && !B ? `${T.label} is in your folder but not in this browser. Load it now, or Local loads it when you next ask a question.`
+            : !F && !B ? `${T.label} isn\u2019t in your folder yet. Download it into the folder, or Local offers to when you next ask a question.`
+            : F ? `${T.label} is in this browser and in your folder.`
+            : `${T.label} is in this browser but not in your folder yet.`;
+    };
+    let statusRun = 0;
+    const refreshStatus = async () => {
+        const run = ++statusRun;
+        const next = { handle: await recallFolder(), access: null, folderIds: null, browser: {} };
+        if (next.handle) {
+            next.access = await folderAccess(next.handle);
+            if (next.access === 'granted') next.folderIds = await listFolderModels(folderSource(next.handle));
+        }
+        if (window.caches) {
+            for (const id of AI_LOCAL_TIERS) next.browser[id] = (await isModelCached(LOCAL_TIERS[id].model, window.caches)) || (await isModelCached(LOCAL_TIERS[id].compat, window.caches));
+        }
+        if (run !== statusRun) return;           // a newer look is under way
+        Object.assign(view, next);
+        render();
+    };
+    refreshFolderButton = refreshStatus;
+    tierList.querySelectorAll('input[name="ai-local-tier"]').forEach(r => r.addEventListener('change', render));
 
     saveFolder.addEventListener('click', async () => {
         if (!canSaveToFolder()) {
@@ -195,41 +269,38 @@ function build() {
         }
         setFolderBusy(true);
         try {
-            const dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'pooja-model' });
+            // The remembered download folder is used when the browser lets us write to it; otherwise the reader picks one.
+            const known = await recallFolder();
+            let dir = known && (await folderAccess(known, { request: true, mode: 'readwrite' })) === 'granted' ? known : null;
+            dir = dir || await window.showDirectoryPicker({ mode: 'readwrite', id: 'pooja-model' });
             folderStatus.textContent = 'Preparing\u2026';
             const lookup = await loadRecordLookup();
-            const models = Object.values(LOCAL_TIERS).flatMap(t => [t.model, t.compat])
+            const tier = selectedTier();
+            const models = [tier.model, tier.compat]
                 .map(modelId => ({ modelId, record: lookup(modelId) })).filter(m => m.record);
             const result = await saveModelsToFolder({ models, dir, caches: window.caches, onProgress: p => { folderStatus.textContent = p.text; } });
             const remembered = result.saved.length && await rememberFolder(dir);
-            if (remembered) refreshForgetButton();
+            refreshStatus();
             folderStatus.textContent = result.saved.length
                 ? `Saved ${sizeList(result.saved)} (${mb(result.bytes)}) to that folder. Keep the folder; \u201cLoad a saved model\u201d puts it back without downloading.${remembered ? ' This device will remember the folder.' : ''}`
-                : 'Nothing to save yet: no model is fully downloaded in this browser. Ask a question with Local first (it downloads once), then save it.';
+                : `Nothing to save: the ${tier.label} model isn\u2019t fully downloaded in this browser. Ask a question with Local first (it downloads once), or choose another size above.`;
         } catch (err) { showFolderError(err); } finally { setFolderBusy(false); }
     });
 
-    const loadFrom = async (source, handle) => {
+    const loadFrom = async source => {
         folderStatus.textContent = 'Checking the folder\u2026';
         const lookup = await loadRecordLookup();
-        const result = await loadModelsFromFolder({ source, recordFor: lookup, caches: window.caches, onProgress: p => { folderStatus.textContent = p.text; } });
-        const remembered = handle ? await rememberFolder(handle) : false;
-        if (remembered) refreshForgetButton();
-        const chosen = LOCAL_TIERS[document.querySelector('input[name="ai-local-tier"]:checked')?.value || loadSettings().aiLocalModel];
-        const hasChosen = !chosen || result.restored.some(id => id === chosen.model || id === chosen.compat);
+        const tier = selectedTier();
+        const result = await loadModelsFromFolder({ source, recordFor: lookup, caches: window.caches, modelIds: [tier.model, tier.compat], onProgress: p => { folderStatus.textContent = p.text; } });
+        refreshStatus();
         folderStatus.textContent = `Loaded ${sizeList(result.restored)} (${mb(result.bytes)}) into this browser.`
-            + (hasChosen ? ' Local will start from it without downloading.' : ` The size selected above (${chosen.label}) wasn\u2019t in that folder, so Local will still download it; choose a size that was loaded to start without downloading.`)
-            + (remembered ? ' This device will remember the folder.' : '')
+            + ' Local will start from it without downloading.'
             + (result.warnings.length ? ' ' + result.warnings.join(' ') : '');
     };
     loadFolder.addEventListener('click', async () => {
         setFolderBusy(true);
         try {
-            if (canSaveToFolder()) {
-                const handle = await window.showDirectoryPicker({ id: 'pooja-model' });
-                await loadFrom(folderSource(handle), handle);
-            }
-            else folderInput.click();          // other browsers: pick the folder with a file input
+            folderInput.click();               // the fallback for browsers without a folder picker: choose the folder with a file input
         } catch (err) { showFolderError(err); } finally { setFolderBusy(false); }
     });
     folderInput.addEventListener('change', async () => {
@@ -237,10 +308,57 @@ function build() {
         try { await loadFrom(fileListSource(folderInput.files)); } catch (err) { showFolderError(err); } finally { folderInput.value = ''; setFolderBusy(false); }
     });
 
+    chooseFolder.addEventListener('click', async () => {
+        setFolderBusy(true);
+        try {
+            const dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'pooja-model' });
+            await rememberFolder(dir);
+            folderStatus.textContent = `This device will remember \u201c${dir.name}\u201d as the download folder.`;
+            refreshStatus();
+        } catch (err) { showFolderError(err); } finally { setFolderBusy(false); }
+    });
+
+    checkFolder.addEventListener('click', async () => {
+        setFolderBusy(true);
+        try {
+            if (view.handle && (await folderAccess(view.handle, { request: true })) !== 'granted') folderStatus.textContent = 'The browser didn\u2019t allow reading that folder.';
+            await refreshStatus();
+        } catch (err) { showFolderError(err); } finally { setFolderBusy(false); }
+    });
+
+    loadNow.addEventListener('click', async () => {
+        setFolderBusy(true);
+        try {
+            const handle = view.handle || await recallFolder();
+            if (!handle) return;
+            if ((await folderAccess(handle, { request: true })) !== 'granted') { folderStatus.textContent = 'The browser didn\u2019t allow reading that folder.'; return; }
+            await loadFrom(folderSource(handle));
+        } catch (err) { showFolderError(err); } finally { setFolderBusy(false); }
+    });
+
+    downloadNow.addEventListener('click', async () => {
+        setFolderBusy(true);
+        try {
+            const handle = view.handle || await recallFolder();
+            if (!handle) return;
+            if ((await folderAccess(handle, { request: true, mode: 'readwrite' })) !== 'granted') { folderStatus.textContent = 'The browser didn\u2019t allow writing to that folder.'; return; }
+            const tier = selectedTier();
+            folderStatus.textContent = 'Preparing\u2026';
+            const lookup = await loadRecordLookup();
+            const record = lookup(tier.model);
+            if (!record) throw new ModelFolderError('This site doesn\u2019t offer that model.');
+            const got = await downloadModelToFolder({ modelId: tier.model, record, dir: handle, onProgress: p => { folderStatus.textContent = p.text; } });
+            folderStatus.textContent = 'Loading it into this browser\u2026';
+            await loadModelsFromFolder({ source: folderSource(handle), recordFor: lookup, caches: window.caches, modelIds: [tier.model], onProgress: p => { folderStatus.textContent = p.text; } });
+            folderStatus.textContent = `Downloaded ${tier.label} (${mb(got.bytes)}) into the folder and loaded it into this browser. Local will start from it without downloading.`;
+            refreshStatus();
+        } catch (err) { showFolderError(err); } finally { setFolderBusy(false); }
+    });
+
     forgetFolderBtn.addEventListener('click', async () => {
         await forgetFolder();
         folderStatus.textContent = 'This device no longer remembers a folder. The folder and its files are untouched.';
-        refreshForgetButton();
+        refreshStatus();
     });
 
     forget.addEventListener('click', () => {
@@ -317,7 +435,6 @@ function populate() {
     $('ai-config-server-model').value = s.aiLocalServer.model;
     $('ai-config-server-status').textContent = '';
     $('ai-config-folder-status').textContent = '';
-    $('ai-config-save-folder').hidden = !canSaveToFolder();
     if (refreshFolderButton) refreshFolderButton();
     $('ai-source-site').checked = s.aiCloudSource !== 'own';
     $('ai-source-own').checked = s.aiCloudSource === 'own';
@@ -347,7 +464,7 @@ export function openAiConfig({ section, onSaved } = {}) {
     populate();
     $('ai-config-local').hidden = !visible.local;
     $('ai-config-cloud').hidden = !visible.cloud;
-    $('ai-config-title').textContent = section === 'local' ? 'On-device model'
+    $('ai-config-title').textContent = section === 'local' ? 'Choose a local model'
         : section === 'cloud' ? 'Cloud assistant'
         : 'AI assistant settings';
     $('ai-config').hidden = false;
