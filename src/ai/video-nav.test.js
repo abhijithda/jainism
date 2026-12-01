@@ -82,6 +82,33 @@ describe('normalizeTranscript', () => {
     });
 });
 
+describe('sound tags in captions', () => {
+    test('"[संगीत]", "[Music]" and "[ಸಂಗೀತ]" are removed from every track, and a cue that was only a tag disappears', () => {
+        const t = normalizeTranscript({
+            lang: 'hi-orig', source: 'captions',
+            segments: [[0, '[संगीत] मराठी पूजा है [संगीत]'], [5, '[संगीत]'], [10, 'अभिषेक   [Applause]  होता है']],
+            alt: [{ lang: 'en', source: 'translated', via: 'gemini', segments: [[0, '[संगीत] Marathi Pooja is [संगीत]'], [5, '[Music]'], [10, 'Abhisheka [ಸಂಗೀತ] is done']] }],
+        });
+        expect(t.segments.map(s => [s.s, s.t])).toEqual([[0, 'मराठी पूजा है'], [10, 'अभिषेक होता है']]);
+        expect(t.alt[0].segments.map(s => [s.s, s.t])).toEqual([[0, 'Marathi Pooja is'], [10, 'Abhisheka is done']]);
+    });
+
+    test('a long bracketed remark is not a sound tag and stays; so do round brackets', () => {
+        const long = '[' + 'x'.repeat(60) + ']';
+        const t = normalizeTranscript({ segments: [[0, `before ${long} after`], [5, 'one (aside) two']] });
+        expect(t.segments[0].t).toBe(`before ${long} after`);
+        expect(t.segments[1].t).toBe('one (aside) two');
+    });
+
+    test('a tag-only cue is never offered as a moment, and the snippet of a hit shows no tag', () => {
+        const idx = createVideoIndex({ data: fixture(), transcripts: { [V1]: transcript([[0, '[Music]'], [4, '[Music] Marathi pooja is [Music]'], [9, 'abhisheka is done with water and milk']]) } });
+        const moments = findMoments(idx, 'pooja');
+        for (const m of moments) expect(String(m.snippet || '')).not.toMatch(/\[/);
+        const music = findMoments(idx, 'music');
+        expect(music.filter(m => m.kind === 'transcript')).toEqual([]);          // the word only occurred inside tags
+    });
+});
+
 describe('translated tracks (alt)', () => {
     const hindi = { lang: 'hi-orig', source: 'captions', segments: [[0, 'नमस्कार'], [60, 'शासन देवता की पूजा भगवान के समान नहीं की जाती']],
         alt: [
@@ -223,6 +250,22 @@ describe('findMoments', () => {
         expect(m.snippet).toContain('aarti');
         expect(m.label).toBe('A-1.1');
         expect(m.source).toBe('captions');
+    });
+
+    test('a video attached to two blocks is labelled with the block the answer shows (not the first one it appears in)', () => {
+        const data = fixture();
+        data[2].blocks[0].videos[0] = { url: `https://www.youtube.com/watch?v=${V1}&t=2m0s`, youtubeId: V1 };       // V1 is now in ba1 AND ba2
+        const idx = createVideoIndex({ data, transcripts: {} });
+        const owners = idx.videos.get(V1).owners.map(o => o.blockId);
+        expect(owners).toEqual(['ba1', 'ba2']);
+        const second = findMoments(idx, 'abhisheka water milk', { passages: [{ id: 'ba2' }] }).find(m => m.videoId === V1);
+        expect(second).toMatchObject({ blockId: 'ba2', start: 120 });
+        expect(second.label).toBe(idx.videos.get(V1).owners[1].label);
+        const first = findMoments(idx, 'abhisheka water milk', { passages: [{ id: 'ba1' }] }).find(m => m.videoId === V1);
+        expect(first).toMatchObject({ blockId: 'ba1', start: 90 });
+        const none = findMoments(idx, 'abhisheka water milk').find(m => m.videoId === V1);
+        expect(['ba1', 'ba2']).toContain(none.blockId);                                // nothing shown: still one of its own blocks, never missing
+        expect(none.label).toBeTruthy();
     });
 
     test('a hand-written mark beats the owner\u2019s start and is shown as the author wrote it', () => {

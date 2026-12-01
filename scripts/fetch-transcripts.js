@@ -6,6 +6,7 @@
 //   node scripts/fetch-transcripts.js                     fetch transcripts for videos that have none yet
 //   node scripts/fetch-transcripts.js --check             no network: list videos without one, exit 1 if any
 //   node scripts/fetch-transcripts.js --reindex           rebuild assets/transcripts/index.json from the files there
+//   node scripts/fetch-transcripts.js --format            rewrite every transcript file with one cue per line (content unchanged)
 //   node scripts/fetch-transcripts.js --import-whisper <videoId> <whisper.json> [--lang kn]
 //                                                         add a transcript made with Whisper (see below)
 //   options: --ids a,b,c            only these videos        --force   fetch everything again
@@ -200,9 +201,32 @@ function writeIndex(dir) {
     return { count: Object.keys(index).length, skipped };
 }
 
+/** A value as JSON on one line, with a space after each comma: `[2, "text"]`. */
+const inline = v => (Array.isArray(v) ? `[${v.map(inline).join(', ')}]` : JSON.stringify(v));
+
+/**
+ * A transcript as text: every field on its own line and every cue (`[seconds, "text"]`) on its own line. A file that is one
+ * single line makes git show every change as a change of the whole file (a 300 KB line), which cannot be reviewed or merged;
+ * with one cue per line a session that adds cues shows exactly those lines. Parses back to the same object, in the same key order.
+ */
+function formatTranscript(value, pad = '') {
+    const next = pad + '  ';
+    if (Array.isArray(value)) {
+        if (value.length && value.every(Array.isArray)) return `[\n${value.map(v => next + inline(v)).join(',\n')}\n${pad}]`;      // a list of cues
+        if (value.some(v => v && typeof v === 'object' && !Array.isArray(v))) return `[\n${value.map(v => next + formatTranscript(v, next)).join(',\n')}\n${pad}]`;   // a list of tracks
+        return inline(value);
+    }
+    if (value && typeof value === 'object') {
+        const keys = Object.keys(value).filter(k => value[k] !== undefined);
+        if (!keys.length) return '{}';
+        return `{\n${keys.map(k => `${next}${JSON.stringify(k)}: ${formatTranscript(value[k], next)}`).join(',\n')}\n${pad}}`;
+    }
+    return JSON.stringify(value);
+}
+
 function writeTranscript(dir, transcript) {
     fs.mkdirSync(dir, { recursive: true });
-    fs.writeFileSync(path.join(dir, `${transcript.videoId}.json`), JSON.stringify(transcript) + '\n');
+    fs.writeFileSync(path.join(dir, `${transcript.videoId}.json`), formatTranscript(transcript) + '\n');
 }
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -285,7 +309,7 @@ async function fetchAltTracks(bin, id, { altLangs, mainLang, cookies, verbose })
 
 // ── Main ──────────────────────────────────────────────────────────────────
 
-const LIST_FLAGS = ['--check', '--reindex', '--force', '--retry-unavailable', '--verbose', '--help'];
+const LIST_FLAGS = ['--check', '--reindex', '--format', '--force', '--retry-unavailable', '--verbose', '--help'];
 const VALUE_FLAGS = ['--ids', '--langs', '--alt-langs', '--lang', '--import-whisper', '--yt-dlp', '--cookies-from-browser'];
 
 function parseArgs(argv) {
@@ -308,6 +332,21 @@ async function main(argv = process.argv.slice(2), root = DEFAULT_ROOT) {
 
     if (args.help) {
         console.log('See the comment at the top of scripts/fetch-transcripts.js for usage.');
+        return 0;
+    }
+
+    if (args.format) {
+        // Rewrites each transcript file in the one-cue-per-line layout; what is in it does not change, and a file already in that
+        // layout is left alone, so this can be run again at any time.
+        const { index } = buildIndex(dir);
+        let changed = 0;
+        for (const id of Object.keys(index)) {
+            const file = path.join(dir, `${id}.json`);
+            const now = fs.readFileSync(file, 'utf8');
+            const text = formatTranscript(JSON.parse(now)) + '\n';
+            if (text !== now) { fs.writeFileSync(file, text); changed++; }
+        }
+        console.log(`Reformatted ${changed} of ${Object.keys(index).length} transcript file(s).`);
         return 0;
     }
 
@@ -458,7 +497,7 @@ async function main(argv = process.argv.slice(2), root = DEFAULT_ROOT) {
 
 module.exports = {
     collectVideoIds, mergeShort, parseJson3, fromWhisper, pickSubtitleFile, buildIndex, makeTranscript, parseArgs, main,
-    writeIndex, writeTranscript,
+    writeIndex, writeTranscript, formatTranscript,
     TRANSCRIPT_DIR, DEFAULT_LANGS, DEFAULT_ALT_LANGS,
 };
 

@@ -2,7 +2,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { collectVideoIds, mergeShort, parseJson3, fromWhisper, pickSubtitleFile, buildIndex, parseArgs, main } = require('./fetch-transcripts');
+const { collectVideoIds, mergeShort, parseJson3, fromWhisper, pickSubtitleFile, buildIndex, parseArgs, main, formatTranscript, writeTranscript } = require('./fetch-transcripts');
 
 const ID = 'bgldj0TMZB4';
 const ID2 = '3Z3uwIGj_VM';
@@ -168,6 +168,66 @@ describe('index and CLI, on a temporary copy of the project', () => {
         // with only one of the two languages translated, the other could still come from YouTube: that needs yt-dlp
         fs.writeFileSync(path.join(dir, `${ID}.json`), JSON.stringify({ videoId: ID, lang: 'hi-orig', segments: [[0, 'x']], alt: [gem('kn')] }));
         expect(await main(['--yt-dlp', 'definitely-not-installed-yt-dlp'], root)).toBe(1);
+    });
+
+    describe('the file layout: one cue per line, so that git can show what changed', () => {
+        const sample = { videoId: ID, lang: 'hi-orig', source: 'captions', fetched: '2026-11-19', segments: [[2, 'पहला "quoted" cue'], [9, 'दूसरा\\cue']],
+            alt: [{ lang: 'kn', source: 'translated', via: 'gemini', model: 'm', segments: [[2, 'ಮೊದಲ'], [9, 'ಎರಡನೇ']] }, { lang: 'en', source: 'translated', segments: [] }], nothing: undefined };
+
+        test('formatTranscript parses back to the same object, with the same keys in the same order, and keeps unicode readable', () => {
+            const text = formatTranscript(sample);
+            expect(JSON.parse(text)).toEqual(JSON.parse(JSON.stringify(sample)));
+            expect(Object.keys(JSON.parse(text))).toEqual(['videoId', 'lang', 'source', 'fetched', 'segments', 'alt']);
+            expect(text).not.toMatch(/\\u[0-9a-f]{4}/i);
+            expect(text).toContain('ಮೊದಲ');
+            expect(text).not.toContain('nothing');
+        });
+
+        test('every cue is on a line of its own, indented under its field; empty lists stay on one line', () => {
+            const lines = formatTranscript(sample).split('\n');
+            expect(lines).toContain('    [2, "पहला \\"quoted\\" cue"],');
+            expect(lines).toContain('    [9, "दूसरा\\\\cue"]');
+            expect(lines).toContain('        [2, "ಮೊದಲ"],');                       // inside the first alt track
+            expect(lines.filter(l => /^\s*\[\d+, /.test(l))).toHaveLength(4);
+            expect(lines.some(l => l.includes('"segments": []'))).toBe(true);
+            expect(lines.every(l => l.length < 200)).toBe(true);
+        });
+
+        test('adding cues to a track changes only those lines (what git then shows): the new cues, and the old last line that gains a comma', () => {
+            const base = { videoId: ID, segments: [[2, 'one'], [9, 'two']] };
+            const more = { ...base, segments: [...base.segments, [20, 'three']] };
+            const a = formatTranscript(base).split('\n');
+            const b = formatTranscript(more).split('\n');
+            expect(b.filter(l => !a.includes(l))).toEqual(['    [9, "two"],', '    [20, "three"]']);
+            expect(a.filter(l => !b.includes(l))).toEqual(['    [9, "two"]']);
+        });
+
+        test('writeTranscript writes that layout and ends the file with a newline', () => {
+            fs.mkdirSync(dir, { recursive: true });
+            writeTranscript(dir, sample);
+            const text = fs.readFileSync(path.join(dir, `${ID}.json`), 'utf8');
+            expect(text.endsWith('}\n')).toBe(true);
+            expect(text.split('\n').length).toBeGreaterThan(10);
+            expect(JSON.parse(text).segments).toEqual(sample.segments);
+        });
+
+        test('--format rewrites files that are one single line, changes nothing in them, skips other files, and can be run again', async () => {
+            fs.mkdirSync(dir, { recursive: true });
+            fs.writeFileSync(path.join(dir, `${ID}.json`), JSON.stringify(sample) + '\n');
+            fs.writeFileSync(path.join(dir, `${ID2}.json`), formatTranscript({ ...sample, videoId: ID2 }) + '\n');      // already in the layout
+            fs.writeFileSync(path.join(dir, 'notes.json'), '{"segments":[[0,"x"]]}');                                      // not a video id
+            fs.writeFileSync(path.join(dir, 'index.json'), '{"keep":"me"}');
+            expect(await main(['--format'], root)).toBe(0);
+            expect(console.log.mock.calls.map(c => c[0]).join('\n')).toMatch(/Reformatted 1 of 2 transcript file/);
+            const after = fs.readFileSync(path.join(dir, `${ID}.json`), 'utf8');
+            expect(after.split('\n').length).toBeGreaterThan(10);
+            expect(JSON.parse(after)).toEqual(JSON.parse(JSON.stringify(sample)));
+            expect(fs.readFileSync(path.join(dir, 'notes.json'), 'utf8')).toBe('{"segments":[[0,"x"]]}');
+            expect(fs.readFileSync(path.join(dir, 'index.json'), 'utf8')).toBe('{"keep":"me"}');
+            console.log.mockClear();
+            expect(await main(['--format'], root)).toBe(0);
+            expect(console.log.mock.calls.map(c => c[0]).join('\n')).toMatch(/Reformatted 0 of 2/);
+        });
     });
 
     test('a translated track in a regional variant (en-US, kn-IN) counts as that language', async () => {

@@ -1,0 +1,200 @@
+# Transcripts: translates the video transcripts with Gemini (and, if you allow it, fetches the transcripts of new videos),
+# then puts the result in ONE rolling Pull Request. It never merges anything: you review and merge.
+#
+# When it runs
+#   - every day, a little after the free Gemini quota resets (midnight Pacific time = 08:00 or 07:00 UTC); the cron time is UTC
+#     and does not follow summer time, so 09:20 UTC is 01:20 or 02:20 Pacific
+#   - when assets/data.json changes on the default branch (a new video link may have been added)
+#   - by hand: Actions -> Transcripts -> Run workflow
+#
+# What it does (each step is skipped when there is nothing to do)
+#   1. Continues on the branch bot/transcripts (or starts it from the default branch), so the work of the earlier runs adds up.
+#   2. FETCH (only with the "fetch" box ticked or the repository variable TRANSCRIPTS_FETCH = true): runs scripts/fetch-transcripts.js
+#      for videos that have no transcript yet. LIMIT: YouTube often refuses yt-dlp when it comes from GitHub's servers (the
+#      video-followup workflow avoids downloads for the same reason). If it is refused you get a warning, not a failure: fetch on
+#      your own computer (node scripts/fetch-transcripts.js), commit, and this workflow does the rest.
+#   3. REPORT: lists videos that still have no transcript, in the run summary.
+#   4. TRANSLATE: scripts/translate-transcripts.js --max-requests N (60 unless you choose otherwise). It only asks Gemini for what is
+#      missing, saves after every batch and stops cleanly when the free quota is used up, so a run can be short and still useful.
+#   5. VERIFY: the data test of the transcripts and the search tests; a run that breaks them commits nothing.
+#   6. Commits assets/transcripts, pushes bot/transcripts, opens the Pull Request (or updates its description) and starts CI.
+#
+# One-time setup
+#   - Repo Settings -> Actions -> General -> Workflow permissions: "Read and write permissions" and
+#     "Allow GitHub Actions to create and approve pull requests" (the same as for content-agent.yml)
+#   - the repository secret GEMINI_API_KEY (already used by the other pipelines)
+#   - optional repository variables: TRANSLATE_GEMINI_MODELS (comma-separated, first = preferred; falls back to GEMINI_MODELS, then
+#     GEMINI_MODEL, then the default of scripts/lib/gemini.js), GEMINI_THINKING_LEVEL (minimal is right for translation) and
+#     TRANSCRIPTS_FETCH
+#
+# Things to know
+#   - The free Gemini quota is per project and per model, and the other pipelines (content agent, typo review, video follow-up)
+#     use the same key: give this job a model they do not use through TRANSLATE_GEMINI_MODELS if they get in each other's way.
+#   - Do not translate the same videos on your own computer at the same time as this workflow runs: both write the same files.
+#   - A commit made with the built-in token does not start other workflows, so CI is started by hand below (as content-agent.yml does).
+#   - GitHub switches scheduled workflows off after 60 days without any activity in the repository.
+
+name: Transcripts
+
+on:
+  schedule:
+    - cron: "20 9 * * *"
+  workflow_dispatch:
+    inputs:
+      fetch:
+        description: "Also fetch transcripts of videos that have none (YouTube may refuse GitHub's servers)"
+        type: boolean
+        default: false
+      max_requests:
+        description: "Most Gemini requests in this run (the free quota is the real limit)"
+        required: false
+        default: "60"
+      report_only:
+        description: "Only report what is missing and what is translated; ask Gemini for nothing, change nothing"
+        type: boolean
+        default: false
+  push:
+    branches: [ main ]
+    paths: [ "assets/data.json" ]
+
+concurrency:
+  group: transcripts
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+env:
+  BASE: ${{ github.event.repository.default_branch }}
+  BRANCH: bot/transcripts
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  transcripts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: 🌿 Continue on the transcripts branch
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin "$BRANCH" > /dev/null 2>&1; then
+            git fetch origin "$BRANCH" && git checkout -B "$BRANCH" "origin/$BRANCH"
+            # bring in what was merged meanwhile; two changes to the same transcript file cannot be merged by a robot
+            if ! git merge --no-edit "origin/$BASE"; then
+              git merge --abort
+              echo "::error::$BRANCH and $BASE both changed the same transcript files (translating on your own computer at the same time?). Merge or close the open Pull Request, delete the branch $BRANCH, and run this again."
+              exit 1
+            fi
+          else
+            git checkout -b "$BRANCH"
+          fi
+
+      - name: 🎞️ Fetch transcripts of new videos (optional)
+        if: github.event.inputs.report_only != 'true' && (github.event.inputs.fetch == 'true' || vars.TRANSCRIPTS_FETCH == 'true')
+        continue-on-error: true
+        run: |
+          # the single-file yt-dlp program from its own releases (no pip: newer runner images refuse system-wide pip installs)
+          sudo curl -fsSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          sudo chmod a+rx /usr/local/bin/yt-dlp
+          node scripts/fetch-transcripts.js || echo "::warning::could not fetch from YouTube (usually refused on GitHub's servers). Run  node scripts/fetch-transcripts.js  on your own computer, commit the files, and this workflow translates them."
+
+      - name: 📋 Videos without a transcript
+        run: |
+          {
+            echo "### Videos without a transcript"
+            echo '```'
+            node scripts/fetch-transcripts.js --check || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 🌐 Translate with Gemini
+        id: translate
+        if: github.event.inputs.report_only != 'true'
+        env:
+          NODE_OPTIONS: --no-warnings
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODELS: ${{ vars.TRANSLATE_GEMINI_MODELS || vars.GEMINI_MODELS }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          GEMINI_THINKING_LEVEL: ${{ vars.GEMINI_THINKING_LEVEL }}
+          GEMINI_THINKING_BUDGET: ${{ vars.GEMINI_THINKING_BUDGET }}
+          MAX_REQUESTS: ${{ github.event.inputs.max_requests || '60' }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::warning::The repository secret GEMINI_API_KEY is not set: nothing was translated."
+            exit 0
+          fi
+          node scripts/translate-transcripts.js --max-requests "$MAX_REQUESTS" 2>&1 | tee "$RUNNER_TEMP/translate.log"
+          test "${PIPESTATUS[0]}" -eq 0
+
+      - name: 📊 Progress
+        run: |
+          {
+            echo "### Translation progress"
+            echo '```'
+            node scripts/translate-transcripts.js --check | tail -n 1
+            echo '```'
+            if [ -f "$RUNNER_TEMP/translate.log" ]; then
+              echo '<details><summary>Log of this run</summary>'
+              echo
+              echo '```'
+              tail -n 60 "$RUNNER_TEMP/translate.log"
+              echo '```'
+              echo '</details>'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 🧪 Check what was written
+        id: check
+        run: |
+          git add -A assets/transcripts
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "Nothing changed: no commit, no Pull Request."
+            exit 0
+          fi
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          npm ci --ignore-scripts --no-audit --no-fund
+          npx jest test/unit/transcripts.test.js src/ai/video-nav.test.js --silent
+
+      - name: 💾 Commit, push, open or update the Pull Request
+        if: steps.check.outputs.changed == 'true' && github.event.inputs.report_only != 'true'
+        run: |
+          PROGRESS=$(node scripts/translate-transcripts.js --check | tail -n 1)
+          git commit -m "transcripts: translations and new transcripts (bot)"
+          git push origin "HEAD:${BRANCH}"
+          {
+            echo "Made by the **Transcripts** workflow (run ${GITHUB_RUN_NUMBER}). It adds to this Pull Request on every run until you merge it."
+            echo
+            echo "**${PROGRESS}**"
+            echo
+            echo "- Each transcript file lists one cue per line, so the *Files changed* tab shows exactly the cues that were added."
+            echo "- Gemini's translations are machine translations: the page labels them, and a wrong line is fixed by adding the term to \`scripts/glossary.json\` and running \`node scripts/translate-transcripts.js --force --ids <videoId>\`."
+            echo "- Please do not translate the same videos on your own computer while this Pull Request is open."
+            echo "- The data test of the transcripts and the video-search tests passed in this run; CI starts below."
+            echo
+            echo "Merge when you are happy; the next run starts a new Pull Request for what is still missing."
+          } > "$RUNNER_TEMP/pr-body.md"
+          PR=$(gh pr list --head "$BRANCH" --base "$BASE" --state open --json number --jq '.[0].number // empty')
+          if [ -z "$PR" ]; then
+            gh pr create --base "$BASE" --head "$BRANCH" --title "Transcripts: translations (bot)" --body-file "$RUNNER_TEMP/pr-body.md"
+          else
+            gh pr edit "$PR" --body-file "$RUNNER_TEMP/pr-body.md"
+          fi
+
+      - name: 🧪 Start CI
+        if: steps.check.outputs.changed == 'true' && github.event.inputs.report_only != 'true'
+        run: gh workflow run ci.yml --ref "$BRANCH"
