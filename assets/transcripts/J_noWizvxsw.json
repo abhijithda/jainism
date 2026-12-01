@@ -20,5 +20,55 @@
     [100, "वो ऋण ऋण शब्द करते हुए भ्रमर से व्याप्त"],
     [108, "और उत्तम भक्ति से युक्त देवों के द्वारा छोड़ी हुई पुष्प वृष्टि आकाश से गिरती"],
     [117, "है"]
+  ],
+  "alt": [
+    {
+      "lang": "kn",
+      "source": "translated",
+      "via": "gemini",
+      "model": "gemini-3.6-flash",
+      "segments": [
+        [0, "ಪುಷ್ಪ ವೃಷ್ಟಿಯ ವರ್ಣನೆ ಏನಿತ್ತೋ ಅದಕ್ಕಾಗಿ ಗಾಥಾ 925"],
+        [8, "ಇದೆ ಸೋಲಾಪುರದ ತಿಲೋಯ ಪಣ್ಣತ್ತಿ"],
+        [17, "ಯಲ್ಲಿ ऋण ऋण ऋत छप्पय छन्ना व भक्ति भरि सुर"],
+        [27, "मुक्का निवड कुसुम"],
+        [32, "वि जिंद पय कमल [संगीत]"],
+        [37, "ಲೇಸ್, ಈ ವಿಷಯ ಆಸಕ್ತಿದಾಯಕವಾಗಿದೆ, ನಾವು ಈಗಷ್ಟೇ ಪುಷ್ಪ ವೃಷ್ಟಿಯ ವರ್ಣನೆಯನ್ನು ಓದುತ್ತಿದ್ದೆವೋ"],
+        [44, "ಅದರಲ್ಲಿ ಈ ವಿಷಯ ಉಳಿದುಕೊಂಡಿತ್ತು, ಅದು ಇಲ್ಲಿ ತಿಲೋಯ ಪಣ್ಣತ್ತಿಯಲ್ಲಿ ಬರೆಯಲಾಗಿದೆ. ಇದರಲ್ಲಿ ಹೀಗೆ ಬರೆಯಲಾಗಿದೆ"],
+        [50, "ಎಂದರೆ ಜಿನೇಂದ್ರ ಭಗವಂತನ ಚರಣಗಳ ಮೂಲದಲ್ಲಿ"],
+        [56, "ಅಥವಾ ಆ ಪುಷ್ಪ ವೃಷ್ಟಿ ಯಾವುದಿದೆಯೋ ಅದು ಸಮವಸರಣದ ಮೇಲೆ ಆಗುವುದಿಲ್ಲ, ಸಭಾ ಭೂಮಿಯ ಮೇಲೆ ಆಗುವುದಿಲ್ಲ"],
+        [64, "ಭಗವಂತನ ಚರಣಗಳ ಮೇಲೆ ಪುಷ್ಪ ವೃಷ್ಟಿ ಆಗುತ್ತದೆ ಮತ್ತು ಆ ಪುಷ್ಪಗಳು ನಂತರ ಹೀಗೆ ಹರಡುತ್ತಾ ಹರಡುತ್ತಾ ಹರಡುತ್ತಾ"],
+        [72, "ಹರಡುತ್ತಾ ಅಲ್ಲಿಯವರೆಗೆ ಬಂದುಬಿಡುತ್ತದೆ ಪರಿಖೆಯವರೆಗೆ, ಅಂದರೆ ಸಭಾ ಭೂಮಿಯ ಪ್ರವೇಶ ದ್ವಾರವಿದೆಯಲ್ಲ"],
+        [78, "ಅಲ್ವಾ, ಮತ್ತು ಅಲ್ಲಿಂದ ಇದು ಪ್ರವೇಶ ಮಾರ್ಗವಿದೆ ಒಳಗೆ ಬರುವ, ಹಾಗಾಗಿ ಅದು ಪೂರ್ತಿಯಾಗಿ ಅದರಲ್ಲಿ ವ್ಯಾಪಿಸಿಬಿಡುತ್ತದೆ"],
+        [86, "ಒಂದೇ ಸ್ಥಳದಲ್ಲಿ ಹೆಚ್ಚಿನ ಪುಷ್ಪಗಳನ್ನು ಹಾಕಿದರೆ ನಂತರ ಅವು ಅಲ್ಲಿ ಹೇಗೆ ನಿಲ್ಲುತ್ತವೆ, ಹಾಗಾಗಿ ಅದು ತಾನಾಗಿಯೇ ಹರಡಿಕೊಳ್ಳುತ್ತದೆ"],
+        [100, "ಅದು 'ರಿಣ್ ರಿಣ್' ಶಬ್ದವನ್ನು ಮಾಡುತ್ತಿರುವ ಭ್ರಮರಗಳಿಂದ ವ್ಯಾಪ್ತವಾದ"],
+        [108, "ಮತ್ತು ಉತ್ತಮ ಭಕ್ತಿಯಿಂದ ಯುಕ್ತರಾದ ದೇವರಿಂದ ಸುರಿಸಲ್ಪಟ್ಟ ಪುಷ್ಪ ವೃಷ್ಟಿಯು ಆಕಾಶದಿಂದ ಬೀಳುತ್ತದೆ"],
+        [117, "ಇದೆ"]
+      ]
+    },
+    {
+      "lang": "en",
+      "source": "translated",
+      "via": "gemini",
+      "model": "gemini-3.6-flash",
+      "segments": [
+        [0, "For the description of the rain of flowers, Gatha 925"],
+        [8, "is in Tiloya Pannatti of Solapur"],
+        [17, "in ऋण ऋण ऋत छप्पय छन्ना व भक्ति भरि सुर"],
+        [27, "मुक्का निवड कुसुम"],
+        [32, "वि जिंद पय कमल [music]"],
+        [37, "les, this thing is interesting, which we were just reading about the rain of flowers"],
+        [44, "in that, this point was missed, which is written here in Tiloya Pannatti, in this it is written"],
+        [50, "that at the root of the feet of Jinendra Bhagawan"],
+        [56, "or that rain of flowers which occurs, it does not happen on the Samavasarana, does not happen on the assembly ground"],
+        [64, "the rain of flowers happens on the feet of Bhagawan and those flowers then spreading like this, spreading, spreading"],
+        [72, "spreading comes up to there, up to the Parikha (ditch), that is the entrance gate of the assembly ground"],
+        [78, "right, and from there this is the pathway to come inside, so it completely fills that."],
+        [86, "If you pour more flowers at a single place, then how will they stay there, so it spreads automatically."],
+        [100, "Surrounded by bumblebees making the 'rin rin' sound"],
+        [108, "and the rain of flowers showered by the Devas filled with supreme devotion falls from the sky."],
+        [117, "is"]
+      ]
+    }
   ]
 }
