@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
+const { plainPhotoInsert } = require('../test-utils');
 
 // The Book view's bar and "View size": the Prev / Page / Next bar must always be reachable (short laptop windows,
 // A4 and A3), the page can be shown bigger or smaller without changing its contents in A4 and A3, and the brown
@@ -62,6 +63,29 @@ test.describe('resizing the window', () => {
         const after = await shownCards(page);
         expect(after.some(id => before.includes(id))).toBe(true);        // still looking at something they were reading
     });
+});
+
+// A full-page photo (the id label, the picture, the caption) is one card. On a short window the pages are shorter,
+// and the picture's height must leave room for the label and caption, or the label stays on one page and the picture
+// moves to the next (this happened at 1280 x 720). Windows of 1920 x 915 and up (a 1080p screen with browser bars)
+// are the full-size pages and are included to show nothing changed there.
+test.describe('a full-page photo keeps its picture on the same page as its label', () => {
+    for (const [w, h] of [[1280, 720], [1366, 657], [1366, 768], [1920, 915]]) {
+        test(`${w} x ${h}`, async ({ page }) => {
+            await page.setViewportSize({ width: w, height: h });
+            await page.route('**/data.json', route => route.fulfill({ json: [plainPhotoInsert('i_001')] }));
+            await page.goto('/');
+            await page.locator('.view-toggle-btn[data-view="book"]').click();
+            await expect(page.locator('#book-i_001 .book-image')).toBeVisible();
+            await page.waitForTimeout(700);
+            const spread = await box(page, '#book-spread');
+            const card = await box(page, '#book-i_001');
+            const image = await box(page, '#book-i_001 .book-image');
+            expect(card.width).toBeLessThan(spread.width * 0.6);                          // one page wide, not split over two
+            expect(image.x).toBeLessThan(spread.x + spread.width / 2);                    // the picture is on the left page, with its label
+            expect(image.y + image.height).toBeLessThanOrEqual(card.y + card.height + 1); // and inside its card
+        });
+    }
 });
 
 test.describe('on a tall window (1366 x 900) nothing changes', () => {

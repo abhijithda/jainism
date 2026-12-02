@@ -566,18 +566,22 @@ export function reflowBookView() {
     syncModeAfterResize();
 }
 
+// One pending re-layout at a time: a window drag fires dozens of resize events, and each used to queue its own
+// pass (measure, re-anchor, re-render). Now the last event wins, 150ms after things settle.
+let resyncTimer = null;
+function scheduleResync() {
+    clearTimeout(resyncTimer);
+    resyncTimer = setTimeout(syncModeAfterResize, 150);
+}
+
 // Auto-recalculate the sliding distance if user resizes the window
-window.addEventListener('resize', () => {
-    setTimeout(syncModeAfterResize, 150);
-});
+window.addEventListener('resize', scheduleResync);
 
 // A paper-size or font-scale change resizes/rescales the page just like a
 // window resize would (see header.js's notifyLayoutChanged()), but doesn't
 // fire a native 'resize' event on its own — listen for the explicit signal
 // too so pagination (spread width, total page count) doesn't go stale.
-window.addEventListener('pooja:layout-changed', () => {
-    setTimeout(syncModeAfterResize, 150);
-});
+window.addEventListener('pooja:layout-changed', scheduleResync);
 
 // Registered once, at module scope — NOT inside initBookView. That function
 // can run more than once in a session (e.g. re-rendering on every view-toggle

@@ -184,8 +184,14 @@ export function initBookZoom({ reflow } = {}) {
             else if (e.key === '-' || e.key === '_') { e.preventDefault(); stepBy(-1); }
             else if (e.key === '0') { e.preventDefault(); choose({ mode: 'actual' }); }
         });
-        // The fit follows the window, Full screen, and a paper-size or text-size change.
-        const again = () => { if (bookActive()) setTimeout(applyBookZoom, 0); };
+        // The fit follows the window, Full screen, and a paper-size or text-size change. One pending pass at a time
+        // (a window drag fires many resize events), a moment after the last one.
+        let timer = null;
+        const again = () => {
+            if (!bookActive()) return;
+            clearTimeout(timer);
+            timer = setTimeout(applyBookZoom, 60);
+        };
         window.addEventListener('resize', again);
         window.addEventListener('pooja:layout-changed', again);
         if (typeof MutationObserver !== 'undefined') {

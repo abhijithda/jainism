@@ -100,3 +100,17 @@ words on Book/Scroll and Study go and the progress button is just its ring; the 
   applied in print.
 * **Phone**: the brown desk now reaches the bottom of the screen. `#book-container` is `border-box` (its min-height
   used to ignore its padding, so the Book view always had a scrollbar).
+
+### Full-page photos on short windows
+
+A standalone photo page is one card (id label, picture, caption). Its picture is capped at the smaller of 75% of the
+page and the page minus what is fixed in pixels around it (`calc(100cqh - 70px - 101px * font-scale)`); a flat 75%
+fitted a full-height page but not the shorter pages of a short window, where the label stayed on one page and the
+picture moved to the next. Pinned by `test/e2e/book/book-view-size.test.js` (1280x720, 1366x657, 1366x768, 1920x915).
+
+### Window sizes worth testing
+
+The Playwright default is 1280x720, which is a *short* window for the Book view (pages are shortened below about
+830px of window height). A 1080p laptop with browser bars and the taskbar gives about 1920x915 and shows the
+full-size pages; a 1366x768 laptop gives about 1366x657. Layout tests that depend on the page size should say which
+window they mean (`test.use({ viewport })`) instead of relying on the default.
