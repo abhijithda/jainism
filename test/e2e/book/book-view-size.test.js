@@ -1,0 +1,146 @@
+const { test, expect } = require('@playwright/test');
+const path = require('path');
+
+// The Book view's bar and "View size": the Prev / Page / Next bar must always be reachable (short laptop windows,
+// A4 and A3), the page can be shown bigger or smaller without changing its contents in A4 and A3, and the brown
+// desk reaches the bottom of a phone.
+
+const open = async (page, { paper } = {}) => {
+    await page.route('**/data.json', route => route.fulfill({ path: path.join(__dirname, '..', '..', 'data.json') }));
+    await page.goto('/');
+    if (paper) {
+        await page.evaluate(p => { localStorage.setItem('settings', JSON.stringify({ paperSize: p })); }, paper);
+        await page.reload();
+    }
+    await page.locator('.view-toggle-btn[data-view="book"]').click();
+    await expect(page.locator('#book-columns .book-card').first()).toBeVisible();
+};
+const box = (page, sel) => page.locator(sel).boundingBox();
+const pagesText = page => page.locator('#book-spread-info').innerText();
+
+test.describe('on a short laptop window (1366 x 657)', () => {
+    test.use({ viewport: { width: 1366, height: 657 } });
+
+    test('the whole page and the Prev / Page / Next bar fit, with no scrolling', async ({ page }) => {
+        await open(page);
+        const nav = await box(page, '.book-nav');
+        expect(nav.y + nav.height).toBeLessThanOrEqual(657);
+        const spread = await box(page, '#book-spread');
+        expect(spread.width).toBeGreaterThan(900);                      // same width as always
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(657);
+        await page.locator('#book-next').click();                       // and it works: the cover turns to page 1
+        await expect(page.locator('#book-jump-input')).toHaveValue('1');
+    });
+
+    test('the text keeps its size (the page is made shorter, not scaled down)', async ({ page }) => {
+        await open(page);
+        const size = await page.locator('.book-lang-line.lang-en').first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
+        expect(size).toBeGreaterThanOrEqual(12);
+    });
+});
+
+test.describe('resizing the window', () => {
+    // The cards fully on the spread right now (after the page-turn animation has finished).
+    const shownCards = async page => {
+        await page.waitForTimeout(600);
+        return page.evaluate(() => {
+            const spread = document.getElementById('book-spread').getBoundingClientRect();
+            return [...document.querySelectorAll('#book-columns .book-card')]
+                .filter(c => { const r = c.getBoundingClientRect(); return r.left >= spread.left - 2 && r.right <= spread.right + 2; })
+                .map(c => c.id);
+        });
+    };
+
+    test.use({ viewport: { width: 1366, height: 900 } });
+    test('the reader stays on the same content when the page gets shorter (not on the same page number)', async ({ page }) => {
+        await open(page);
+        await page.locator('#book-next').click();
+        await expect(page.locator('#book-jump-input')).toHaveValue('1');
+        const before = await shownCards(page);
+        expect(before.length).toBeGreaterThan(0);
+        await page.setViewportSize({ width: 1366, height: 657 });
+        const after = await shownCards(page);
+        expect(after.some(id => before.includes(id))).toBe(true);        // still looking at something they were reading
+    });
+});
+
+test.describe('on a tall window (1366 x 900) nothing changes', () => {
+    test.use({ viewport: { width: 1366, height: 900 } });
+    test('the page keeps its full 960 x 679 size', async ({ page }) => {
+        await open(page);
+        const spread = await box(page, '#book-spread');
+        expect(Math.round(spread.width)).toBe(960);
+        expect(Math.round(spread.height)).toBe(679);
+    });
+});
+
+test.describe('A3 (real size, far taller than the screen)', () => {
+    test.use({ viewport: { width: 1280, height: 720 } });
+
+    test('the bar is pinned to the bottom of the screen, and stays there while the page scrolls', async ({ page }) => {
+        await open(page, { paper: 'a3' });
+        const before = await box(page, '.book-nav');
+        expect(before.y + before.height).toBeLessThanOrEqual(720);
+        await page.mouse.wheel(0, 800);
+        const after = await box(page, '.book-nav');
+        expect(Math.round(after.y)).toBe(Math.round(before.y));
+        await page.locator('#book-next').click();
+        await expect(page.locator('#book-jump-input')).toHaveValue('1');
+    });
+});
+
+test.describe('View size', () => {
+    test.use({ viewport: { width: 1280, height: 720 } });
+
+    test('A4: Fit width scales the pages but not their contents (same number of pages, same page), and is remembered', async ({ page }) => {
+        await open(page, { paper: 'a4' });
+        await page.locator('#book-next').click();                       // off the cover, onto page 1
+        await expect(page.locator('#book-jump-input')).toHaveValue('1');
+        const before = { pages: await pagesText(page), w: (await box(page, '#book-spread')).width };
+        await page.locator('#book-zoom-btn').click();
+        await page.locator('[data-zoom="width"]').click();
+        await expect.poll(async () => (await box(page, '#book-spread')).width).toBeLessThan(before.w * 0.9);
+        expect(await pagesText(page)).toBe(before.pages);
+        await expect(page.locator('#book-jump-input')).toHaveValue('1');
+        const bar = await box(page, '.book-nav');                          // the bar is not scaled
+        expect(bar.y + bar.height).toBeLessThanOrEqual(720);
+        await page.reload();
+        await page.locator('.view-toggle-btn[data-view="book"]').click();
+        await expect(page.locator('#book-columns .book-card').first()).toBeVisible();
+        await expect.poll(async () => (await box(page, '#book-spread')).width).toBeLessThan(before.w * 0.9);
+    });
+
+    test('keys: + makes the pages bigger, 0 returns to 100%', async ({ page }) => {
+        await open(page, { paper: 'a4' });
+        const w100 = (await box(page, '#book-spread')).width;
+        await page.keyboard.press('-');
+        await expect.poll(async () => (await box(page, '#book-spread')).width).toBeLessThan(w100);
+        await page.keyboard.press('0');
+        await expect.poll(async () => Math.round((await box(page, '#book-spread')).width)).toBe(Math.round(w100));
+    });
+
+    test.describe('on a big screen (1920 x 1080), Auto mode', () => {
+        test.use({ viewport: { width: 1920, height: 1080 } });
+        test('Fit both pages makes the page bigger and keeps the whole page and the bar on screen', async ({ page }) => {
+            await open(page);
+            const w100 = (await box(page, '#book-spread')).width;
+            await page.locator('#book-zoom-btn').click();
+            await page.locator('[data-zoom="page"]').click();
+            await expect.poll(async () => (await box(page, '#book-spread')).width).toBeGreaterThan(w100 * 1.15);
+            const nav = await box(page, '.book-nav');
+            expect(nav.y + nav.height).toBeLessThanOrEqual(1080);
+            expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080);
+        });
+    });
+});
+
+test.describe('on a phone', () => {
+    test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
+
+    test('the brown desk reaches the bottom of the screen, and there is no View size button', async ({ page }) => {
+        await open(page);
+        const bottom = await page.locator('#book-container').evaluate(el => el.getBoundingClientRect().bottom);
+        expect(Math.round(bottom)).toBeGreaterThanOrEqual(844);
+        await expect(page.locator('#book-zoom-btn')).toBeHidden();
+    });
+});

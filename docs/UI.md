@@ -80,3 +80,23 @@ Book view. The hidden instructions sent to the AI model are unchanged.
 
 Phone (<= 700px): single row, search behind an icon, settings as a sheet. Tablet / narrow desktop (701–900px): the
 words on Book/Scroll and Study go and the progress button is just its ring; the search box keeps a 160px minimum.
+
+## Book view bar, short screens and View size
+
+* **Bar** (`.book-nav`, outside `.book-shell`): round white pills with chevron icons like the header, a page box in the
+  middle, a thin progress line under it showing how far through the book this spread is, and (desktop only) the View
+  size button at the right end.
+* **Short windows**: in Dynamic mode the page is made *shorter* (same width, same text size, fewer lines) so the whole
+  page and the bar fit the window (`max-height: calc(100dvh - 172px)`, only above 700px wide). Windows about 830px tall
+  or more are unchanged. Page numbers therefore depend on the window height, as they already depend on the width.
+  When the window is resized the reader stays on the same content, not the same page number (`syncModeAfterResize`).
+* **A4 and A3** are real-size previews, far bigger than a screen, so the bar is pinned to the bottom of the screen
+  (`position: fixed`) and the container keeps 76px under the last page for it.
+* **View size** (`book-zoom.js`): Fit both pages / Fit width / 100% / − and +, keys `+` `-` `0`. It scales only how
+  the pages are shown (CSS `zoom` through `--book-zoom` on `#book-container`), so in A4 and A3 the pages, their
+  contents and the page numbers are identical at any size (tested: A4 stays 24 pages, A3 16). In Dynamic mode the page
+  height follows the window at 100%, so a zoomed page may re-flow slightly. Remembered on the device (`bookZoom`).
+  Default is 100%, except in Full screen where it is Fit both pages (for projectors). Hidden on phones, and never
+  applied in print.
+* **Phone**: the brown desk now reaches the bottom of the screen. `#book-container` is `border-box` (its min-height
+  used to ignore its padding, so the Book view always had a scrollbar).
