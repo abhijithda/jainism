@@ -1524,6 +1524,13 @@ from GitHub's servers; if that happens you get a warning and fetch on your own c
 commit), and the workflow translates the rest. Not tested in real Actions yet: run it once by hand with "report only" ticked,
 then once normally. Do not translate the same videos on your own computer while its Pull Request is open (both write the same
 files), and note that it shares the free quota of the other Gemini pipelines (`TRANSLATE_GEMINI_MODELS` gives it its own models).
+The Pull Request holds only generated files (`assets/transcripts`), never code or workflow changes, which belong in Pull Requests
+of their own; the file layout above keeps its diff to the added cue lines. To keep it reviewable the workflow pauses (and says so in
+the run summary) once the open Pull Request has added `TRANSCRIPTS_PR_MAX_LINES` lines (repository variable, default 8000, about a
+week of daily runs, 0 = no limit): merge it and the next run starts a new one. Runs never overlap (a concurrency group queues them),
+it never runs for Pull Requests or forks (so the Gemini secret is never given to code from a fork), its permissions are only
+contents, pull-requests and actions (the last one only to start CI), and the token is passed only to the two steps that use `gh`.
+The cron time (09:20 UTC) is 1 h 20 min after the quota reset in winter and 2 h 20 min in summer, never before it.
 
 **Limits and to be verified by hand.**
 - **What is verified and what is not.** The script's logic is tested with a fake client (no network). On the real
