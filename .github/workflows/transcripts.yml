@@ -10,6 +10,8 @@
 #
 # What it does (each step is skipped when there is nothing to do)
 #   1. Continues on the branch bot/transcripts (or starts it from the default branch), so the work of the earlier runs adds up.
+#      (This is the robot's own branch, not a branch called "transcripts" that you may use for your own work: they can exist side
+#      by side. Do not make a branch called just "bot", which would clash with the name bot/transcripts.)
 #      The Pull Request holds ONLY generated files (assets/transcripts), never code or workflow changes, which go in Pull Requests of
 #      their own. To keep it reviewable it stops asking Gemini once the open Pull Request has added TRANSCRIPTS_PR_MAX_LINES lines
 #      (repository variable, default 8000, 0 = no limit; about a week of daily runs): merge it and the next run starts a new one.
@@ -115,6 +117,11 @@ jobs:
         env:
           MAX_LINES: ${{ vars.TRANSCRIPTS_PR_MAX_LINES || '8000' }}
         run: |
+          # the limit must be a whole number; anything else (a typo in the repository variable) falls back to 8000 with a warning
+          case "$MAX_LINES" in
+            ''|*[!0-9]*) echo "::warning::TRANSCRIPTS_PR_MAX_LINES must be a whole number (0 = no limit); got '$MAX_LINES', using 8000."; MAX_LINES=8000 ;;
+          esac
+          # only the lines ADDED under assets/transcripts count: that is what this workflow generates (binary files would show "-", which awk reads as 0)
           ADDED=$(git diff --numstat "origin/$BASE...HEAD" -- assets/transcripts | awk '{s+=$1} END {print s+0}')
           echo "added=$ADDED" >> "$GITHUB_OUTPUT"
           if [ "$MAX_LINES" -gt 0 ] && [ "$ADDED" -ge "$MAX_LINES" ]; then
