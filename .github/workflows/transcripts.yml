@@ -2,13 +2,19 @@
 # then puts the result in ONE rolling Pull Request. It never merges anything: you review and merge.
 #
 # When it runs
-#   - every day, a little after the free Gemini quota resets (midnight Pacific time = 08:00 or 07:00 UTC); the cron time is UTC
-#     and does not follow summer time, so 09:20 UTC is 01:20 or 02:20 Pacific
+#   - every day, a little after the free Gemini quota resets (midnight Pacific time = 08:00 UTC in winter, 07:00 UTC in summer).
+#     The cron time is UTC and does not follow summer time, so 09:20 UTC is 1 h 20 min after the reset in winter and 2 h 20 min in
+#     summer: never before it, all year round (checked across both clock changes)
 #   - when assets/data.json changes on the default branch (a new video link may have been added)
 #   - by hand: Actions -> Transcripts -> Run workflow
 #
 # What it does (each step is skipped when there is nothing to do)
 #   1. Continues on the branch bot/transcripts (or starts it from the default branch), so the work of the earlier runs adds up.
+#      (This is the robot's own branch, not a branch called "transcripts" that you may use for your own work: they can exist side
+#      by side. Do not make a branch called just "bot", which would clash with the name bot/transcripts.)
+#      The Pull Request holds ONLY generated files (assets/transcripts), never code or workflow changes, which go in Pull Requests of
+#      their own. To keep it reviewable it stops asking Gemini once the open Pull Request has added TRANSCRIPTS_PR_MAX_LINES lines
+#      (repository variable, default 8000, 0 = no limit; about a week of daily runs): merge it and the next run starts a new one.
 #   2. FETCH (only with the "fetch" box ticked or the repository variable TRANSCRIPTS_FETCH = true): runs scripts/fetch-transcripts.js
 #      for videos that have no transcript yet. LIMIT: YouTube often refuses yt-dlp when it comes from GitHub's servers (the
 #      video-followup workflow avoids downloads for the same reason). If it is refused you get a warning, not a failure: fetch on
@@ -25,13 +31,17 @@
 #   - the repository secret GEMINI_API_KEY (already used by the other pipelines)
 #   - optional repository variables: TRANSLATE_GEMINI_MODELS (comma-separated, first = preferred; falls back to GEMINI_MODELS, then
 #     GEMINI_MODEL, then the default of scripts/lib/gemini.js), GEMINI_THINKING_LEVEL (minimal is right for translation) and
-#     TRANSCRIPTS_FETCH
+#     TRANSCRIPTS_FETCH, TRANSCRIPTS_PR_MAX_LINES
 #
 # Things to know
 #   - The free Gemini quota is per project and per model, and the other pipelines (content agent, typo review, video follow-up)
 #     use the same key: give this job a model they do not use through TRANSLATE_GEMINI_MODELS if they get in each other's way.
 #   - Do not translate the same videos on your own computer at the same time as this workflow runs: both write the same files.
 #   - A commit made with the built-in token does not start other workflows, so CI is started by hand below (as content-agent.yml does).
+#   - Runs never overlap: the concurrency group makes a run wait for the one before it (a newer waiting run replaces an older waiting
+#     one), so two runs cannot push to bot/transcripts at once. It does not run for Pull Requests or forks, only on the schedule, by hand and
+#     on a push to the default branch, so the secret is never given to code from a fork. Its permissions are the three it needs:
+#     contents (push the branch), pull-requests (open or update the Pull Request) and actions (start CI).
 #   - GitHub switches scheduled workflows off after 60 days without any activity in the repository.
 
 name: Transcripts
@@ -69,7 +79,6 @@ permissions:
 env:
   BASE: ${{ github.event.repository.default_branch }}
   BRANCH: bot/transcripts
-  GH_TOKEN: ${{ github.token }}
 
 jobs:
   transcripts:
@@ -103,8 +112,25 @@ jobs:
             git checkout -b "$BRANCH"
           fi
 
+      - name: 📏 Is the open Pull Request already big?
+        id: size
+        env:
+          MAX_LINES: ${{ vars.TRANSCRIPTS_PR_MAX_LINES || '8000' }}
+        run: |
+          # the limit must be a whole number; anything else (a typo in the repository variable) falls back to 8000 with a warning
+          case "$MAX_LINES" in
+            ''|*[!0-9]*) echo "::warning::TRANSCRIPTS_PR_MAX_LINES must be a whole number (0 = no limit); got '$MAX_LINES', using 8000."; MAX_LINES=8000 ;;
+          esac
+          # only the lines ADDED under assets/transcripts count: that is what this workflow generates (binary files would show "-", which awk reads as 0)
+          ADDED=$(git diff --numstat "origin/$BASE...HEAD" -- assets/transcripts | awk '{s+=$1} END {print s+0}')
+          echo "added=$ADDED" >> "$GITHUB_OUTPUT"
+          if [ "$MAX_LINES" -gt 0 ] && [ "$ADDED" -ge "$MAX_LINES" ]; then
+            echo "big=true" >> "$GITHUB_OUTPUT"
+            echo "### Paused: the open Pull Request is big ($ADDED lines added, limit $MAX_LINES). Review and merge it; the next run starts a new one." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: 🎞️ Fetch transcripts of new videos (optional)
-        if: github.event.inputs.report_only != 'true' && (github.event.inputs.fetch == 'true' || vars.TRANSCRIPTS_FETCH == 'true')
+        if: steps.size.outputs.big != 'true' && github.event.inputs.report_only != 'true' && (github.event.inputs.fetch == 'true' || vars.TRANSCRIPTS_FETCH == 'true')
         continue-on-error: true
         run: |
           # the single-file yt-dlp program from its own releases (no pip: newer runner images refuse system-wide pip installs)
@@ -123,7 +149,7 @@ jobs:
 
       - name: 🌐 Translate with Gemini
         id: translate
-        if: github.event.inputs.report_only != 'true'
+        if: steps.size.outputs.big != 'true' && github.event.inputs.report_only != 'true'
         env:
           NODE_OPTIONS: --no-warnings
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -172,6 +198,8 @@ jobs:
 
       - name: 💾 Commit, push, open or update the Pull Request
         if: steps.check.outputs.changed == 'true' && github.event.inputs.report_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           PROGRESS=$(node scripts/translate-transcripts.js --check | tail -n 1)
           git commit -m "transcripts: translations and new transcripts (bot)"
@@ -197,4 +225,6 @@ jobs:
 
       - name: 🧪 Start CI
         if: steps.check.outputs.changed == 'true' && github.event.inputs.report_only != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref "$BRANCH"
