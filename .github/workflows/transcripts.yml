@@ -14,7 +14,9 @@
 #      by side. Do not make a branch called just "bot", which would clash with the name bot/transcripts.)
 #      The Pull Request holds ONLY generated files (assets/transcripts), never code or workflow changes, which go in Pull Requests of
 #      their own. To keep it reviewable it stops asking Gemini once the open Pull Request has added TRANSCRIPTS_PR_MAX_LINES lines
-#      (repository variable, default 8000, 0 = no limit; about a week of daily runs): merge it and the next run starts a new one.
+#      (repository variable, default 8000, 0 = no limit): merge it and the next run starts a new one. The limit is SOFT: it is checked
+#      when a run starts, so the Pull Request can end up to one run's additions above it (a run adds 1 to 2.5 thousand lines in
+#      practice, 6 thousand at the very most: 60 requests x 50 cues x 2 languages).
 #   2. FETCH (only with the "fetch" box ticked or the repository variable TRANSCRIPTS_FETCH = true): runs scripts/fetch-transcripts.js
 #      for videos that have no transcript yet. LIMIT: YouTube often refuses yt-dlp when it comes from GitHub's servers (the
 #      video-followup workflow avoids downloads for the same reason). If it is refused you get a warning, not a failure: fetch on
@@ -38,6 +40,9 @@
 #     use the same key: give this job a model they do not use through TRANSLATE_GEMINI_MODELS if they get in each other's way.
 #   - Do not translate the same videos on your own computer at the same time as this workflow runs: both write the same files.
 #   - A commit made with the built-in token does not start other workflows, so CI is started by hand below (as content-agent.yml does).
+#   - Names and quoting: BASE (the default branch) and BRANCH reach the scripts only through env variables and every use is quoted;
+#     no GitHub expression is ever written inside a script, so a strange branch name cannot run as code. (Git forbids spaces in
+#     branch names, but allows characters like ; and $, so the quoting matters.)
 #   - Runs never overlap: the concurrency group makes a run wait for the one before it (a newer waiting run replaces an older waiting
 #     one), so two runs cannot push to bot/transcripts at once. It does not run for Pull Requests or forks, only on the schedule, by hand and
 #     on a push to the default branch, so the secret is never given to code from a fork. Its permissions are the three it needs:

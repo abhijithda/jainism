@@ -1527,7 +1527,8 @@ files), and note that it shares the free quota of the other Gemini pipelines (`T
 The Pull Request holds only generated files (`assets/transcripts`), never code or workflow changes, which belong in Pull Requests
 of their own; the file layout above keeps its diff to the added cue lines. To keep it reviewable the workflow pauses (and says so in
 the run summary) once the open Pull Request has added `TRANSCRIPTS_PR_MAX_LINES` lines (repository variable, a whole number, default 8000, about a
-week of daily runs, 0 = no limit; anything else falls back to 8000 with a warning in the run): merge it and the next run starts a new one. Runs never overlap (a concurrency group queues them),
+week of daily runs, 0 = no limit; anything else falls back to 8000 with a warning in the run). The limit is soft: it is checked when a run starts, so the
+Pull Request can end up to one run's additions above it (1 to 2.5 thousand lines in practice, 6 thousand at the very most): merge it and the next run starts a new one. Runs never overlap (a concurrency group queues them),
 it never runs for Pull Requests or forks (so the Gemini secret is never given to code from a fork), its permissions are only
 contents, pull-requests and actions (the last one only to start CI), and the token is passed only to the two steps that use `gh`.
 The cron time (09:20 UTC) is 1 h 20 min after the quota reset in winter and 2 h 20 min in summer, never before it.

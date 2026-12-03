@@ -116,6 +116,15 @@ describe('glossary', () => {
         expect(en(['शास्त्रों में लिखा है', 'आगम कहते हैं', 'इंद्र आए'])).toEqual(expect.arrayContaining(['Shastra', 'Agama', 'Indra']));
     });
 
+    test('Mithya drishti (a person with a wrong view) and Mithyatva (the state of wrong belief) are two entries, not one', () => {
+        const gl = T.loadGlossary(path.join(__dirname, 'glossary.json'));
+        const kn = texts => T.termsFor(gl, texts).map(t => t.kn);
+        expect(kn(['में मिथ्या दृष्टि है ऐसा निर्णय कैसे']).sort()).toEqual(['ಮಿಥ್ಯಾದೃಷ್ಟಿ']);
+        expect(kn(['वह मिथ्यादृष्टि कहलाता है'])).toEqual(['ಮಿಥ್ಯಾದೃಷ್ಟಿ']);
+        expect(kn(['मिथ्यात्व का अर्थ'])).toEqual(['ಮಿಥ್ಯಾತ್ವ']);
+        expect(kn(['मिथ्यात्व और मिथ्या दृष्टि']).sort()).toEqual(['ಮಿಥ್ಯಾತ್ವ', 'ಮಿಥ್ಯಾದೃಷ್ಟಿ'].sort());
+    });
+
     test('every "not" word of the real glossary starts like one of the entry\u2019s own spellings (otherwise it could never matter)', () => {
         const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'glossary.json'), 'utf8')).terms;
         const withNot = raw.filter(e => e.not);
