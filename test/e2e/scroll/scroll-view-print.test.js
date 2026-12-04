@@ -25,13 +25,18 @@ test.describe('Scroll View - Print Mode', () => {
         expect(bg.html).toBe('rgb(255, 255, 255)');
     });
 
-    test('item cards print white with only their coloured left bar, matching book view', async ({ page }) => {
+    test('item cards are white with only their coloured left bar, on screen and in print, matching book view', async ({ page }) => {
         const colourOf = sel => page.locator(sel).first()
             .evaluate(el => getComputedStyle(el).backgroundColor);
+        const barOf = sel => page.locator(sel).first()
+            .evaluate(el => getComputedStyle(el).borderLeftColor);
 
-        // On screen the cards keep their tint...
-        expect(await colourOf('.card.answer')).not.toBe('rgb(255, 255, 255)');
-        // ...in print they are white.
+        // On screen the cards are white too, and the type is carried by the bar...
+        expect(await colourOf('.card.question')).toBe('rgb(255, 255, 255)');
+        expect(await colourOf('.card.answer')).toBe('rgb(255, 255, 255)');
+        expect(await barOf('.card.question')).toBe('rgb(211, 47, 47)');
+        expect(await barOf('.card.answer')).toBe('rgb(76, 175, 80)');
+        // ...and in print they stay white.
         await page.emulateMedia({ media: 'print' });
         expect(await colourOf('.card.question')).toBe('rgb(255, 255, 255)');
         expect(await colourOf('.card.answer')).toBe('rgb(255, 255, 255)');
