@@ -22,7 +22,7 @@ test.describe('Media Visibility - Images independent of Video/QR toggles', () =>
         await page.goto('/');
         // The app lands on the Home page first — switch to continuous
         // view explicitly before waiting on .card, since these tests are
-        // continuous-view-specific.
+        // scroll-view-specific.
         await page.locator('.view-toggle-btn[data-view="continuous"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
 
@@ -91,7 +91,7 @@ test.describe('Media Visibility - Images independent of Video/QR toggles', () =>
 // A standalone photo (image + caption, no block.content) must sit in the same
 // content column as text blocks — beside the id badge, left-aligned with the
 // text columns — rather than wrapping under the id at the card's far-left
-// edge at a fixed width. See "Standalone photos" in continuous-view.css.
+// edge at a fixed width. See "Standalone photos" in scroll-view.css.
 test.describe('Media Layout - standalone photo alignment (screen)', () => {
 
     test.beforeEach(async ({ page }) => {

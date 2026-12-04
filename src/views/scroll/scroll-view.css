@@ -1,4 +1,4 @@
-/* continuous-view.css — Card layout, block rows, kn/en columns, card types, reply excerpts. */
+/* scroll-view.css — Card layout, block rows, kn/en columns, card types, reply excerpts. */
 
 /* Continuous view container */
 #continuous-container {
@@ -77,7 +77,7 @@ body[data-paper-size="a3"] #continuous-container {
 /* ── "insert" items — the front cover, section dividers, and pure blank
    pages, all one item type: large image and/or large centered text, in
    place of the usual caption-sized block row and id badge. An item with
-   neither field is skipped entirely (see continuous-view.js), so there's
+   neither field is skipped entirely (see scroll-view.js), so there's
    no "empty card" case to style here. ── */
 .card.title-style {
     align-items: center;
@@ -219,7 +219,7 @@ body[data-paper-size="a3"] #continuous-container {
    badge, so the photo sat at the card's far-left edge at a fixed 640px
    while every text block sat in the content column to the right of the id.
    Now the photo goes in that same column, beside the id, sized
-   by its own proportions, left-aligned with the text columns (tall portraits
+   by its own proportions, centred in the card under the small id label (tall portraits
    are height-capped, landscape ones fill the width) — the screen counterpart of print's auto width +
    max-height: 7in. Print keeps its own !important rules in core/media.css.
    Cover/divider images (.title-style-image-row) keep their centred layout. */
@@ -231,13 +231,14 @@ body[data-paper-size="a3"] #continuous-container {
     flex: 1 1 0%;
     min-width: 0;
     margin-left: 0;
-    align-items: flex-start;   /* left edge lines up with the text columns */
+    align-items: center;       /* photo centred in the card */
 }
 
 .block-row.media-only:not(.title-style-image-row) .image-card {
     width: auto;
     max-width: 100%;
     height: auto;          /* grows to hold the captions below the photo */
+    text-align: center;    /* captions centre under the photo */
 }
 
 /* Only the <img> is height-capped — never the .image-card wrapper, which
@@ -566,13 +567,11 @@ body[data-paper-size="a3"] #continuous-container {
         flex-flow: row wrap !important;
     }
 
-    /* Standalone photos: keep the photo in the column beside the id, left-
-       aligned with the text columns (same as on screen). The generic
-       media-only print rules above and in core/media.css force the media
-       column to 100% width and centre the card, which wraps the photo under
-       the id at the far-left edge. Cover/divider images (.title-style-image-row)
-       keep their centred layout. The :not() raises specificity so these win
-       over the !important rules in core/media.css. */
+    /* Standalone photos: the id is a small label above the block (see the end
+       of this file), so the photo gets the whole row and is centred, same as
+       on screen. Cover/divider images (.title-style-image-row) keep their own
+       centred layout. The :not() raises specificity so these win over the
+       !important rules in core/media.css. */
     .block-row.media-only:not(.title-style-image-row) {
         flex-flow: row nowrap !important;
     }
@@ -581,12 +580,13 @@ body[data-paper-size="a3"] #continuous-container {
         flex: 1 1 0% !important;
         width: auto !important;
         min-width: 0 !important;
-        align-items: flex-start !important;
+        align-items: center !important;
         container-type: inline-size;   /* so the photo can size itself as 100cqw */
     }
 
     .block-row.media-only:not(.title-style-image-row) .image-card {
         margin: 0 !important;
+        text-align: center;
     }
 
     /* Photo size: as wide as the column allows (100cqw = the width of the
@@ -665,4 +665,102 @@ body[data-paper-size="a3"] #continuous-container {
 
     /* Same fingertip-sized read tick as the book view. */
     .read-tick { width: 28px; height: 28px; font-size: 14px; }
+}
+
+/* ── Scroll view UI refresh (screen; print has its own block at the end) ────
+   Block ids are bold monospace at body-text size, in the top strip of the
+   block (the same strip the share icon uses) instead of a 60px column, so
+   the text gets the full row width without making rows taller.
+   Reply-excerpt rows keep their own id styling. The read tick and share icon
+   stay where they were, per block. */
+@media screen {
+    #continuous-container {
+        --id-h: calc(20px * var(--font-scale));
+    }
+
+    /* Only rows with no text (a standalone photo or video) need extra top room for
+       the id. Text rows already have space above the first line (paragraph margin),
+       so adding more there made every block about 16px taller. */
+    .block-row.media-only:not(.excerpt-row):not(.title-style-image-row) {
+        padding-top: calc(10px + var(--id-h));
+    }
+
+    .block-row:not(.excerpt-row) > .block-id {
+        position: absolute;
+        top: 4px;
+        left: 20px;
+        padding: 0;
+        flex: none;
+        font-family: monospace;
+        font-size: calc(16px * var(--font-scale));   /* same as the body text */
+        line-height: var(--id-h);
+        font-weight: bold;
+        color: #444;
+    }
+
+    .block-row.mantra:not(.excerpt-row) > .block-id {
+        color: #1a1a1a;
+    }
+
+    /* A standalone photo used to sit beside the id, so media.css gave it a 10px top
+       margin (on both the card and the img, 20px in all) to clear the row's top edge.
+       The id is now above the block, so that margin only adds a gap; drop it. */
+    .block-row.media-only:not(.title-style-image-row) .image-card,
+    .block-row.media-only:not(.title-style-image-row) .image-card img {
+        margin-top: 0;
+    }
+
+    /* A touch larger than the 20px shared default, for a fingertip. */
+    #continuous-container .read-tick {
+        width: 24px;
+        height: 24px;
+        font-size: 13px;
+    }
+}
+
+/* Phone: Kannada, then English under a thin divider (as in book view). */
+@media screen and (max-width: 768px) {
+    .block-row:not(.excerpt-row) {
+        gap: 6px;
+    }
+
+    .block-row:not(.excerpt-row) .col-kn ~ .col-en,
+    .block-row:not(.excerpt-row) .col-kn ~ .col-hi,
+    .block-row:not(.excerpt-row) .col-en ~ .col-hi {
+        border-top: 1px solid #e4dfd4;
+        padding-top: 6px;
+    }
+}
+
+/* ── Print: block ids in the top strip of the block (like screen) ───────────
+   Matches the screen layout: bold monospace at body-text size, so the id no
+   longer takes a column and text and photos get the full row width. Reply
+   excerpts keep their own id styling. Standalone photos get a little extra
+   top room for the label. To go back to the old id column in print, delete
+   this block. */
+@media print {
+    .block-row:not(.excerpt-row) {
+        position: relative;
+    }
+
+    .block-row:not(.excerpt-row) > .block-id {
+        position: absolute;
+        top: 1px;
+        left: 20px;
+        padding: 0;
+        flex: none;
+        font-family: monospace;
+        font-size: 16px;               /* layout units, same as the body text */
+        line-height: 20px;
+        font-weight: bold;
+        color: #444;
+    }
+
+    .block-row.mantra:not(.excerpt-row) > .block-id {
+        color: #1a1a1a;
+    }
+
+    .block-row.media-only:not(.excerpt-row):not(.title-style-image-row) {
+        padding-top: calc(var(--print-row-pad) + 22px);
+    }
 }

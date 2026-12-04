@@ -50,7 +50,7 @@ test.describe('Paper size setting', () => {
         await page.locator('#paper-size-select').selectOption('a4');
         await expect(page.locator('body')).toHaveAttribute('data-paper-size', 'a4');
         // A4/A3 use a genuine fixed `width` (not `max-width: none` here —
-        // see book-view.css/continuous-view.css's comments on why a
+        // see book-view.css/scroll-view.css's comments on why a
         // max-width-based cap let the page shrink to fit the viewport/zoom
         // level), so check `width`, not `maxWidth`.
         const a4Width = await page.locator('#continuous-container').evaluate(el => getComputedStyle(el).width);
@@ -257,7 +257,7 @@ test.describe('Font-size scaling setting', () => {
         expect(after / before).toBeCloseTo(1.3, 1);
     });
 
-    test('increasing font size also grows rendered continuous-view text, sharing the same setting across views', async ({ page }) => {
+    test('increasing font size also grows rendered scroll-view text, sharing the same setting across views', async ({ page }) => {
         await openSettings(page);
         await page.locator('#font-scale-increase').click();
         await page.locator('#font-scale-increase').click();

@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 // Study companion (src/study/): questions after a block is marked read. It lives in
-// src/core + src/study and works on both views, so it is tested here, not under book/ or continuous/.
+// src/core + src/study and works on both views, so it is tested here, not under book/ or scroll/.
 // Uses the real data.json: the Deva Moodhata / Loka Moodhata comparison comes from its tags and text.
 
 const DATA = path.join(__dirname, '..', '..', '..', 'assets', 'data.json');

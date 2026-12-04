@@ -1,4 +1,4 @@
-// continuous-view.js — Continuous scroll view.
+// scroll-view.js — Continuous scroll view.
 // Rendering logic is verbatim from master's script.js renderChat().
 // Imports from media.js and read-tracking.js for clean separation.
 
@@ -65,7 +65,7 @@ export function renderContinuousView(data, container, lang = 'all', opts = {}) {
         //   block.content present -> big centered title-style page
         //     (dash-ruled) — the cover/divider look.
         //   neither image nor content -> a blank card, forced onto its
-        //     own printed page (see .insert-blank in continuous-view.css).
+        //     own printed page (see .insert-blank in scroll-view.css).
         // A plain standalone photo (image + per-image caption, no
         // block.content) is NOT special-cased — it falls through to the
         // exact same per-block row rendering below as any other block,

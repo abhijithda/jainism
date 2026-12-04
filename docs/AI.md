@@ -41,8 +41,8 @@ jainism/
 │   │       lang picker, toggle wiring); the settings it toggles live in core/, see below
 │   ├── home/                     ← the landing page
 │   ├── views/
-│   │   ├── continuous/
-│   │   │   └── continuous-view.js / .css / .test.js
+│   │   ├── scroll/
+│   │   │   └── scroll-view.js / .css / .test.js
 │   │   └── book/
 │   │       └── book-view.js / .css / .test.js
 │   └── ai/                       ← the assistant: retrieval, RAG, prompt, engines, panel, video-nav
@@ -55,8 +55,8 @@ jainism/
 │       ├── book/                     (book-view.test.js, book-view-print.test.js,
 │       │                              book-view-screenshots.test.js + -snapshots/,
 │       │                              book-print-regressions.test.js)
-│       ├── continuous/                (continuous-view-print.test.js,
-│       │                              continuous-view-screenshots.test.js + -snapshots/,
+│       ├── scroll/                (scroll-view-print.test.js,
+│       │                              scroll-view-screenshots.test.js + -snapshots/,
 │       │                              language-filter.test.js, media-visibility.test.js,
 │       │                              read-tracking.test.js, reply-excerpt.test.js,
 │       │                              site-preview.spec.js)
@@ -82,7 +82,7 @@ a shared layer, plus one folder per view.
 
 **Deleting or adding a view should cost exactly one folder, not a hunt
 through mixed-concern files.** This is true on both sides now:
-- *Source*: `book-view.js` and `continuous-view.js` never import from each
+- *Source*: `book-view.js` and `scroll-view.js` never import from each
   other — only `app.js` (the composition root) imports from both (see
   **Module boundaries** below for the history of this). Removing
   `src/views/book/` entirely means deleting that folder plus book-related
@@ -91,7 +91,7 @@ through mixed-concern files.** This is true on both sides now:
   by name.
 - *Tests*: `test/e2e/` mirrors `src/views/` for exactly this reason —
   `test/e2e/book/` holds every book-view-specific Playwright test,
-  `test/e2e/continuous/` every continuous-view-specific one. Deleting
+  `test/e2e/scroll/` every scroll-view-specific one. Deleting
   `src/views/book/` means deleting `test/e2e/book/` too, full stop — no
   book-view assertions live outside that folder. `test/e2e/core/` is the
   deliberate exception: paper size, font scale, and zen mode are
@@ -104,26 +104,26 @@ through mixed-concern files.** This is true on both sides now:
 
   **Getting this categorization right took a second pass.**
   `read-tracking.test.js` and `language-filter.test.js` initially landed
-  in `continuous/` because that's the only view their test bodies happened
+  in `scroll/` because that's the only view their test bodies happened
   to exercise at the time — the wrong test for the job. Most of what they
   actually verify (localStorage persistence of read state, the Settings
   visibility toggle, the base print CSS rule, the language-picker's
   trigger/search/"at least one active"/persistence/click-outside behavior)
   is the shared `header.js`/`src/core/read-tracking.js` mechanism itself, not
-  continuous-view rendering — it's the exact same DOM and code regardless
+  scroll-view rendering — it's the exact same DOM and code regardless
   of which view happens to be showing, with continuous view used only as
-  the simplest vehicle to reach it. Deleting `continuous/` would have
+  the simplest vehicle to reach it. Deleting `scroll/` would have
   silently deleted that coverage, with nothing under `book/` filling the
   gap (book view's own tests only ever checked its own rendering
   reaction, never the shared mechanism underneath). Split: the
   mechanism/settings tests moved to `test/e2e/core/read-tracking.test.js`
-  and `test/e2e/core/language-filter.test.js`; each `continuous/` file
+  and `test/e2e/core/language-filter.test.js`; each `scroll/` file
   kept only the tests that actually exercise continuous-specific
   rendering (progress-counter updates, sibling-block independence, column
   removal on a language change, continuous's own print rendering).
   `media-visibility.test.js` was checked against the same question and
-  found to genuinely belong in `continuous/` — its tests exercise
-  `.image-card`, a class that exists only in `continuous-view.js`; book
+  found to genuinely belong in `scroll/` — its tests exercise
+  `.image-card`, a class that exists only in `scroll-view.js`; book
   view's media-visibility has its own separate tests in `book/`.
   The test: would this test still make sense, unchanged, if the *other*
   view didn't exist? If yes, it's testing something shared and belongs in
@@ -156,7 +156,7 @@ to a real file) as part of building this structure.
 |---|---|---|
 | `app.js` | Entry point; composes modules; owns `setViewMode()` | ✅ Current |
 | `src/header/header.js` | Settings dropdown, lang picker, media/read-tracking toggle wiring | ✅ Current |
-| `src/views/continuous/continuous-view.js` | Continuous scroll view rendering (verbatim from original `script.js`) | ✅ Current |
+| `src/views/scroll/scroll-view.js` | Continuous scroll view rendering (verbatim from original `script.js`) | ✅ Current |
 | `src/views/book/book-view.js` | Book spread view: pagination (CSS columns), card creation, navigation | ✅ Current |
 | `src/core/blocks.js` | Pure data-model helpers shared by both views: `formatIdForDisplay`, `buildBlockIndex`, `resolveReference`, the content helpers (`hasLangText`, `langsWithText`, `hasAnyText`, `imageUrl`) and `classifyInsert()` | ✅ Current |
 | `src/core/langs.js` | `KNOWN_LANGS` / `LANG_CODES` — single source of truth for supported languages; `activeLangCodes()` turns continuous view's `'kn'\|'en'\|'all'` into a list | ✅ Current |
@@ -176,18 +176,18 @@ to a real file) as part of building this structure.
 | `src/core/card-types.css` | Card type colours — single source of truth for both views | ✅ Current |
 | `src/core/font-scale.css` | `:root { --font-scale: 1 }` — single source of truth read by both screen and `@media print` rules in both views | ✅ Current |
 | `src/header/header.css` | App header, search bar, settings dropdown, view toggle, lang picker, paper-size/font-scale control chrome | ✅ Current |
-| `src/views/continuous/continuous-view.css` | Card layout, block rows, excerpts — scoped to `#continuous-container`; also the paper-size width cap and font-scale sizing for this view's content | ✅ Current |
+| `src/views/scroll/scroll-view.css` | Card layout, block rows, excerpts — scoped to `#continuous-container`; also the paper-size width cap and font-scale sizing for this view's content | ✅ Current |
 | `src/views/book/book-view.css` | Book spread layout, pages, cards, nav, print reflow — scoped to `#book-container`; also the paper-size physical width and font-scale sizing for this view's content | ✅ Current |
 | `src/core/media.css` | Video/QR/image styles — scoped to `#continuous-container` (continuous view only; book view has its own media styles inline in `book-view.css`) | ✅ Current |
 | `src/core/read-tracking.css` | Read tick and progress counter styles | ✅ Current |
 
 ### Module boundaries (why things live where they do)
 - `blocks.js` and `langs.js` were extracted specifically so `book-view.js`
-  wouldn't have to import from `continuous-view.js`/`header.js` directly, or
+  wouldn't have to import from `scroll-view.js`/`header.js` directly, or
   duplicate its own copies. Before this, `book-view.js` defined its own
   `KNOWN_LANGS` (which `header.js` then imported *from* `book-view.js` — an
   inverted dependency) and imported `formatIdForDisplay`/`resolveReference`
-  straight out of `continuous-view.js`. Both fixed as part of the book-view
+  straight out of `scroll-view.js`. Both fixed as part of the book-view
   merge: `book-view.js` now imports from `src/core/` like everything else, and
   no longer defines or re-exports `KNOWN_LANGS` at all (it never actually
   used the constant internally — `activeLangs` always arrives as a
@@ -359,7 +359,7 @@ to a real file) as part of building this structure.
     its own `max-height: 70vh` rule, so the same photo visibly shrank the
     moment it gained a title. The `.title-style-image` class remains only as
     a hook; it deliberately carries no size rules in
-    `continuous-view.css`.
+    `scroll-view.css`.
   - Book view guarantees the image and title share one page **by
     construction, not by estimate.** On screen, `.title-style-page` is
     exactly one page column tall (`calc(100cqh - 70px)`: the spread is a
@@ -388,7 +388,7 @@ to a real file) as part of building this structure.
   `kn`/`en` with " / " when the active language was "all" — fixed), book
   view's standalone-image caption, and both views' title-style text.
 - Excluded from the read-progress denominator entirely, in all three
-  places that compute it (`book-view.js`, `continuous-view.js`,
+  places that compute it (`book-view.js`, `scroll-view.js`,
   `src/home/home.js`) — by item type, unconditionally, even though an insert's
   block may carry real title text that would otherwise look "trackable" by
   the generic per-block rule (`isBlockTrackable` only looks at
@@ -499,7 +499,7 @@ to a real file) as part of building this structure.
     the header's Book/Continuous toggle buttons all call
     `activateView()`/`showHome()`, which switch the active screen as part
     of `setViewMode()`/`setActiveScreen()`.
-- Layout mirrors a continuous-view cover card, not a small icon-sized
+- Layout mirrors a scroll-view cover card, not a small icon-sized
   preview: full-width image (`object-fit: contain`, not `cover` — the whole
   image is visible, nothing cropped off the top or bottom to fill a fixed
   box), then the title below it with the same "rule line, title, rule line"
@@ -710,7 +710,7 @@ the photo's pixels support*:
   a fixed physical width naturally reflows to more lines/pages.
 - Default value lives once in `src/core/font-scale.css`'s `:root` rule;
   `applyFontScale()` overrides it with an inline style on `<html>`. Both
-  screen and `@media print` rules in `continuous-view.css`/`book-view.css`
+  screen and `@media print` rules in `scroll-view.css`/`book-view.css`
   read this **same** property (every content font-size there is
   `calc(Npx * var(--font-scale))`, including inside `clamp()`), so print
   can never silently drift out of sync with what's shown on screen.
@@ -1000,7 +1000,7 @@ leaking into print without a strong-enough print-side override:**
   `test/unit/data.test.js`, `src/core/blocks.test.js`, `src/core/media.test.js`,
   `src/core/read-tracking.test.js`, `src/core/settings.test.js`,
   `src/core/paper-size.test.js`, `src/core/font-scale.test.js`, `src/header/header.test.js`,
-  `src/views/continuous/continuous-view.test.js`, `src/views/book/book-view.test.js`.
+  `src/views/scroll/scroll-view.test.js`, `src/views/book/book-view.test.js`.
 - **E2E** (Playwright, `test/e2e/` — mirrors `src/views/`, see **Directory
   Structure** above for why):
   - `test/e2e/book/`: `book-view.test.js`, `book-view-print.test.js`
@@ -1008,14 +1008,14 @@ leaking into print without a strong-enough print-side override:**
     with a full-page screenshot — see its own header comment for why both;
     also includes Dynamic/A4/A3 print screenshots), `book-view-screenshots.test.js`
     (+ `-snapshots/`), `book-print-regressions.test.js`.
-  - `test/e2e/continuous/`: `continuous-view-print.test.js` (same
+  - `test/e2e/scroll/`: `scroll-view-print.test.js` (same
     assertion+screenshot pairing as book's equivalent, plus Dynamic/A4/A3
-    print screenshots), `continuous-view-screenshots.test.js`
+    print screenshots), `scroll-view-screenshots.test.js`
     (+ `-snapshots/`), `language-filter.test.js`, `media-visibility.test.js`,
     `read-tracking.test.js`, `reply-excerpt.test.js`, `site-preview.spec.js`.
   - `test/e2e/core/`: `paper-size-font-scale.test.js`, `zen-mode.test.js`,
     `read-tracking.test.js`, `language-filter.test.js` — see the note below
-    on the last two; they were originally miscategorized into `continuous/`.
+    on the last two; they were originally miscategorized into `scroll/`.
   - `test/e2e/test-utils.js`: shared helpers, not a test file itself
     (doesn't match `*.test.js`/`*.spec.js`, so Playwright doesn't try to
     run it) — currently just `hasClass()`, see the gotcha below.

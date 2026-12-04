@@ -6,16 +6,19 @@
    setViewMode() disabling the inactive one's <link>. */
 
 /* ── Continuous view ─────────────────────────────────────────────────────── */
+/* Item cards are white with just their coloured left bar, on screen as well as in
+   print (the print rules further down already did this). The type is carried by the
+   bar and the small block fills below (shloka, note, mantra), not a tinted card. */
 .card.question {
-    background-color: #ffebee;
+    background-color: #fff;
     border-left: 4px solid #d32f2f;
 }
 .card.answer {
-    background-color: #f1f8e9;
+    background-color: #fff;
     border-left: 4px solid #4caf50;
 }
 .card.images {
-    background-color: #fafafa;
+    background-color: #fff;
     border-left: 4px solid #607d8b;
 }
 .block-row.mantra {

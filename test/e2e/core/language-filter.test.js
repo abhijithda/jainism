@@ -13,7 +13,7 @@ const path = require('path');
 // content-reaction test in book/book-view.test.js — this file isn't a
 // substitute for that.
 //
-// Split out from continuous/language-filter.test.js, which kept the one
+// Split out from scroll/language-filter.test.js, which kept the one
 // test that actually exercises continuous-specific rendering (column
 // removal and content-text assertions). See that file's own header
 // comment.

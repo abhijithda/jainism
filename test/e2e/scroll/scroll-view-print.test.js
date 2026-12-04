@@ -3,7 +3,7 @@ const {
     VIEWS, openViewWithSettings, defineMediaStatePrintTests, definePaperSizePrintTests,
 } = require('../media-states');
 
-// Re-enabled from continuous-view-print.test.js.comment — see the header
+// Re-enabled from scroll-view-print.test.js.comment — see the header
 // comment in book-view-print.test.js for the full history. Screenshots
 // were restored alongside the precise visibility checks below (not instead
 // of them), so a PR changing this behavior gets both a pass/fail and an

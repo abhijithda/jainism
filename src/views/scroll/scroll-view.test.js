@@ -3,7 +3,7 @@ const {
     goBackToMessage,
     filterContinuous,
     renderContinuousView,
-} = require('./continuous-view');
+} = require('./scroll-view');
 
 // jsdom doesn't implement scrollIntoView.
 Element.prototype.scrollIntoView = jest.fn();

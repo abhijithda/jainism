@@ -13,7 +13,7 @@ your own pace and come back to it.
 
 <!-- Add screenshots here, for example:
 ![Book view](docs/screenshots/book-view.png)
-![Continuous view](docs/screenshots/continuous-view.png)
+![Scroll view](docs/screenshots/continuous-view.png)
 -->
 
 ## What you can do

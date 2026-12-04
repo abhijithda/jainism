@@ -3,7 +3,7 @@ const path = require('path');
 
 // Phone-sized screens (<= 700px): the header wraps, the book shows ONE page at
 // a time, and swiping turns pages. The 700px breakpoint is shared by
-// header.css, book-view.css, continuous-view.css and book-view.js.
+// header.css, book-view.css, scroll-view.css and book-view.js.
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true });
 

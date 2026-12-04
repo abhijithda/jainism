@@ -2,7 +2,7 @@
 // Loaded via <script type="module" src="app.js"> in index.html.
 // Both views share the same header; settings apply to whichever view is active.
 
-import { renderContinuousView, filterContinuous, goBackToMessage, jumpToReference } from './views/continuous/continuous-view.js';
+import { renderContinuousView, filterContinuous, goBackToMessage, jumpToReference } from './views/scroll/scroll-view.js';
 import { initBookView, onBookLangChange, searchBookView, jumpToBlock } from './views/book/book-view.js';
 import { initHeaderControls, applySettings, updateMediaVisibility, getActiveLangs, applyPaperSize } from './header/header.js';
 import { initHomeControls, refreshHomeView } from './home/home.js';

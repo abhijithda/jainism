@@ -5,7 +5,7 @@ const { hasClass } = require('../test-utils');
 // These test the shared core/read-tracking.js mechanism and its Settings
 // persistence — localStorage read-state, the "Read tracking" visibility
 // toggle, and the base (unconditional) print CSS rule that hides ticks
-// entirely when the setting is off. None of this is continuous-view
+// entirely when the setting is off. None of this is scroll-view
 // behavior; continuous view is just used here as the simplest vehicle to
 // reach the DOM (fewer moving parts than book view's pagination). Book
 // view's own rendering of read state has its own dedicated tests in
@@ -13,7 +13,7 @@ const { hasClass } = require('../test-utils');
 // isn't a substitute for those, it only covers what's identical
 // regardless of which view happens to be showing.
 //
-// Split out from continuous/read-tracking.test.js, which kept the tests
+// Split out from scroll/read-tracking.test.js, which kept the tests
 // that actually exercise continuous-specific rendering (the progress
 // counter's continuous-specific block IDs, sibling-block independence,
 // continuous's own print rendering). See that file's own header comment.

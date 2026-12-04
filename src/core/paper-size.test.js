@@ -189,7 +189,7 @@ describe('book page numbers (static CSS)', () => {
 
     test('applied to the book container only, so continuous view prints are not numbered by it', () => {
         expect(css).toMatch(/@media print \{\s*#book-container \{\s*page: book;/);
-        const continuous = fs.readFileSync(path.join(__dirname, '..', 'views', 'continuous', 'continuous-view.css'), 'utf8');
+        const continuous = fs.readFileSync(path.join(__dirname, '..', 'views', 'scroll', 'scroll-view.css'), 'utf8');
         expect(continuous).not.toContain('counter(page)');
     });
 });
