@@ -1,6 +1,8 @@
 // book-view.js — Book spread view powered by CSS Multi-column Layout.
 
 import { createVideoCard, appendLinkedText } from '../../core/media.js';
+import { hydrateIcons } from '../../core/icons.js';
+import { initBookZoom } from './book-zoom.js';
 import { getBookTitle } from '../../core/book-title.js';
 import { getReadBlocks, isBlockTrackable, countTrackableBlocks, updateProgressDisplay } from '../../core/read-tracking.js';
 import { buildReadTick } from '../../core/read-tick.js';
@@ -258,6 +260,12 @@ function findAnchorId(columns, spreadWidth, spreadIndex) {
     return before ? (before.id || null) : null;
 }
 
+// A fingerprint of how the pages are laid out right now (page size and how many columns the book makes). When it
+// changes the same page number holds different content, so the reader is re-anchored to the card they were on.
+function layoutKeyOf(spread, columns) {
+    return spread && columns ? `${spread.clientWidth}x${spread.clientHeight}:${columns.scrollWidth}` : '';
+}
+
 // ── Spread rendering & Navigation ─────────────────────────────────────────
 export function renderCurrentSpread() {
     const columns = document.getElementById('book-columns');
@@ -278,6 +286,7 @@ export function renderCurrentSpread() {
 
     columns.style.transform = `translateX(-${state.currentSpread * spreadWidth}px)`;
     state.anchorId = findAnchorId(columns, spreadWidth, state.currentSpread);
+    state.layoutKey = layoutKeyOf(spread, columns);
 
     // Cover spread (spread 0, when present) is a title page: no running
     // head/footer, no page number — matching how a real printed book
@@ -310,6 +319,10 @@ export function renderCurrentSpread() {
     const nextBtn = document.getElementById('book-next');
     if (prevBtn) prevBtn.disabled = state.currentSpread <= 0;
     if (nextBtn) nextBtn.disabled = state.currentSpread >= totalSpreads - 1;
+
+    // The thin line under the bar: how far through the book this spread is.
+    const fill = document.getElementById('book-progress-fill');
+    if (fill) fill.style.width = `${totalSpreads > 1 ? Math.round(((state.currentSpread + 1) / totalSpreads) * 100) : 100}%`;
 
 }
 
@@ -428,18 +441,37 @@ export function initBookView(data, activeLangs, containerId = 'book-container') 
                 <div class="book-static-foot left" id="book-page-num-left"></div>
                 <div class="book-static-foot right" id="book-page-num-right"></div>
             </div>
+        </div>
 
-            <div class="book-nav">
-                <button class="book-nav-btn" id="book-prev">← Prev</button>
-                <div class="book-jump">
-                    <span class="book-jump-label">Page</span>
-                    <input type="number" id="book-jump-input" min="1" placeholder="1" title="Jump to page">
-                    <span class="book-jump-label" id="book-spread-info"></span>
-                    <button class="book-jump-go" id="book-jump-go">Go</button>
-                </div>
-                <button class="book-nav-btn" id="book-next">Next →</button>
+        <div class="book-nav">
+            <div class="book-nav-side">
+                <button class="book-nav-btn" id="book-prev" aria-label="Previous page"><span class="ic" data-icon="chevron-left"></span><span class="book-nav-text">Prev</span></button>
             </div>
+            <div class="book-jump">
+                <span class="book-jump-label">Page</span>
+                <input type="number" id="book-jump-input" min="1" placeholder="1" title="Jump to page" aria-label="Page number">
+                <span class="book-jump-label" id="book-spread-info"></span>
+                <button class="book-jump-go" id="book-jump-go">Go</button>
+            </div>
+            <div class="book-nav-side book-nav-side--end">
+                <button class="book-nav-btn" id="book-next" aria-label="Next page"><span class="book-nav-text">Next</span><span class="ic" data-icon="chevron-right"></span></button>
+                <div class="book-zoom">
+                    <button class="book-nav-btn book-zoom-btn" id="book-zoom-btn" aria-haspopup="true" aria-expanded="false" aria-controls="book-zoom-menu" aria-label="View size" title="View size"><span class="ic" data-icon="zoom-in-area"></span></button>
+                    <div class="book-zoom-menu" id="book-zoom-menu" role="menu" aria-label="View size" hidden>
+                        <button type="button" class="book-zoom-row" role="menuitemradio" aria-checked="false" data-zoom="page"><span class="ic" data-icon="viewport-tall"></span><span>Fit both pages</span><span class="ic book-zoom-check" data-icon="check"></span></button>
+                        <button type="button" class="book-zoom-row" role="menuitemradio" aria-checked="false" data-zoom="width"><span class="ic" data-icon="viewport-wide"></span><span>Fit width</span><span class="ic book-zoom-check" data-icon="check"></span></button>
+                        <button type="button" class="book-zoom-row" role="menuitemradio" aria-checked="true" data-zoom="actual"><span class="ic" data-icon="zoom-scan"></span><span>100%</span><em>actual size</em><span class="ic book-zoom-check" data-icon="check"></span></button>
+                        <div class="book-zoom-step">
+                            <button type="button" data-step="-1" aria-label="Smaller"><span class="ic" data-icon="minus"></span></button>
+                            <b id="book-zoom-pct">100%</b>
+                            <button type="button" data-step="1" aria-label="Bigger"><span class="ic" data-icon="plus"></span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="book-progress" aria-hidden="true"><i id="book-progress-fill"></i></div>
         </div>`;
+    hydrateIcons(container);
 
     // Running heads: the title comes from data.json, never hard-coded.
     const bookTitle = getBookTitle(data);
@@ -472,6 +504,7 @@ export function initBookView(data, activeLangs, containerId = 'book-container') 
     if (!Number.isFinite(state.currentSpread) || state.currentSpread < 0) state.currentSpread = 0;
     attachSwipe(document.getElementById('book-spread'));
 
+    initBookZoom({ reflow: reflowBookView });
     setTimeout(renderCurrentSpread, 150);
 }
 
@@ -509,30 +542,46 @@ export function attachSwipe(el) {
 // recorded by renderCurrentSpread under the old layout).
 function syncModeAfterResize() {
     const ppp = pagesPerSpread();
-    if (state.mode && state.mode !== ppp) {
+    const spread = document.getElementById('book-spread');
+    const columns = document.getElementById('book-columns');
+    if (state.mode) {
+        // The pages hold different content when the mode changed (phone <-> desktop) or when the page size changed
+        // (window height, paper size, text size, View size). Then the reader stays on the same content, not the same
+        // page number. When nothing changed this is skipped, so resizing never nudges the reader.
+        const key = layoutKeyOf(spread, columns);
+        const changed = state.mode !== ppp || (state.layoutKey && key && key !== state.layoutKey);
         state.mode = ppp;
-        const spread = document.getElementById('book-spread');
         const anchor = state.anchorId ? document.getElementById(state.anchorId) : null;
-        if (anchor && spread && spread.clientWidth > 0) {
-            state.currentSpread = Math.max(0, Math.floor(anchor.offsetLeft / spread.clientWidth));
+        if (changed && anchor && spread && spread.clientWidth > 0) {
+            // +1: a card may start a pixel before its spread (see findAnchorId), and must still count as on it
+            state.currentSpread = Math.max(0, Math.floor((anchor.offsetLeft + 1) / spread.clientWidth));
         }
         saveSpread();
     }
     renderCurrentSpread();
 }
 
+/** Called by book-zoom.js after it changes how big the pages are shown: stay on the same content. */
+export function reflowBookView() {
+    syncModeAfterResize();
+}
+
+// One pending re-layout at a time: a window drag fires dozens of resize events, and each used to queue its own
+// pass (measure, re-anchor, re-render). Now the last event wins, 150ms after things settle.
+let resyncTimer = null;
+function scheduleResync() {
+    clearTimeout(resyncTimer);
+    resyncTimer = setTimeout(syncModeAfterResize, 150);
+}
+
 // Auto-recalculate the sliding distance if user resizes the window
-window.addEventListener('resize', () => {
-    setTimeout(syncModeAfterResize, 150);
-});
+window.addEventListener('resize', scheduleResync);
 
 // A paper-size or font-scale change resizes/rescales the page just like a
 // window resize would (see header.js's notifyLayoutChanged()), but doesn't
 // fire a native 'resize' event on its own — listen for the explicit signal
 // too so pagination (spread width, total page count) doesn't go stale.
-window.addEventListener('pooja:layout-changed', () => {
-    setTimeout(syncModeAfterResize, 150);
-});
+window.addEventListener('pooja:layout-changed', scheduleResync);
 
 // Registered once, at module scope — NOT inside initBookView. That function
 // can run more than once in a session (e.g. re-rendering on every view-toggle

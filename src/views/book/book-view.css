@@ -3,8 +3,12 @@
 #book-container {
     display: none;
     flex-direction: column;
+    /* border-box so min-height includes the padding: with the default content-box the brown desk was always
+       ~50px taller than the window, so the Book view had a scrollbar even when the page fitted. */
+    box-sizing: border-box;
+    gap: 14px;   /* between the page(s) and the bar */
     padding: 20px 20px 32px;
-    min-height: calc(100vh - 60px);
+    min-height: calc(100vh - 59px);   /* 59px = the header, so the brown desk reaches the bottom exactly */
     background: #7a6a58;
     /* A4/A3 below use a true fixed width (not max-width), so a genuine
        physical page never shrinks to fit the viewport/zoom level — it
@@ -37,6 +41,8 @@ body.zen-mode #book-container {
 }
 
 .book-shell {
+    /* View size (book-zoom.js sets --book-zoom; 1 = normal). Scales only the pages; the bar is outside. */
+    zoom: var(--book-zoom, 1);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -47,8 +53,9 @@ body.zen-mode #book-container {
        #book-container above for why that distinction matters once this
        overflows the viewport in A4/A3 mode. */
     margin: 0 auto;
-    gap: 14px;
 }
+/* A printed page is never zoomed (View size is a screen aid). */
+@media print { .book-shell { zoom: 1 !important; } }
 
 /* ── Paper-size (Dynamic / A4 / A3) — real physical pagination ────────────
    Unlike continuous view's cosmetic-only width cap, this actually changes
@@ -461,8 +468,12 @@ body.show-qrs .book-card .qr-code {
     width: 100%;
     height: auto;
 
-    /* Lets the standalone image grow much taller than inline images */
-    max-height: 75cqh;
+    /* Lets the standalone image grow much taller than inline images: up to 75% of the page, but always leaving
+       room for what is fixed in pixels around it. The page column is 70px shorter than the spread (padding) and
+       the card adds its id label, caption and gaps (~101px at 100% text size, growing with the text). A flat 75cqh
+       is fine on a full-height page (the two agree there) but not on the shorter pages of a short window: the
+       picture no longer fit under its label, so the label stayed on one page and the picture moved to the next. */
+    max-height: min(75cqh, calc(100cqh - 70px - (101px * var(--font-scale, 1))));
 
     object-fit: contain;
     border: none;
@@ -658,59 +669,128 @@ body.show-qrs .book-card .qr-code {
     display: none;
 }
 
-/* ── Nav bar ─────────────────────────────────────────────────────────────── */
+/* ── Nav bar ───────────────────────────────────────────────────────────────
+   Round white pills like the app header, with chevron icons; a thin line under them shows how far through the
+   book this spread is. It sits outside .book-shell so zooming the pages (book-zoom.js) never scales it. */
 .book-nav {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    width: 100%;
+    max-width: calc(960px * var(--book-zoom, 1));   /* as wide as the page, also when the page is shown bigger */
+    margin: 0 auto;
+    gap: 6px 12px;
+}
+.book-nav-side { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.book-nav-side--end { justify-content: flex-end; }
+
+/* View size: a round button at the right end of the bar, and its menu opening upwards. */
+.book-zoom { position: relative; }
+.book-zoom-btn { width: 38px; padding: 0 !important; justify-content: center; border-radius: 50%; }
+.book-zoom-btn .ic { font-size: 19px; }
+.book-zoom-btn[aria-expanded="true"] { border-color: #2e7d32; box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.35); }
+.book-zoom-menu {
+    position: absolute;
+    right: 0;
+    bottom: calc(100% + 8px);
+    z-index: 60;
+    width: 232px;
+    overflow: hidden;
+    background: #fff;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    color: #222;
+    font-size: 14px;
+}
+.book-zoom-menu[hidden] { display: none; }
+.book-zoom-row {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    gap: 10px;
     width: 100%;
-    max-width: 960px;
-    gap: 12px;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-top: 0.5px solid #eee;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
 }
+.book-zoom-row:first-child { border-top: 0; }
+.book-zoom-row:hover { background: #f4f7f6; }
+.book-zoom-row > .ic:first-child { font-size: 19px; color: #555; width: 22px; }
+.book-zoom-row > span:not(.ic) { flex: 1; }
+.book-zoom-row em { font-style: normal; font-size: 12px; color: #666; }
+.book-zoom-check { visibility: hidden; color: #1b5e20; font-size: 17px; }
+.book-zoom-row.on { background: #e8f5e9; color: #1b5e20; font-weight: 600; }
+.book-zoom-row.on > .ic:first-child { color: #1b5e20; }
+.book-zoom-row.on .book-zoom-check { visibility: visible; }
+.book-zoom-step { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-top: 0.5px solid #eee; background: #f6f7f8; }
+.book-zoom-step b { flex: 1; text-align: center; font-weight: 600; }
+.book-zoom-step button { width: 34px; height: 32px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; color: #222; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; }
+.book-zoom-step button:hover { background: #f1f3f4; }
+.book-zoom-row:focus-visible, .book-zoom-step button:focus-visible { outline: 2px solid #2e7d32; outline-offset: -2px; }
+.book-progress { grid-column: 1 / -1; }
 
 .book-nav-btn {
-    padding: 7px 20px;
-    border: 1px solid rgba(255, 255, 255, 0.4);
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.12);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 38px;
+    padding: 0 14px 0 8px;
+    border: 0.5px solid #ddd;
+    border-radius: 19px;
+    background: #fff;
     cursor: pointer;
-    font-size: 12px;
-    color: white;
+    font: inherit;
+    font-size: 13px;
+    color: #222;
     transition: background 0.15s;
 }
+.book-nav-btn#book-next { padding: 0 8px 0 14px; }
+.book-nav-btn .ic { font-size: 18px; }
 
 .book-nav-btn:hover:not(:disabled) {
-    background: rgba(255, 255, 255, 0.22);
+    background: #f1f3f4;
 }
 
 .book-nav-btn:disabled {
-    opacity: 0.3;
+    opacity: 0.4;
     cursor: default;
 }
+.book-nav-btn:focus-visible, .book-jump-go:focus-visible, #book-jump-input:focus-visible { outline: 2px solid #2e7d32; outline-offset: 2px; }
 
 .book-jump {
     display: flex;
     align-items: center;
-    gap: 7px;
-    background: rgba(0, 0, 0, 0.22);
-    border-radius: 10px;
-    padding: 6px 14px;
+    gap: 8px;
+    height: 38px;
+    box-sizing: border-box;
+    padding: 0 6px 0 14px;
+    border: 0.5px solid #ddd;
+    border-radius: 19px;
+    background: #fff;
 }
 
 .book-jump-label {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.65);
+    font-size: 13px;
+    color: #555;
     white-space: nowrap;
 }
 
 #book-jump-input {
-    width: 48px;
+    width: 52px;
     padding: 3px 6px;
-    border-radius: 5px;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    background: rgba(255, 255, 255, 0.12);
-    color: white;
-    font-size: 12px;
+    border-radius: 7px;
+    border: 0.5px solid #ccc;
+    background: #fff;
+    color: #222;
+    font: inherit;
+    font-size: 13px;
     text-align: center;
     -moz-appearance: textfield;
 }
@@ -721,13 +801,64 @@ body.show-qrs .book-card .qr-code {
 }
 
 .book-jump-go {
-    padding: 3px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 5px;
-    background: rgba(255, 255, 255, 0.14);
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 14px;
+    background: #2e7d32;
     cursor: pointer;
-    font-size: 11px;
-    color: white;
+    font: inherit;
+    font-size: 12.5px;
+    color: #fff;
+}
+.book-jump-go:hover { background: #256528; }
+
+.book-progress {
+    flex: 0 0 100%;
+    height: 3px;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, 0.28);
+    overflow: hidden;
+}
+.book-progress > i { display: block; height: 100%; width: 0; background: #a5d6a7; transition: width 0.2s; }
+
+/* A4 / A3 are real-size previews, far taller than the screen, so the bar is pinned to the bottom of the screen
+   (the page scrolls under it) and the container keeps room under the last page for it. */
+body[data-paper-size="a4"] #book-container,
+body[data-paper-size="a3"] #book-container { padding-bottom: 76px; }
+body[data-paper-size="a4"] .book-nav,
+body[data-paper-size="a3"] .book-nav {
+    position: fixed;
+    left: 50%;
+    bottom: 14px;
+    transform: translateX(-50%);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    width: auto;
+    max-width: calc(100vw - 20px);
+    gap: 8px;
+    padding: 6px;
+    border-radius: 26px;
+    background: rgba(40, 32, 24, 0.72);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+body[data-paper-size="a4"] .book-progress,
+body[data-paper-size="a3"] .book-progress { display: none; }
+
+/* On a short desktop window (a laptop with its browser bars) the page is made shorter instead of the bar falling
+   off the bottom: same width, same text size, fewer lines per page. Taller windows are unchanged. Only in
+   Dynamic mode and at 100% (zoomed pages are sized by book-zoom.js). 172px = header + padding + gap + the bar. */
+@media screen and (min-width: 701px) {
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]):not(.book-zoomed) .book-spread {
+        max-height: calc(100vh - 172px);
+        max-height: calc(100dvh - 172px);
+        min-height: 420px;
+    }
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]):not(.book-zoomed).zen-mode .book-spread {
+        max-height: calc(100vh - 116px);
+        max-height: calc(100dvh - 116px);
+    }
 }
 
 /* ── Print — entire book ─────────────────────────────────────────────────── */
@@ -1009,7 +1140,9 @@ body.show-qrs .book-card .qr-code {
 @media screen and (max-width: 700px) {
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) #book-container {
         padding: 10px 8px 24px;
-        min-height: 0;
+        /* the brown desk reaches the bottom of the screen (it used to stop 50px short) */
+        min-height: calc(100vh - 57px);
+        min-height: calc(100dvh - 57px - env(safe-area-inset-top, 0px));
     }
 
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-shell,
@@ -1071,22 +1204,24 @@ body.show-qrs .book-card .qr-code {
     /* Prev / Next / Go: one row, 44px tall, never wrapping their own labels.
        The page box in the middle gives up space first (flex: 1 1 auto,
        min-width: 0) so Prev/Next can never be pushed off the edge. */
-    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-nav { gap: 6px; flex-wrap: nowrap; }
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-nav { gap: 6px; }
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-zoom { display: none; }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-nav-btn {
         flex: 0 0 auto;
-        min-height: 44px;
-        padding: 8px 10px;
+        height: 44px;
+        padding: 0 12px 0 8px;
         font-size: 14px;
         white-space: nowrap;
     }
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-nav-btn#book-next { padding: 0 8px 0 12px; }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump {
-        flex: 1 1 auto;
         min-width: 0;
         justify-content: center;
-        padding: 4px 6px;
+        height: 44px;
+        padding: 0 6px;
         gap: 4px;
     }
-    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-label { font-size: 11px; }
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-label { font-size: 12px; }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) #book-jump-input { width: 44px; min-height: 34px; padding: 3px 2px; font-size: 16px; }
-    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-go { min-height: 34px; padding: 4px 8px; font-size: 13px; }
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-go { height: 34px; padding: 0 12px; font-size: 13px; }
 }

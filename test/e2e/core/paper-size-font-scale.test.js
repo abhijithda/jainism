@@ -274,14 +274,25 @@ test.describe('Font-size scaling setting', () => {
         const nextBtn = page.locator('#book-next');
         if (!(await nextBtn.isDisabled())) await nextBtn.click();
 
+        // The reader now stays on the same CONTENT when the pages change size, so after a change they may be on the
+        // unnumbered cover spread (blank info): step past it before reading the page count.
+        const countText = async () => {
+            if (!(await page.locator('#book-spread-info').textContent()).trim()) {
+                if (!(await nextBtn.isDisabled())) await nextBtn.click();
+            }
+            return page.locator('#book-spread-info').textContent();
+        };
+
         await openSettings(page);
         await page.locator('#paper-size-select').selectOption('a4');
         await page.waitForTimeout(200);
-        const before = await page.locator('#book-spread-info').textContent();
+        const before = await countText();
 
+        // Turning a page closed the Settings menu (a click outside it): open it again if so.
+        if (!(await page.locator('#font-scale-increase').isVisible())) await openSettings(page);
         for (let i = 0; i < 6; i++) await page.locator('#font-scale-increase').click();
         await page.waitForTimeout(200);
-        const after = await page.locator('#book-spread-info').textContent();
+        const after = await countText();
 
         const toCount = (s) => parseInt(s.replace(/\D/g, ''), 10);
         // Larger text in the same physical width can only need the same
