@@ -33,11 +33,11 @@ test.describe('Phone layout', () => {
         await page.goto('/');
     });
 
-    // The continuous view is rendered when its first card is on screen. Measuring
+    // The scroll view is rendered when its first card is on screen. Measuring
     // before that would test the previous view, not this one.
-    const showContinuous = async page => {
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
-        await expect(page.locator('#continuous-container .card').first()).toBeVisible();
+    const showScroll = async page => {
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
+        await expect(page.locator('#scroll-container .card').first()).toBeVisible();
     };
 
     // What the page looks like right now: how far it overflows sideways, which
@@ -55,7 +55,7 @@ test.describe('Phone layout', () => {
                     + (e.getAttribute('src') ? ` src=${e.getAttribute('src')}` : ''));
             }
         });
-        const container = document.getElementById('continuous-container');
+        const container = document.getElementById('scroll-container');
         return {
             over: document.documentElement.scrollWidth - innerWidth,
             paper: document.body.dataset.paperSize,
@@ -84,13 +84,13 @@ test.describe('Phone layout', () => {
     };
 
     for (const width of [320, 360, 390, 430]) {
-        test(`nothing scrolls sideways at ${width}px (home, book, continuous)`, async ({ page }) => {
+        test(`nothing scrolls sideways at ${width}px (home, book, scroll)`, async ({ page }) => {
             await page.setViewportSize({ width, height: 800 });
             await expectNoSidewaysScroll(page, 'home');
             await openBook(page);
             await expectNoSidewaysScroll(page, 'book');
-            await showContinuous(page);
-            await expectNoSidewaysScroll(page, 'continuous');
+            await showScroll(page);
+            await expectNoSidewaysScroll(page, 'scroll');
         });
     }
 
@@ -105,7 +105,7 @@ test.describe('Phone layout', () => {
             }, paperSize);
             await page.goto('/');
             await expect(page.locator('body')).toHaveAttribute('data-paper-size', paperSize);
-            await showContinuous(page);
+            await showScroll(page);
 
             // real paper width: wider than the screen on purpose
             const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -119,7 +119,7 @@ test.describe('Phone layout', () => {
             await page.locator('#paper-size-select').selectOption('dynamic');
             await page.locator('#settings-btn').click();
             await expect(page.locator('body')).toHaveAttribute('data-paper-size', 'dynamic');
-            await expectNoSidewaysScroll(page, `continuous (after ${paperSize} -> dynamic)`);
+            await expectNoSidewaysScroll(page, `scroll (after ${paperSize} -> dynamic)`);
         });
     }
 

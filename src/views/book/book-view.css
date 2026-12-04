@@ -58,7 +58,7 @@ body.zen-mode #book-container {
 @media print { .book-shell { zoom: 1 !important; } }
 
 /* ── Paper-size (Dynamic / A4 / A3) — real physical pagination ────────────
-   Unlike continuous view's cosmetic-only width cap, this actually changes
+   Unlike scroll view's cosmetic-only width cap, this actually changes
    page dimensions and (via the wider container-query width feeding the
    clamp()s below) how much content fits per spread, so the total page
    count changes too. 'dynamic' (no attribute) leaves the fluid 960px cap
@@ -267,7 +267,7 @@ body[data-paper-size="a3"] .book-nav {
 }
 
 /* ── Media ───────────────────────────────────────────────────────────────── */
-/* Book view uses the SAME video markup as continuous view
+/* Book view uses the SAME video markup as scroll view
    (.media-wrap > .video-card + .qr-code, built by createVideoCard() in
    core/media.js) — one thumbnail, one play badge, one QR — so everything
    about what those ARE lives in core/media.css. This block is only book
@@ -449,7 +449,7 @@ body.show-qrs .book-card .qr-code {
 /* Read ticks never apply to a standalone-image/insert page (not trackable
    content — see isBlockTrackable), so still hide that specifically. The id
    badge itself (.book-bid) is NOT hidden here any more: it's shown/hidden
-   per-item via `hideId` in book-view.js, matching continuous view's rule
+   per-item via `hideId` in book-view.js, matching scroll view's rule
    exactly, rather than being unconditionally hidden for every standalone
    image the way an earlier version did. */
 .book-columns .standalone-image .read-tick {
@@ -866,7 +866,7 @@ body[data-paper-size="a3"] .book-progress { display: none; }
 /* Page numbers. One book page per printed page (see the note in the print
    block below), so Chrome's page counter is the real page number: bottom
    centre, none on the title page. These are a NAMED page applied to
-   #book-container only (not a plain `@page`), so Continuous view's prints,
+   #book-container only (not a plain `@page`), so Scroll view's prints,
    which have their own footer, never get them. They live here, not in the
    #print-page-size text that core/paper-size.js generates, because jsdom's CSS
    parser rejects nested margin-box at-rules and logged an error on every
@@ -909,7 +909,7 @@ body[data-paper-size="a3"] .book-progress { display: none; }
     }
 
     .app-header,
-    #continuous-container,
+    #scroll-container,
     #back-to-message,
     .book-nav {
         display: none !important;
@@ -1058,7 +1058,7 @@ body[data-paper-size="a3"] .book-progress { display: none; }
         height: 80px !important;
     }
 
-    /* Print density shared with continuous view (core/print-vars.css): the gap
+    /* Print density shared with scroll view (core/print-vars.css): the gap
        under a Ref strip, and the gap between a card's language lines. */
     .book-excerpt {
         margin-bottom: var(--print-ref-gap);

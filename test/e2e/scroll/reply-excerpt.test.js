@@ -14,10 +14,10 @@ test.describe('Reply Excerpt - jump to source and back', () => {
         });
 
         await page.goto('/');
-        // Book view is the default on a fresh load — switch to continuous
+        // Book view is the default on a fresh load — switch to scroll
         // view explicitly before waiting on .card, since these tests are
         // scroll-view-specific.
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
     });
 

@@ -10,7 +10,7 @@ name: Publish Pooja Prints
 # Always renders the repo's real data.json; test data is never rendered or
 # published. Output is six PDFs, named like
 #   Jainism-FAQs-Book-A4-2026-10-10.pdf   (the title comes from data.json)
-#   Continuous-A4 / Continuous-A3  whole-page layout, for reading
+#   Scroll-A4 / Scroll-A3  whole-page layout, for reading
 #   Book-A4 / Book-A3              one numbered book page per PDF page
 #                                  (A4 sheet = A5 pages, A3 sheet = A4 pages)
 #   Booklet-A4 / Booklet-A3        the Book pages arranged on sheets in booklet
@@ -77,13 +77,13 @@ jobs:
     - name: 🌐 Install Playwright Browsers & OS Dependencies
       run: npx playwright install --with-deps
 
-    - name: 🖨️ Render print PDFs (continuous, book, and booklet)
+    - name: 🖨️ Render print PDFs (scroll, book, and booklet)
       run: node scripts/render-prints.js
 
     - name: ✅ Check all six PDFs were produced
       run: |
         missing=0
-        for kind in Continuous Book Booklet; do
+        for kind in Scroll Book Booklet; do
           for size in A4 A3; do
             if ! ls prints/*-"${kind}"-"${size}"-*.pdf >/dev/null 2>&1; then
               echo "::error::Missing ${kind} ${size} PDF in prints/"
@@ -135,4 +135,4 @@ jobs:
 
         **Book-A4 / Book-A3:** one numbered book page per PDF page, for reading on screen or for your printer's own booklet mode.
 
-        **Continuous-A4 / Continuous-A3:** whole-page layout for reading or loose pages (not for binding)."
+        **Scroll-A4 / Scroll-A3:** whole-page layout for reading or loose pages (not for binding)."

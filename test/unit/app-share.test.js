@@ -26,7 +26,7 @@ test('share link to one block of an answer: only that block, its label, its ques
   await boot('#/s/' + block.id);
   expect(document.body.classList.contains('shared-view')).toBe(true);
   expect(document.getElementById('shared-bar').hidden).toBe(false);
-  const c = document.getElementById('continuous-container');
+  const c = document.getElementById('scroll-container');
   expect(c.style.display).toBe('flex');
   expect(c.querySelectorAll('.card > .block-row')).toHaveLength(1);
   expect(c.querySelector('.reply-excerpt')).not.toBeNull();
@@ -39,7 +39,7 @@ test('share link to one block of an answer: only that block, its label, its ques
 test('share link to a whole item shows every block of it', async () => {
   const answer = data.find(i => i.type === 'answer' && i.blocks.length > 2);
   await boot('#/s/' + answer.id);
-  expect(document.querySelectorAll('#continuous-container .card > .block-row')).toHaveLength(answer.blocks.length);
+  expect(document.querySelectorAll('#scroll-container .card > .block-row')).toHaveLength(answer.blocks.length);
 });
 
 test('a link that matches nothing says so, and still shows nothing else', async () => {
@@ -52,10 +52,10 @@ test('normal page load is unchanged: Home shows, share icons exist once a view o
   await boot('');
   expect(document.body.classList.contains('shared-view')).toBe(false);
   expect(document.getElementById('home-view').style.display).toBe('block');
-  document.getElementById('home-open-continuous').click();
+  document.getElementById('home-open-scroll').click();
   await new Promise(r => setTimeout(r, 20));
-  expect(document.querySelectorAll('#continuous-container .share-btn').length).toBeGreaterThan(100);
-  document.querySelector('#continuous-container .block-row .share-btn').click();
+  expect(document.querySelectorAll('#scroll-container .share-btn').length).toBeGreaterThan(100);
+  document.querySelector('#scroll-container .block-row .share-btn').click();
   expect(document.querySelector('.share-sheet')).not.toBeNull();
   expect(document.getElementById('share-link').value).toMatch(/#\/s\/[a-z][a-z0-9]{5}$/);
 });

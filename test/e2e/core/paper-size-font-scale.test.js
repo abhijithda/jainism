@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const path = require('path');
 
 // Covers the two related Settings additions:
-//   1. Paper size (Dynamic / A4 / A3) — continuous view gets a live width
+//   1. Paper size (Dynamic / A4 / A3) — scroll view gets a live width
 //      cap previewing print width only (no real pagination); book view gets
 //      real physical pagination (page dimensions and count actually
 //      change); Dynamic stays fully responsive on screen in both views but
@@ -31,19 +31,19 @@ test.describe('Paper size setting', () => {
         await expect(page.locator('#book-columns .book-card').first()).toBeVisible();
     });
 
-    test('defaults to Dynamic, and the continuous view has no width cap on screen', async ({ page }) => {
+    test('defaults to Dynamic, and the scroll view has no width cap on screen', async ({ page }) => {
         await openSettings(page);
         await expect(page.locator('#paper-size-select')).toHaveValue('dynamic');
         expect(await page.locator('body').getAttribute('data-paper-size')).toBe('dynamic');
 
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
-        const maxWidth = await page.locator('#continuous-container').evaluate(el => getComputedStyle(el).maxWidth);
+        const maxWidth = await page.locator('#scroll-container').evaluate(el => getComputedStyle(el).maxWidth);
         expect(maxWidth).toBe('1000px'); // the existing, unchanged default cap
     });
 
-    test('choosing A4 caps the continuous view to A4 width, and A3 to A3 width', async ({ page }) => {
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+    test('choosing A4 caps the scroll view to A4 width, and A3 to A3 width', async ({ page }) => {
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
 
         await openSettings(page);
@@ -53,7 +53,7 @@ test.describe('Paper size setting', () => {
         // see book-view.css/scroll-view.css's comments on why a
         // max-width-based cap let the page shrink to fit the viewport/zoom
         // level), so check `width`, not `maxWidth`.
-        const a4Width = await page.locator('#continuous-container').evaluate(el => getComputedStyle(el).width);
+        const a4Width = await page.locator('#scroll-container').evaluate(el => getComputedStyle(el).width);
         // 210mm at 96dpi ≈ 793.7px — assert it's the physically-capped
         // value, not the old 1000px default, without pinning an exact px
         // rounding that could vary by rendering engine.
@@ -61,12 +61,12 @@ test.describe('Paper size setting', () => {
 
         await page.locator('#paper-size-select').selectOption('a3');
         await expect(page.locator('body')).toHaveAttribute('data-paper-size', 'a3');
-        const a3Width = await page.locator('#continuous-container').evaluate(el => getComputedStyle(el).width);
+        const a3Width = await page.locator('#scroll-container').evaluate(el => getComputedStyle(el).width);
         expect(parseFloat(a3Width)).toBeGreaterThan(parseFloat(a4Width));
     });
 
-    test('the paper-size preview cap in continuous view does not paginate — no page breaks or numbers appear on screen', async ({ page }) => {
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+    test('the paper-size preview cap in scroll view does not paginate — no page breaks or numbers appear on screen', async ({ page }) => {
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
 
         await openSettings(page);
@@ -74,7 +74,7 @@ test.describe('Paper size setting', () => {
 
         // Still a single flowing scrollable column — book view's pagination
         // controls (rendered once at boot, since book is the default view)
-        // stay hidden behind the continuous view, not shown alongside it.
+        // stay hidden behind the scroll view, not shown alongside it.
         await expect(page.locator('#book-page-num-left')).toBeHidden();
         await expect(page.locator('.book-nav')).toBeHidden();
     });
@@ -165,8 +165,8 @@ test.describe('Paper size setting', () => {
         expect(pageCss).toContain('size: A4 portrait');
     });
 
-    test('continuous view lays out at the same width when printed on Dynamic as on A4', async ({ page }) => {
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+    test('scroll view lays out at the same width when printed on Dynamic as on A4', async ({ page }) => {
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
         await openSettings(page);
 
@@ -176,14 +176,14 @@ test.describe('Paper size setting', () => {
             await page.emulateMedia({ media: 'screen' });
             await page.locator('#paper-size-select').selectOption(size);
             await page.emulateMedia({ media: 'print' });
-            return (await page.locator('#continuous-container').boundingBox()).width;
+            return (await page.locator('#scroll-container').boundingBox()).width;
         };
         const dynamicWidth = await widthFor('dynamic');
         const a4Width = await widthFor('a4');
         expect(Math.abs(dynamicWidth - a4Width)).toBeLessThanOrEqual(1);
     });
 
-    test('both views print portrait pages: book = half-sheet pages with a binding margin, continuous = whole pages', async ({ page }) => {
+    test('both views print portrait pages: book = half-sheet pages with a binding margin, scroll = whole pages', async ({ page }) => {
         // Book view is the default on load. One book page per printed page
         // (never a landscape two-page spread), so Chrome's page counter is
         // the real page number.
@@ -192,7 +192,7 @@ test.describe('Paper size setting', () => {
         expect(pageCss).not.toContain('landscape');
         expect(pageCss).toContain('@page :left');   // mirrored binding margin
 
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
         pageCss = await page.locator('#print-page-size').textContent();
         expect(pageCss).toContain('size: A4 portrait');
@@ -262,7 +262,7 @@ test.describe('Font-size scaling setting', () => {
         await page.locator('#font-scale-increase').click();
         await page.locator('#font-scale-increase').click();
 
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
         const scale = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--font-scale').trim());
         expect(scale).toBe('1.2');

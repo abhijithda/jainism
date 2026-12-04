@@ -1,7 +1,7 @@
 /* scroll-view.css — Card layout, block rows, kn/en columns, card types, reply excerpts. */
 
-/* Continuous view container */
-#continuous-container {
+/* Scroll view container */
+#scroll-container {
     max-width: 1000px;
     margin: 40px auto;
     display: flex;
@@ -25,12 +25,12 @@
    view: so the preview reflects the paper's real physical width regardless
    of the viewport or browser zoom level, scrolling horizontally rather
    than silently shrinking. */
-body[data-paper-size="a4"] #continuous-container {
+body[data-paper-size="a4"] #scroll-container {
     width: 210mm;
     max-width: none;
 }
 
-body[data-paper-size="a3"] #continuous-container {
+body[data-paper-size="a3"] #scroll-container {
     width: 297mm;
     max-width: none;
 }
@@ -149,7 +149,7 @@ body[data-paper-size="a3"] #continuous-container {
 /* A content-less insert (no image, no text) — the "blank page" case.
    On screen, enough height to read as a deliberate break rather than
    nothing at all. In print, forced onto its own page before AND after —
-   continuous view otherwise has no per-item page-break mechanism at all
+   scroll view otherwise has no per-item page-break mechanism at all
    (unlike book view's break-after: column), so without this, a blank
    insert would just be an invisible sliver squeezed between whatever
    printed above and below it, not an actual blank sheet. */
@@ -161,7 +161,7 @@ body[data-paper-size="a3"] #continuous-container {
    layout width A4 gets above. Without this, Dynamic printed at the fluid
    screen width instead — larger text, ~44 pages vs A4's ~34. */
 @media print {
-    body:not([data-paper-size="a3"]) #continuous-container {
+    body:not([data-paper-size="a3"]) #scroll-container {
         width: 210mm;
         max-width: none;
     }
@@ -169,7 +169,7 @@ body[data-paper-size="a3"] #continuous-container {
 
 /* Print flow. Every "insert" item (cover, dividers, plain standalone photos,
    blank pages) is a separator page: forced onto its own page before AND
-   after — continuous view otherwise has no per-item page-break mechanism
+   after — scroll view otherwise has no per-item page-break mechanism
    (unlike book view's break-after: column). Everything else flows
    normally, and may split across pages.
 
@@ -474,7 +474,7 @@ body[data-paper-size="a3"] #continuous-container {
        Ref strips: break-after: avoid on the strip is only honoured between
        block siblings (as flex items the strip got stranded alone at the
        bottom of a page). */
-    #continuous-container,
+    #scroll-container,
     .reply-excerpt {
         display: block !important;
     }
@@ -601,7 +601,7 @@ body[data-paper-size="a3"] #continuous-container {
        core/media.js once it loads; before that the width formula is invalid,
        falls back to auto, and max-height still applies.
 
-       Continuous lays out at 210mm (A4) / 297mm (A3) wide and Chrome then
+       Scroll lays out at 210mm (A4) / 297mm (A3) wide and Chrome then
        shrinks the whole page to fit the printable width (180mm / 267mm), so
        every CSS length here is in *layout* units, i.e. real size / scale:
            A4: scale 180/210 = 0.857     A3: scale 267/297 = 0.899
@@ -645,7 +645,7 @@ body[data-paper-size="a3"] #continuous-container {
    breakpoint as the header and book view); print has its own rules above and
    is untouched. */
 @media screen and (max-width: 700px) {
-    #continuous-container { margin: 10px auto 24px; }
+    #scroll-container { margin: 10px auto 24px; }
 
     .card {
         margin: 10px 0;
@@ -674,7 +674,7 @@ body[data-paper-size="a3"] #continuous-container {
    Reply-excerpt rows keep their own id styling. The read tick and share icon
    stay where they were, per block. */
 @media screen {
-    #continuous-container {
+    #scroll-container {
         --id-h: calc(20px * var(--font-scale));
     }
 
@@ -711,7 +711,7 @@ body[data-paper-size="a3"] #continuous-container {
     }
 
     /* A touch larger than the 20px shared default, for a fingertip. */
-    #continuous-container .read-tick {
+    #scroll-container .read-tick {
         width: 24px;
         height: 24px;
         font-size: 13px;

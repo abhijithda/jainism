@@ -27,7 +27,7 @@ const {
 // reading closely, with an actual image diff to review in the PR.
 //
 // The four video/QR state tests and the three paper-size screenshots are
-// the same for book and continuous view, so they are defined once, in
+// the same for book and scroll view, so they are defined once, in
 // ../media-states.js, and called below inside each describe.
 
 test.describe('Book View - Print Mode', () => {
@@ -67,7 +67,7 @@ test.describe('Book View - Print Mode', () => {
 
     // Read progress should carry from screen to printout, per
     // REQUIREMENTS.md. read-tracking.test.js already covers this for
-    // continuous view; book view has its own DOM structure (and its own
+    // scroll view; book view has its own DOM structure (and its own
     // standalone-image override in book-view.css) so it's worth its own
     // check rather than assuming the shared core/read-tracking.css rules
     // apply identically.

@@ -66,8 +66,8 @@ test.describe('Focus / zen mode', () => {
         expect(parseFloat(after)).toBeGreaterThan(parseFloat(before));
     });
 
-    test('works the same from continuous view', async ({ page }) => {
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+    test('works the same from scroll view', async ({ page }) => {
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
 
         await page.locator('#zen-mode-btn').click();

@@ -1,6 +1,6 @@
 # Printing the book
 
-You get two kinds of PDF for the **Book** view, plus the **Continuous** view.
+You get two kinds of PDF for the **Book** view, plus the **Scroll** view.
 In every file name, **A4 / A3 is the sheet of paper you print on.**
 
 | File | What it is | Use it for |
@@ -9,7 +9,7 @@ In every file name, **A4 / A3 is the sheet of paper you print on.**
 | `…-Booklet-A3-….pdf` | Pages arranged on **A3 landscape sheets** | Print this one to make a folded **A4 book** |
 | `…-Book-A4-….pdf` | One numbered **A5 page** per PDF page | Reading on a screen; printing with your printer's own "Booklet" mode |
 | `…-Book-A3-….pdf` | One numbered **A4 page** per PDF page | Same, for A4 books |
-| `…-Continuous-A4/A3-….pdf` | Whole-page, scrolling layout | Reading or printing loose pages (not for binding) |
+| `…-Scroll-A4/A3-….pdf` | Whole-page, scrolling layout | Reading or printing loose pages (not for binding) |
 
 ## Making a folded booklet (recommended)
 

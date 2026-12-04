@@ -227,7 +227,7 @@ describe('stepping aside to read a cited passage', () => {
         expect(pill().hidden).toBe(false);
     });
 
-    test('a passage clear of the drawer: nothing moves (continuous view uses the plain id)', () => {
+    test('a passage clear of the drawer: nothing moves (scroll view uses the plain id)', () => {
         document.getElementById('blk2').getBoundingClientRect = () => rect(100, 800);
         expect(revealTarget('blk2')).toBe(false);
         expect(drawer().hidden).toBe(false);

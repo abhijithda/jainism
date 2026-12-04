@@ -20,10 +20,10 @@ test.describe('Media Visibility - Images independent of Video/QR toggles', () =>
         });
 
         await page.goto('/');
-        // The app lands on the Home page first — switch to continuous
+        // The app lands on the Home page first — switch to scroll
         // view explicitly before waiting on .card, since these tests are
         // scroll-view-specific.
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
 
         await page.locator('#settings-btn').click();
@@ -39,7 +39,7 @@ test.describe('Media Visibility - Images independent of Video/QR toggles', () =>
             json: [plainPhotoInsert('i_001')],
         }));
         await page.reload();
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
         await page.locator('#settings-btn').click();
         await expect(page.locator('#toggle-videos')).toBeVisible();
@@ -99,7 +99,7 @@ test.describe('Media Layout - standalone photo alignment (screen)', () => {
             json: [plainPhotoInsert('i_001')],
         }));
         await page.goto('/');
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
     });
 
@@ -136,14 +136,14 @@ test.describe('Media Layout - standalone photo alignment (screen)', () => {
     });
 });
 
-test.describe('Media Layout - video play badge (continuous)', () => {
+test.describe('Media Layout - video play badge (scroll)', () => {
 
     test('a video thumbnail carries a small play badge in its bottom-left corner', async ({ page }) => {
         await page.route('**/data.json', route => {
             route.fulfill({ path: path.join(__dirname, '..', '..', 'data.json') });
         });
         await page.goto('/');
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         const link = page.locator('.video-card a').first();
         await expect(link).toBeVisible();
 

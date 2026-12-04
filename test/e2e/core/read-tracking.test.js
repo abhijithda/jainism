@@ -6,7 +6,7 @@ const { hasClass } = require('../test-utils');
 // persistence — localStorage read-state, the "Read tracking" visibility
 // toggle, and the base (unconditional) print CSS rule that hides ticks
 // entirely when the setting is off. None of this is scroll-view
-// behavior; continuous view is just used here as the simplest vehicle to
+// behavior; scroll view is just used here as the simplest vehicle to
 // reach the DOM (fewer moving parts than book view's pagination). Book
 // view's own rendering of read state has its own dedicated tests in
 // book/book-view.test.js and book/book-view-print.test.js — this file
@@ -14,9 +14,9 @@ const { hasClass } = require('../test-utils');
 // regardless of which view happens to be showing.
 //
 // Split out from scroll/read-tracking.test.js, which kept the tests
-// that actually exercise continuous-specific rendering (the progress
-// counter's continuous-specific block IDs, sibling-block independence,
-// continuous's own print rendering). See that file's own header comment.
+// that actually exercise scroll-specific rendering (the progress
+// counter's scroll-specific block IDs, sibling-block independence,
+// scroll's own print rendering). See that file's own header comment.
 
 test.describe('Read Tracking - shared mechanism and settings', () => {
 
@@ -28,7 +28,7 @@ test.describe('Read Tracking - shared mechanism and settings', () => {
         });
 
         await page.goto('/');
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
 
         // Read tracking is opt-in and off by default — the tick marks are
@@ -88,7 +88,7 @@ test.describe('Read Tracking - shared mechanism and settings', () => {
         // This is the base, unconditional `.read-tick { display: none }`
         // print rule (core/read-tracking.css) — it has no view-scoping at
         // all, so passing here is evidence it holds everywhere, not just
-        // in continuous view.
+        // in scroll view.
         const readTrackingToggle = page.locator('#toggle-read-tracking');
 
         await readTrackingToggle.uncheck();

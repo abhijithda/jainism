@@ -9,10 +9,10 @@ const {
 // of them), so a PR changing this behavior gets both a pass/fail and an
 // actual image to review.
 
-test.describe('Continuous View - Print Mode', () => {
+test.describe('Scroll View - Print Mode', () => {
 
     test.beforeEach(async ({ page }) => {
-        await openViewWithSettings(page, VIEWS.continuous);
+        await openViewWithSettings(page, VIEWS.scroll);
     });
 
     test('print keeps the page itself plain white (block colours stay, the app\'s grey page background does not)', async ({ page }) => {
@@ -87,14 +87,14 @@ test.describe('Continuous View - Print Mode', () => {
     });
 
     // The four video/QR state tests are shared with book view: ../media-states.js
-    defineMediaStatePrintTests(VIEWS.continuous);
+    defineMediaStatePrintTests(VIEWS.scroll);
 });
 
 // Full-page print screenshots per paper size — see the equivalent describe
 // block in book-view-print.test.js for why these were added (a real bug
 // where an active screen paper-size setting leaked into print shipped
 // undetected because nothing ever visually checked print output with a
-// non-default paper size). Continuous view's print pagination is native
+// non-default paper size). Scroll view's print pagination is native
 // browser page-splitting (no JS pagination to regress the way book view's
 // can), so this is lower-risk than the book-view equivalent, but it closes
 // the same coverage gap and costs little to keep in sync. A4/A3 use the
@@ -103,9 +103,9 @@ test.describe('Continuous View - Print Mode', () => {
 // view's equivalent test. If baselines for these don't exist yet,
 // generate them via `npm run test:update-snapshots` or the project's
 // update-snapshots.yml CI workflow.
-test.describe('Continuous View - Print Mode - Paper size screenshots', () => {
+test.describe('Scroll View - Print Mode - Paper size screenshots', () => {
     test.beforeEach(async ({ page }) => {
-        await openViewWithSettings(page, VIEWS.continuous, '#paper-size-select');
+        await openViewWithSettings(page, VIEWS.scroll, '#paper-size-select');
     });
 
     test('every insert item (cover, standalone photo, ...) prints on its own page', async ({ page }) => {
@@ -128,5 +128,5 @@ test.describe('Continuous View - Print Mode - Paper size screenshots', () => {
         }
     });
 
-    definePaperSizePrintTests(VIEWS.continuous);
+    definePaperSizePrintTests(VIEWS.scroll);
 });

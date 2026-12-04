@@ -1,7 +1,7 @@
 // share-ui.js — The share icon and the share sheet (bottom sheet on phones,
 // small popover next to the icon on wider screens). One sheet at a time.
 //
-// The icon is built per block (and per card in continuous view); clicking it
+// The icon is built per block (and per card in scroll view); clicking it
 // opens the sheet for that block, with a choice between "This block" and
 // "Whole answer" when the item has more than one block. The sheet only shows
 // the link; the receiving page is built in app.js from core/share.js.

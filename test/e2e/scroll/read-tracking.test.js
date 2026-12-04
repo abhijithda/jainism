@@ -2,8 +2,8 @@ const { test, expect } = require('@playwright/test');
 const path = require('path');
 const { hasClass } = require('../test-utils');
 
-// Continuous-view-specific read-tracking rendering: the progress counter,
-// per-block independence within a multi-block answer, and continuous
+// Scroll-view-specific read-tracking rendering: the progress counter,
+// per-block independence within a multi-block answer, and scroll
 // view's own print rendering. The shared mechanism these sit on top of
 // (localStorage persistence, the Settings visibility toggle, the base
 // print CSS rule that hides ticks entirely when disabled) is view-agnostic
@@ -11,7 +11,7 @@ const { hasClass } = require('../test-utils');
 // folder does not lose that coverage. Book view's own equivalents of the
 // tests below live in book/book-view.test.js and book/book-view-print.test.js.
 
-test.describe('Read Tracking - continuous view rendering', () => {
+test.describe('Read Tracking - scroll view rendering', () => {
 
     test.beforeEach(async ({ page }) => {
         await page.route('**/data.json', route => {
@@ -21,7 +21,7 @@ test.describe('Read Tracking - continuous view rendering', () => {
         });
 
         await page.goto('/');
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
 
         // Read tracking is opt-in and off by default — the tick marks are

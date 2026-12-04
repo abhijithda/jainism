@@ -13,12 +13,12 @@ your own pace and come back to it.
 
 <!-- Add screenshots here, for example:
 ![Book view](docs/screenshots/book-view.png)
-![Scroll view](docs/screenshots/continuous-view.png)
+![Scroll view](docs/screenshots/scroll-view.png)
 -->
 
 ## What you can do
 
-- **Read it your way.** The *Book* view shows numbered pages; the *Continuous*
+- **Read it your way.** The *Book* view shows numbered pages; the *Scroll*
   view is one long page you scroll.
 - **Choose your language.** Kannada, English, or both side by side.
 - **Watch the reference videos.** Videos play on YouTube. Switch on 🎬 Videos for
@@ -79,7 +79,7 @@ run, test or change the site.
 
 - **No build step.** Plain ES modules in `src/`, served as-is. It is hosted on
   GitHub Pages straight from the repository.
-- **Two ways to read.** A paged *Book* view and a *Continuous* view, with a
+- **Two ways to read.** A paged *Book* view and a *Scroll* view, with a
   Kannada/English language picker, font scaling, paper size, read tracking and
   links that point to a specific block of text.
 - **Opt-in offline copy.** A service worker (`sw.js`) crawls the app and the
@@ -88,7 +88,7 @@ run, test or change the site.
 - **QR codes drawn in the browser.** Our own encoder (`src/core/qr.js`, checked
   against OpenCV's decoder) turns each video link into a QR code, so they work
   offline and print as vector shapes ([details](docs/THUMBNAILS.md)).
-- **Real print output.** A GitHub workflow renders six PDFs (Continuous, Book and
+- **Real print output.** A GitHub workflow renders six PDFs (Scroll, Book and
   imposed Booklet, each in A4 and A3) with Playwright and pdf-lib, ready to print
   double-sided and fold ([printing guide](docs/PRINTING.md)).
 - **Optional AI question panel** (`src/ai/`) that answers from the book's own

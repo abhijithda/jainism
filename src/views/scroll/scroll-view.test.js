@@ -1,8 +1,8 @@
 const {
     jumpToReference,
     goBackToMessage,
-    filterContinuous,
-    renderContinuousView,
+    filterScroll,
+    renderScrollView,
 } = require('./scroll-view');
 
 // jsdom doesn't implement scrollIntoView.
@@ -22,11 +22,11 @@ function baseBlock(overrides = {}) {
 
 beforeEach(() => {
     localStorage.clear();
-    document.body.innerHTML = '<div id="continuous-container"></div><span id="read-progress"></span><button id="back-to-message" style="display:none"></button>';
+    document.body.innerHTML = '<div id="scroll-container"></div><span id="read-progress"></span><button id="back-to-message" style="display:none"></button>';
     // backStack is module-private and only reset as a side effect of
-    // renderContinuousView — reset it explicitly so jumpToReference/
+    // renderScrollView — reset it explicitly so jumpToReference/
     // goBackToMessage tests don't leak state into each other.
-    renderContinuousView([], document.getElementById('continuous-container'));
+    renderScrollView([], document.getElementById('scroll-container'));
 });
 
 describe('jumpToReference / goBackToMessage', () => {
@@ -51,39 +51,39 @@ describe('jumpToReference / goBackToMessage', () => {
     });
 });
 
-describe('filterContinuous', () => {
+describe('filterScroll', () => {
     test('hides cards whose text does not match the query, case-insensitively', () => {
-        document.getElementById('continuous-container').innerHTML =
+        document.getElementById('scroll-container').innerHTML =
             '<div class="card">Abhisheka details</div><div class="card">Daana giving</div>';
 
-        filterContinuous('daana');
+        filterScroll('daana');
 
-        const cards = document.querySelectorAll('#continuous-container .card');
+        const cards = document.querySelectorAll('#scroll-container .card');
         expect(cards[0].style.display).toBe('none');
         expect(cards[1].style.display).toBe('');
     });
 
     test('an empty query shows every card', () => {
-        document.getElementById('continuous-container').innerHTML =
+        document.getElementById('scroll-container').innerHTML =
             '<div class="card">A</div><div class="card">B</div>';
-        filterContinuous('');
-        document.querySelectorAll('#continuous-container .card').forEach(c => {
+        filterScroll('');
+        document.querySelectorAll('#scroll-container .card').forEach(c => {
             expect(c.style.display).toBe('');
         });
     });
 });
 
-describe('renderContinuousView', () => {
+describe('renderScrollView', () => {
     let container;
-    beforeEach(() => { container = document.getElementById('continuous-container'); });
+    beforeEach(() => { container = document.getElementById('scroll-container'); });
 
     test('renders one card per item, id set to the item id', () => {
         const data = [
             { id: 'q_001', type: 'question', references: null, blocks: [baseBlock({ id: 'q_001_b_1', content: { kn: ['ಪ್ರಶ್ನೆ'], en: ['Question'] } })] },
         ];
-        renderContinuousView(data, container);
+        renderScrollView(data, container);
         expect(document.getElementById('q_001')).not.toBeNull();
-        expect(document.querySelectorAll('#continuous-container .card').length).toBe(1);
+        expect(document.querySelectorAll('#scroll-container .card').length).toBe(1);
     });
 
     test.each([
@@ -94,7 +94,7 @@ describe('renderContinuousView', () => {
         const data = [
             { id: 'q_001', type: 'question', references: null, blocks: [baseBlock({ id: 'q_001_b_1', content: { kn: ['ಪ್ರಶ್ನೆ'], en: ['Question'] } })] },
         ];
-        renderContinuousView(data, container, lang);
+        renderScrollView(data, container, lang);
         const row = document.getElementById('q_001_b_1');
         expect(row.querySelector('.col-kn') !== null).toBe(showsKn);
         expect(row.querySelector('.col-en') !== null).toBe(showsEn);
@@ -103,7 +103,7 @@ describe('renderContinuousView', () => {
     test('renders a reply-excerpt for items with references, resolving to the source block text', () => {
         const referenced = { id: 'q_010', type: 'question', references: null, blocks: [baseBlock({ id: 'q_010_b_1', content: { kn: ['ಪ್ರ'], en: ['Q text'] } })] };
         const followUp = { id: 'a_010', type: 'answer', references: ['q_010_b_1'], blocks: [baseBlock({ id: 'a_010_b_1', content: { kn: ['ಉ'], en: ['A text'] } })] };
-        renderContinuousView([referenced, followUp], container, 'all');
+        renderScrollView([referenced, followUp], container, 'all');
 
         const excerpt = document.getElementById('a_010').querySelector('.reply-excerpt.multi-block');
         expect(excerpt).not.toBeNull();
@@ -112,7 +112,7 @@ describe('renderContinuousView', () => {
 
     test('marks a row read and updates the progress counter when the read-tick is clicked', () => {
         const data = [{ id: 'q_020', type: 'question', references: null, blocks: [baseBlock({ id: 'q_020_b_1', content: { kn: ['ಪ'], en: ['Text'] } })] }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
 
         document.getElementById('q_020_b_1').querySelector('.read-tick').click();
 
@@ -122,7 +122,7 @@ describe('renderContinuousView', () => {
 
     test('a block with no text content is marked media-only', () => {
         const data = [{ id: 'i_001', type: 'images', references: null, blocks: [baseBlock({ id: 'i_001_b_1', content: { kn: [], en: [] }, images: [{ src: 'x.jpg', caption: {} }] })] }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
         expect(document.getElementById('i_001_b_1').classList.contains('media-only')).toBe(true);
     });
 
@@ -131,7 +131,7 @@ describe('renderContinuousView', () => {
     // of the read-progress counter either.
     test('a standalone image block (no text, no video) gets no read-tick and is excluded from the progress count', () => {
         const data = [{ id: 'i_002', type: 'images', references: null, blocks: [baseBlock({ id: 'i_002_b_1', content: { kn: [], en: [] }, images: [{ src: 'x.jpg', caption: {} }] })] }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
 
         expect(document.getElementById('i_002_b_1').querySelector('.read-tick')).toBeNull();
         expect(document.getElementById('read-progress').textContent).toBe('✓ 0/0 read');
@@ -141,7 +141,7 @@ describe('renderContinuousView', () => {
     // accompanying text — unlike a plain standalone image.
     test('a video-only block (no text) still gets a read-tick and counts toward progress', () => {
         const data = [{ id: 'v_001', type: 'answer', references: null, blocks: [baseBlock({ id: 'v_001_b_1', content: { kn: [], en: [] }, videos: [{ url: 'https://www.youtube.com/watch?v=abc12345678' }] })] }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
 
         const tick = document.getElementById('v_001_b_1').querySelector('.read-tick');
         expect(tick).not.toBeNull();
@@ -162,15 +162,15 @@ describe('renderContinuousView', () => {
                 baseBlock({ id: 'mix_001_b_2', type: 'images', content: { kn: [], en: [] }, images: [{ src: 'x.jpg', caption: {} }] }), // not trackable
             ],
         }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
         expect(document.getElementById('read-progress').textContent).toBe('✓ 0/1 read');
     });
 
     test('re-rendering clears the container instead of appending to previous content', () => {
         const data = [{ id: 'q_030', type: 'question', references: null, blocks: [baseBlock({ id: 'q_030_b_1' })] }];
-        renderContinuousView(data, container, 'all');
-        renderContinuousView(data, container, 'all');
-        expect(document.querySelectorAll('#continuous-container .card').length).toBe(1);
+        renderScrollView(data, container, 'all');
+        renderScrollView(data, container, 'all');
+        expect(document.querySelectorAll('#scroll-container .card').length).toBe(1);
     });
 
     test('an insert item (cover/divider) renders as an image + text card, not through the normal block loop', () => {
@@ -178,7 +178,7 @@ describe('renderContinuousView', () => {
             id: 'ins_001', type: 'insert',
             blocks: [{ id: 'ins_001_b_1', type: 'images', images: [{ src: 'x.jpg' }], content: { kn: ['ಶೀರ್ಷಿಕೆ'], en: ['Title'] } }],
         }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
 
         const card = document.getElementById('ins_001_b_1'); // block id, not item id — see jumpToReference note
         expect(card.classList.contains('title-style')).toBe(true);
@@ -194,7 +194,7 @@ describe('renderContinuousView', () => {
             id: 'ins_010', type: 'insert',
             blocks: [{ id: 'ins_010_b_1', type: 'images', images: [{ src: 'x.jpg' }], content: { kn: ['ಶೀ'], en: ['Title'] } }],
         }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
         const img = document.querySelector('#ins_010_b_1 .block-row.media-only .col-media.has-images .image-card img');
         expect(img).not.toBeNull();
         expect(img.src).toContain('assets/images/x.jpg');
@@ -205,7 +205,7 @@ describe('renderContinuousView', () => {
             id: 'ins_002', type: 'insert',
             blocks: [{ id: 'ins_002_b_1', type: 'images', images: [{ src: 'x.jpg', caption: { kn: 'ಶೀ', en: 'Caption' } }] }],
         }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
 
         const row = document.getElementById('ins_002_b_1');
         expect(row).not.toBeNull();
@@ -224,11 +224,11 @@ describe('renderContinuousView', () => {
             id: 'ins_002', type: 'insert', hideId: true,
             blocks: [{ id: 'ins_002_b_1', type: 'images', images: [{ src: 'x.jpg' }], content: { kn: ['ಶೀ'], en: ['Title'] } }],
         }];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
         expect(document.getElementById('ins_002_b_1')).toBeNull();
         expect(document.getElementById('ins_002')).toBeNull();
 
-        const card = document.querySelector('#continuous-container .card');
+        const card = document.querySelector('#scroll-container .card');
         expect(card).not.toBeNull();
         expect(card.querySelector('.block-id')).toBeNull();
         expect(card.querySelector('.title-style-image').src).toContain('assets/images/x.jpg');
@@ -244,7 +244,7 @@ describe('renderContinuousView', () => {
             id: 'ins_003', type: 'insert',
             blocks: [{ id: 'ins_003_b_1', type: 'images', images: [{ src: 'x.jpg' }], content: { kn: ['ಶೀರ್ಷಿಕೆ'], en: ['Title'] } }],
         }];
-        renderContinuousView(data, container, lang);
+        renderScrollView(data, container, lang);
         const card = document.getElementById('ins_003_b_1');
         expect(card.querySelector('.title-style-text-line.lang-kn') !== null).toBe(showsKn);
         expect(card.querySelector('.title-style-text-line.lang-en') !== null).toBe(showsEn);
@@ -255,26 +255,26 @@ describe('renderContinuousView', () => {
             { id: 'ins_004', type: 'insert', blocks: [{ id: 'ins_004_b_1', type: 'images' }] },
             { id: 'q_040', type: 'question', references: null, blocks: [baseBlock({ id: 'q_040_b_1' })] },
         ];
-        renderContinuousView(data, container, 'all');
+        renderScrollView(data, container, 'all');
         const card = document.getElementById('ins_004_b_1');
         expect(card).not.toBeNull();
         expect(card.classList.contains('insert-blank')).toBe(true);
         expect(card.querySelector('img')).toBeNull();
-        expect(document.querySelectorAll('#continuous-container .card').length).toBe(2);
+        expect(document.querySelectorAll('#scroll-container .card').length).toBe(2);
     });
 });
 
-describe('renderContinuousView against the real test/data.json fixture', () => {
+describe('renderScrollView against the real test/data.json fixture', () => {
     const fixtureData = require('../../../test/data.json');
 
     test('renders without throwing and resolves a_001\'s reference to q_001', () => {
-        const container = document.getElementById('continuous-container');
-        expect(() => renderContinuousView(fixtureData, container, 'all')).not.toThrow();
+        const container = document.getElementById('scroll-container');
+        expect(() => renderScrollView(fixtureData, container, 'all')).not.toThrow();
         expect(document.getElementById('a_001').querySelector('.reply-excerpt')).not.toBeNull();
     });
 });
 
-describe('renderContinuousView for a share link (partial data + opts.indexData)', () => {
+describe('renderScrollView for a share link (partial data + opts.indexData)', () => {
     const full = () => [
         { id: 'qa1', num: 3, type: 'question', blocks: [
             { id: 'qb1', num: 1, type: 'paragraph', content: { kn: [], en: ['Why do we do pooja?'] } }] },
@@ -286,8 +286,8 @@ describe('renderContinuousView for a share link (partial data + opts.indexData)'
     test('shows only the shared block, with its A-3.2 label and its question as the excerpt', () => {
         const data = full();
         const shared = [{ ...data[1], blocks: [data[1].blocks[1]] }];
-        const container = document.getElementById('continuous-container');
-        renderContinuousView(shared, container, 'en', { indexData: data });
+        const container = document.getElementById('scroll-container');
+        renderScrollView(shared, container, 'en', { indexData: data });
         expect(container.querySelectorAll('.card')).toHaveLength(1);
         expect(container.textContent).toContain('Second answer');
         expect(container.textContent).not.toContain('First answer');
@@ -299,16 +299,16 @@ describe('renderContinuousView for a share link (partial data + opts.indexData)'
 
     test('every normal card gets a whole-item share icon and every block a block share icon', () => {
         const data = full();
-        const container = document.getElementById('continuous-container');
-        renderContinuousView(data, container, 'en');
+        const container = document.getElementById('scroll-container');
+        renderScrollView(data, container, 'en');
         expect(container.querySelectorAll('.card > .share-btn.share-item')).toHaveLength(2);
         expect(container.querySelectorAll('.card > .block-row .share-btn')).toHaveLength(3);
     });
 });
 
-describe('renderContinuousView: the chosen languages (up to two of three)', () => {
+describe('renderScrollView: the chosen languages (up to two of three)', () => {
     let container;
-    beforeEach(() => { container = document.getElementById('continuous-container'); });
+    beforeEach(() => { container = document.getElementById('scroll-container'); });
 
     const three = () => [{
         id: 'q_001', type: 'question', references: null,
@@ -321,7 +321,7 @@ describe('renderContinuousView: the chosen languages (up to two of three)', () =
         [['en', 'hi'], false, true, true],
         [['hi'], false, false, true],
     ])('langs %j shows kn=%s en=%s hi=%s (not "all of them")', (langs, kn, en, hi) => {
-        renderContinuousView(three(), container, langs);
+        renderScrollView(three(), container, langs);
         const row = document.getElementById('q_001_b_1');
         expect(row.querySelector('.col-kn') !== null).toBe(kn);
         expect(row.querySelector('.col-en') !== null).toBe(en);
@@ -329,7 +329,7 @@ describe('renderContinuousView: the chosen languages (up to two of three)', () =
     });
 
     test('the Hindi column holds the Hindi text', () => {
-        renderContinuousView(three(), container, ['kn', 'hi']);
+        renderScrollView(three(), container, ['kn', 'hi']);
         expect(document.querySelector('#q_001_b_1 .col-hi').textContent).toBe('प्रश्न');
     });
 
@@ -338,7 +338,7 @@ describe('renderContinuousView: the chosen languages (up to two of three)', () =
             id: 'ins_002', type: 'insert',
             blocks: [{ id: 'ins_002_b_1', type: 'images', images: [{ src: 'x.jpg', caption: { kn: 'ಶೀ', en: 'Caption', hi: 'शीर्षक' } }] }],
         }];
-        renderContinuousView(data, container, ['kn', 'hi']);
+        renderScrollView(data, container, ['kn', 'hi']);
         const card = document.querySelector('#ins_002_b_1 .image-card');
         expect(card.querySelector('.image-caption.lang-kn').textContent).toBe('ಶೀ');
         expect(card.querySelector('.image-caption.lang-hi').textContent).toBe('शीर्षक');
@@ -351,7 +351,7 @@ describe('renderContinuousView: the chosen languages (up to two of three)', () =
             id: 'a_001', type: 'answer', references: null,
             blocks: [baseBlock({ id: 'a_001_b_1', content: { kn: [], en: [], hi: ['केवल हिन्दी'] }, videos: [{ url: 'https://youtu.be/abc' }] })],
         }];
-        renderContinuousView(data, container, ['kn', 'en']);
+        renderScrollView(data, container, ['kn', 'en']);
         expect(document.getElementById('a_001_b_1').classList.contains('media-only')).toBe(true);
     });
 });

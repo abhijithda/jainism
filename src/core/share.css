@@ -94,7 +94,7 @@ body.shared-view #zen-exit-btn,
 body.shared-view #zen-peek-btn { display: none !important; }
 body.shared-view .read-tick,
 body.shared-view .share-btn { display: none !important; }
-body.shared-view #continuous-container { margin: 16px auto; padding: 0 12px; box-sizing: border-box; }
+body.shared-view #scroll-container { margin: 16px auto; padding: 0 12px; box-sizing: border-box; }
 .shared-empty { text-align: center; color: #6b5b4a; margin: 40px 16px; }
 
 @media print {

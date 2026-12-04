@@ -3,7 +3,7 @@
 // the Settings dropdown control. Persistence goes through the single
 // unified settings object in settings.js, not a store of its own.
 //
-// Continuous view: a live width cap previewing print width only — no real
+// Scroll view: a live width cap previewing print width only — no real
 // pagination (no page numbers/breaks on screen). Book view: real physical
 // pagination — page dimensions and count actually change (see
 // views/book/book-view.css). Both read the same `data-paper-size` attribute
@@ -15,7 +15,7 @@
 // can't be scoped to a class/attribute selector in plain CSS, the effective
 // @page rules are written as text into the #print-page-size <style> element.
 //
-//   Continuous: one portrait A4/A3 page per printed page, 15mm margins.
+//   Scroll: one portrait A4/A3 page per printed page, 15mm margins.
 //
 //   Book: the paper size is the SHEET you will print on and fold, and a book
 //   page is half a sheet — A4 sheet -> A5 portrait pages, A3 sheet -> A4
@@ -57,7 +57,7 @@ export function buildPageCss(paperSize, mode) {
     //
     // Only plain @page blocks go here. The page NUMBERS are static CSS in
     // book-view.css (a named page, `@page book`, applied to #book-container):
-    // that keeps them out of Continuous view's prints, and keeps nested
+    // that keeps them out of Scroll view's prints, and keeps nested
     // margin-box at-rules (`@page { @bottom-center {...} }`) out of this
     // <style> text, which jsdom's CSS parser rejects ("Could not parse CSS
     // stylesheet") every time a unit test calls applyPaperSize().

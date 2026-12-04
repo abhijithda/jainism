@@ -6,7 +6,7 @@
 // downloadable artifact and, if asked, attaches it to a GitHub Release. Nothing
 // is ever committed. (Test fixtures are never rendered or published.)
 //
-// Both views (continuous, book) are rendered at each paper size:
+// Both views (scroll, book) are rendered at each paper size:
 //   <Title-from-data.json>-<View>-<Size>-<YYYY-MM-DD>.pdf   e.g. Jainism-FAQs-Book-A4-2026-10-10.pdf
 // Paper sizes: a4 and a3. (The app's 'dynamic' paper size prints exactly like
 // A4 — confirmed over several runs — so it isn't rendered separately.)
@@ -19,7 +19,7 @@
 // order. Print the BOOKLET one double-sided ("flip on short edge", actual
 // size), fold the stack in half — see PRINTING.md.
 //
-// Footer: the date on the left; for continuous view also "Page X of Y" on the
+// Footer: the date on the left; for scroll view also "Page X of Y" on the
 // right. Book view gets its page numbers from the app itself (CSS @page
 // margin boxes, bottom-centre, none on the title page) — each printed page is
 // one book page, so Chrome's page counter is the real folio.
@@ -82,8 +82,8 @@ function startServer() {
 
 const VIEWS = [
     {
-        name: 'continuous', label: 'Continuous', pageNumbers: true,
-        ready: page => page.locator('#continuous-container .card').first().waitFor(),
+        name: 'scroll', label: 'Scroll', pageNumbers: true,
+        ready: page => page.locator('#scroll-container .card').first().waitFor(),
     },
     {
         name: 'book', label: 'Book', pageNumbers: false,

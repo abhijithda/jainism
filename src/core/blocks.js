@@ -1,5 +1,5 @@
 // blocks.js — Pure data-model helpers for blocks/items. No DOM, no view
-// assumptions — shared across every view (continuous, book, or any future
+// assumptions — shared across every view (scroll, book, or any future
 // one) so ID formatting, reference resolution, "does this block have text",
 // image URLs and "what kind of insert page is this" live in exactly one place.
 
