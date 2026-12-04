@@ -192,13 +192,19 @@ body[data-paper-size="a3"] .book-nav {
 }
 
 /* ── Card Typography with CQI Scaling ── */
+/* The id is bold monospace at the Kannada text size, in the same dark grey as
+   Scroll view's ids (#444), so a number reads the same in both views and
+   prints legibly (the old #bbb at 7-10px was barely visible on paper).
+   line-height: 1.2 (not the card's 1.5) keeps the bigger label from making
+   every block taller. */
 .book-bid {
     display: block;
     font-family: monospace;
     font-weight: bold;
-    color: #bbb;
+    color: #444;
+    line-height: 1.2;
     margin-bottom: 3px;
-    font-size: clamp(calc(7px * var(--font-scale)), calc(1cqi * var(--font-scale)), calc(10px * var(--font-scale)));
+    font-size: clamp(calc(10px * var(--font-scale)), calc(1.35cqi * var(--font-scale)), calc(14px * var(--font-scale)));
 }
 
 .book-lang-line {
@@ -1194,7 +1200,7 @@ body[data-paper-size="a3"] .book-progress { display: none; }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-lang-line.lang-kn { font-size: calc(16px * var(--font-scale)); }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-lang-line.lang-en { font-size: calc(14.5px * var(--font-scale)); }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-lang-line.lang-hi { font-size: calc(16px * var(--font-scale)); }
-    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-bid,
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-bid { font-size: calc(16px * var(--font-scale)); }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-ref { font-size: calc(11px * var(--font-scale)); }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-excerpt { font-size: calc(12px * var(--font-scale)); }
 
