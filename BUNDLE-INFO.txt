@@ -1,8 +1,0 @@
-repo:         abhijithda/jainism
-branch:       main
-commit:       91d572226d5f0db958474732b8feef255eda6767
-short:        91d5722
-commit date:  2026-12-04T06:04:19Z
-bundled at:   2026-12-04T06:29:11Z
-media:        excluded
-compare:      https://github.com/abhijithda/jainism/compare/91d5722...main
