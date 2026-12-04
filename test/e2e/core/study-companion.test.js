@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 
 // Study companion (src/study/): questions after a block is marked read. It lives in
-// src/core + src/study and works on both views, so it is tested here, not under book/ or continuous/.
+// src/core + src/study and works on both views, so it is tested here, not under book/ or scroll/.
 // Uses the real data.json: the Deva Moodhata / Loka Moodhata comparison comes from its tags and text.
 
 const DATA = path.join(__dirname, '..', '..', '..', 'assets', 'data.json');
@@ -32,8 +32,8 @@ async function startStudy(page, view) {
     await page.locator('#settings-btn').click();                          // close the menu
 }
 
-test('continuous view: tick a block, get a nudge, open it, see the question and the book\u2019s words', async ({ page }) => {
-    await startStudy(page, 'continuous');
+test('scroll view: tick a block, get a nudge, open it, see the question and the book\u2019s words', async ({ page }) => {
+    await startStudy(page, 'scroll');
     const tick = page.locator(`#${devaBlock.id} .read-tick`);
     await tick.scrollIntoViewIfNeeded();
     await tick.click();
@@ -49,7 +49,7 @@ test('continuous view: tick a block, get a nudge, open it, see the question and 
     await page.getByRole('button', { name: 'Show what the FAQs say' }).first().click();
     await expect(page.locator('#study-body .ai-passage').first()).toBeVisible();
     await expect(page.locator('#study-body')).toContainText('What the FAQs say about Loka Moodhata');
-    await page.screenshot({ path: 'test-results/study-continuous.png' });
+    await page.screenshot({ path: 'test-results/study-scroll.png' });
 });
 
 test('book view: a chip in the panel opens that passage in the book', async ({ page }) => {
@@ -68,7 +68,7 @@ test('book view: a chip in the panel opens that passage in the book', async ({ p
 });
 
 test('"I got it" is remembered across a reload: the same question is not asked again', async ({ page }) => {
-    await startStudy(page, 'continuous');
+    await startStudy(page, 'scroll');
     await page.locator(`#${devaBlock.id} .read-tick`).click();
     await page.locator('#study-btn').click();
     await page.getByRole('button', { name: 'Show what the FAQs say' }).first().click();
@@ -77,7 +77,7 @@ test('"I got it" is remembered across a reload: the same question is not asked a
     await page.reload();
     await expect(page.locator('#study-drawer')).toBeVisible();            // the open panel comes back after a reload...
     await page.locator('#study-drawer .ai-close').click();                // ...close it to reach the header
-    await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+    await page.locator('.view-toggle-btn[data-view="scroll"]').click();
     await page.locator('#settings-btn').click();
     await page.locator('#toggle-read-tracking').check();
     await page.locator('#settings-btn').click();
@@ -89,7 +89,7 @@ test('"I got it" is remembered across a reload: the same question is not asked a
 
 test('on a phone the panel and nudge fit the screen and the page does not scroll sideways', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    await startStudy(page, 'continuous');
+    await startStudy(page, 'scroll');
     await page.locator(`#${devaBlock.id} .read-tick`).click();
     const box = await page.locator('#study-nudge').boundingBox();
     expect(box.x).toBeGreaterThanOrEqual(0);
@@ -104,7 +104,7 @@ test('on a phone the panel and nudge fit the screen and the page does not scroll
 
 test('on a phone Study is reached from the progress ring: its card has the Study questions row and the ring shows the count', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
-    await startStudy(page, 'continuous');
+    await startStudy(page, 'scroll');
     await expect(page.locator('#study-btn')).toBeHidden();                 // no room in the header
     await page.locator(`#${devaBlock.id} .read-tick`).click();             // a question is now waiting
     await expect(page.locator('#progress-badge')).not.toBeEmpty();
@@ -151,7 +151,7 @@ test('Home page: the Study switch turns Study on, and Read tracking with it (bot
 test('a saved "Study on, Read tracking off" is repaired on load: ticks show', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('settings', JSON.stringify({ studyCompanion: true, readTracking: false })));
     await page.goto('/');
-    await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+    await page.locator('.view-toggle-btn[data-view="scroll"]').click();
     await expect(page.locator('.read-tick').first()).toBeVisible();
     await page.locator('#settings-btn').click();
     await expect(page.locator('#toggle-read-tracking')).toBeChecked();
@@ -219,7 +219,7 @@ test('book view: arrow keys while typing an answer move the caret and do not tur
 test('Kannada only: the study question is in Kannada, with no English sentence', async ({ page }) => {
     await page.addInitScript(() => { if (!sessionStorage.getItem('s3')) { localStorage.setItem('settings', JSON.stringify({ studyCompanion: true, readTracking: true, langs: ['kn'] })); sessionStorage.setItem('s3', '1'); } });
     await page.goto('/');
-    await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+    await page.locator('.view-toggle-btn[data-view="scroll"]').click();
     const tick = page.locator(`#${devaBlock.id} .read-tick`);
     await tick.scrollIntoViewIfNeeded();
     await tick.click();
@@ -232,7 +232,7 @@ test('Kannada only: the study question is in Kannada, with no English sentence',
 });
 
 test('the panel has the Ask panel\u2019s width controls: the \u2922 button and the drag handle', async ({ page }) => {
-    await startStudy(page, 'continuous');
+    await startStudy(page, 'scroll');
     await page.locator('#study-btn').click();
     const drawer = page.locator('#study-drawer');
     const w0 = (await drawer.boundingBox()).width;
@@ -251,7 +251,7 @@ test('the panel has the Ask panel\u2019s width controls: the \u2922 button and t
 
 test('no more than two questions at a time', async ({ page }) => {
     await page.addInitScript(({ ids }) => { if (!sessionStorage.getItem('s4')) { localStorage.setItem('readBlocks', JSON.stringify(ids)); sessionStorage.setItem('s4', '1'); } }, { ids: data.flatMap(i => (i.blocks || []).map(b => b.id)) });
-    await startStudy(page, 'continuous');
+    await startStudy(page, 'scroll');
     for (const tag of ['Nishchaya Naya', 'Deva Moodhata', 'Shasana Devata']) {
         const id = data.flatMap(i => i.blocks || []).find(b => (b.tags || []).includes(tag)).id;
         const tick = page.locator(`#${id} .read-tick`);

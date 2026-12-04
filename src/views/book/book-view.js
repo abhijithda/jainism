@@ -93,11 +93,11 @@ function createBookCard(entry, activeLangs, readBlocks) {
         }
     });
 
-    // Same markup as continuous view (.media-wrap > .video-card + .qr-code),
+    // Same markup as scroll view (.media-wrap > .video-card + .qr-code),
     // so the play badge, thumbnail and QR are styled by one set of rules;
     // only the LAYOUT differs per view (see ".book-card .media-wrap" in
     // book-view.css). Visibility follows the body.show-videos / show-qrs
-    // classes, exactly as in continuous view.
+    // classes, exactly as in scroll view.
     (block.videos || []).forEach(v => card.insertAdjacentHTML('beforeend', createVideoCard(v.url)));
 
     if (block.images && block.images.length > 0) {
@@ -165,10 +165,10 @@ function populateBookColumns() {
 
             // Same id badge every normal card gets (see createBookCard's
             // `bid` below) — suppressed only by `hideId: true` (meant for
-            // the front cover), matching continuous view's id-badge rule
+            // the front cover), matching scroll view's id-badge rule
             // exactly. An earlier version never rendered this badge at all
             // for inserts, in either style, which was a book-view-only
-            // regression once continuous view's badge was restored.
+            // regression once scroll view's badge was restored.
             if (showId) {
                 const bid = document.createElement('span');
                 bid.className = 'book-bid';
@@ -399,7 +399,7 @@ export function searchBookView(query) {
 // ── Print ─────────────────────────────────────────────────────────────────
 // (Video / QR visibility needs no code here: it is the body.show-videos /
 // body.show-qrs classes that header.js's updateMediaVisibility() maintains,
-// same as continuous view.)
+// same as scroll view.)
 
 // Stub function to prevent errors from your existing app.js calls
 export function renderPrintBook() { }

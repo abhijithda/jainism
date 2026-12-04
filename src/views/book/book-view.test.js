@@ -243,7 +243,7 @@ describe('initBookView: read tracking (isBlockTrackable)', () => {
 
     // The actual bug being fixed here: an inline image-only block (inside a
     // regular, non-image item) used to get a tick unconditionally, same as
-    // any text block — inconsistent with continuous view's rule.
+    // any text block — inconsistent with scroll view's rule.
     test('an inline image-only block (no text, no video) gets no read-tick', () => {
         const data = [{
             id: 'a_013', type: 'answer', references: null,
@@ -280,7 +280,7 @@ describe('initBookView: read tracking (isBlockTrackable)', () => {
     });
 
     // initBookView must set the initial progress text itself, not rely on
-    // continuous view's render having already done it (which is how this
+    // scroll view's render having already done it (which is how this
     // worked, by coincidence, before updateProgressDisplay existed).
     test('initBookView sets the initial progress text on its own, without any tick being clicked', () => {
         const data = [{ id: 'q_050', type: 'question', references: null, blocks: [baseBlock({ id: 'q_050_b_1', content: { kn: ['ಪಠ್ಯ'], en: ['Text'] } })] }];
@@ -502,7 +502,7 @@ describe('Insert item as a blank/divider page — book-view-only pagination tool
         expect(dividerCard.querySelector('.title-style-text-line.lang-en').textContent).toBe('Part 1');
     });
 
-    test('the id badge is shown for a divider (no hideId) but suppressed for the cover (hideId: true) — matching continuous view\'s rule', () => {
+    test('the id badge is shown for a divider (no hideId) but suppressed for the cover (hideId: true) — matching scroll view\'s rule', () => {
         initBookView(dataWithDivider, ['kn', 'en']);
         expect(document.getElementById('book-ins_001').querySelector('.book-bid')).toBeNull();
         const dividerBid = document.getElementById('book-ins_002').querySelector('.book-bid');
@@ -531,7 +531,7 @@ describe('Insert item as a blank/divider page — book-view-only pagination tool
     });
 });
 
-// Book view builds its videos with the SAME markup as continuous view
+// Book view builds its videos with the SAME markup as scroll view
 // (createVideoCard in core/media.js); visibility is core/media.css's
 // body.show-videos / body.show-qrs rules, not per-element JS, so what is
 // testable here is the markup.

@@ -37,7 +37,7 @@ Ink Optimization: Hide media columns for paragraphs that don't have active Video
 ## Links in text
 
 A web address typed into a block's text (for example the Google Form link in a
-"PS:" note) becomes a real link in Book, Continuous and shared-link views
+"PS:" note) becomes a real link in Book, Scroll and shared-link views
 (`appendLinkedText` in `src/core/media.js`). Text is added as DOM text, never as
 HTML, so nothing in `data.json` can turn into markup. A link ends at a space,
 trailing punctuation or a non-ASCII letter (so `…/abc123ನಲ್ಲಿ` links only

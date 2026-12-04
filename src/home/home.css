@@ -2,7 +2,7 @@
    load and whenever the header's Home icon is clicked. Full-width page,
    not a modal — same "page you land in" feel as the two real views.
    Text sizes use calc(Npx * var(--font-scale)), same custom property
-   core/font-scale.css sets and book-view.css/continuous-view.css read —
+   core/font-scale.css sets and book-view.css/scroll-view.css read —
    otherwise the header's font-size +/- controls would visibly work in
    both real views but silently do nothing here. */
 

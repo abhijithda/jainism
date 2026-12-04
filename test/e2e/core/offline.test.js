@@ -94,7 +94,7 @@ test.describe('Offline copy (opt-in service worker)', () => {
 
         // Browsing afterwards must not quietly save the book again
         await page.locator('.view-toggle-btn[data-view="book"]').click();
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await page.waitForTimeout(1500);
         expect(await savedState(page)).toEqual({ registrations: 0, caches: [] });
     });
@@ -191,8 +191,8 @@ test.describe('Offline copy (opt-in service worker)', () => {
         // ...and with no network the cards still show their saved thumbnails
         await context.setOffline(true);
         await page.reload();
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
-        await expect(page.locator('#continuous-container .card').first()).toBeVisible();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
+        await expect(page.locator('#scroll-container .card').first()).toBeVisible();
         await expect.poll(() => page.evaluate(() => [...document.querySelectorAll('.video-card img')]
             .filter(i => i.getAttribute('src').startsWith('assets/images/thumbs/') && i.naturalWidth > 0).length)).toBeGreaterThan(0);
         // none of them is left as a broken-image box: each is either a picture or the plain tile

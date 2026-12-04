@@ -1,4 +1,4 @@
-// continuous-view.js — Continuous scroll view.
+// scroll-view.js — Scroll view.
 // Rendering logic is verbatim from master's script.js renderChat().
 // Imports from media.js and read-tracking.js for clean separation.
 
@@ -30,9 +30,9 @@ export function goBackToMessage() {
     if (backBtn && backStack.length === 0) backBtn.style.display = 'none';
 }
 
-export function filterContinuous(query) {
+export function filterScroll(query) {
     const q = (query || '').toLowerCase();
-    document.querySelectorAll('#continuous-container .card').forEach(card => {
+    document.querySelectorAll('#scroll-container .card').forEach(card => {
         card.style.display = card.textContent.toLowerCase().includes(q) ? '' : 'none';
     });
 }
@@ -41,7 +41,7 @@ export function filterContinuous(query) {
 // `opts.indexData`: the full dataset, when `data` is only part of it (the page a
 // share link opens). Labels and reply excerpts are resolved against the full
 // data, so a shared answer still shows its question and its A-3.1 label.
-export function renderContinuousView(data, container, lang = 'all', opts = {}) {
+export function renderScrollView(data, container, lang = 'all', opts = {}) {
     if (!container) return;
     container.innerHTML = '';
     backStack = [];
@@ -65,7 +65,7 @@ export function renderContinuousView(data, container, lang = 'all', opts = {}) {
         //   block.content present -> big centered title-style page
         //     (dash-ruled) — the cover/divider look.
         //   neither image nor content -> a blank card, forced onto its
-        //     own printed page (see .insert-blank in continuous-view.css).
+        //     own printed page (see .insert-blank in scroll-view.css).
         // A plain standalone photo (image + per-image caption, no
         // block.content) is NOT special-cased — it falls through to the
         // exact same per-block row rendering below as any other block,
@@ -104,7 +104,7 @@ export function renderContinuousView(data, container, lang = 'all', opts = {}) {
                     // (.block-row.media-only > .col-media > .image-card >
                     // img), on purpose: that way core/media.css sizes this
                     // photo with the exact same rules as every other photo
-                    // in continuous view — screen, mobile and print. An
+                    // in scroll view — screen, mobile and print. An
                     // earlier version gave title-style images their own
                     // separate size rule (max-height: 70vh), so the very
                     // same photo shrank the moment it gained a title.
@@ -283,6 +283,6 @@ export function renderContinuousView(data, container, lang = 'all', opts = {}) {
 if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, {
         jumpToReference, goBackToMessage,
-        filterContinuous, renderContinuousView,
+        filterScroll, renderScrollView,
     });
 }

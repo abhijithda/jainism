@@ -36,8 +36,8 @@ test.describe('Links in text', () => {
         await page.goto('/');
     });
 
-    test('Continuous view: the address is a link that opens in a new tab', async ({ page, context }) => {
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+    test('Scroll view: the address is a link that opens in a new tab', async ({ page, context }) => {
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         const links = page.locator(`#${blockId} a.text-link`);
         await expect(links).toHaveCount(2);                          // English and Kannada
         for (const link of await links.all()) {
@@ -62,7 +62,7 @@ test.describe('Links in text', () => {
     });
 
     test('text around a link cannot turn into markup', async ({ page }) => {
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator(`#${blockId} .col-en p b, #${blockId} .col-en p img`)).toHaveCount(0);
     });
 });

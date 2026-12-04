@@ -10,7 +10,7 @@ const { VIEWS } = require('../media-states');
 // default spread is the (unnumbered) cover when the data has one, so
 // "some card is visible" is the only thing every caller can rely on.
 // Tests that specifically need numbered content check for it themselves.
-const openBookView = page => VIEWS.book.open(page);   // shared with the other book/continuous e2e files
+const openBookView = page => VIEWS.book.open(page);   // shared with the other book/scroll e2e files
 
 test.describe('Book View — using the small controlled fixture', () => {
     test.beforeEach(async ({ page }) => {
@@ -25,10 +25,10 @@ test.describe('Book View — using the small controlled fixture', () => {
         await page.goto('/');
     });
 
-    test('the view-toggle button switches from continuous to book view', async ({ page }) => {
+    test('the view-toggle button switches from scroll to book view', async ({ page }) => {
         await openBookView(page);
 
-        await expect(page.locator('#continuous-container')).toHaveCSS('display', 'none');
+        await expect(page.locator('#scroll-container')).toHaveCSS('display', 'none');
         await expect(page.locator('.view-toggle-btn[data-view="book"]')).toHaveClass(/active/);
     });
 
@@ -85,7 +85,7 @@ test.describe('Book View — using the small controlled fixture', () => {
     test('an answer that references its question shows a book-excerpt strip', async ({ page }) => {
         await openBookView(page);
 
-        // a_001 references q_001 in the fixture (same relationship reply-excerpt.test.js checks in continuous view).
+        // a_001 references q_001 in the fixture (same relationship reply-excerpt.test.js checks in scroll view).
         // Preview uses the first active language (kn here) — same fix as
         // applied to the unit test earlier; this e2e test had the same
         // English-text assumption and was never corrected.
@@ -153,15 +153,15 @@ test.describe('Book View — using the small controlled fixture', () => {
 
     // Regression coverage for the read-state-shared-across-views design in
     // AI.md: marking a block read in book view must still show as read if
-    // the user switches to continuous view (same localStorage key).
-    test('a block marked read in book view also shows read in continuous view', async ({ page }) => {
+    // the user switches to scroll view (same localStorage key).
+    test('a block marked read in book view also shows read in scroll view', async ({ page }) => {
         await openBookView(page);
         await page.locator('#settings-btn').click();
         await page.locator('#toggle-read-tracking').check();
         await page.locator('#book-q_001_b_1 .read-tick').click();
 
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
-        await expect(page.locator('#continuous-container')).toHaveCSS('display', 'flex');
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
+        await expect(page.locator('#scroll-container')).toHaveCSS('display', 'flex');
 
         await expect(page.locator('#q_001_b_1')).toHaveClass(/read/);
     });

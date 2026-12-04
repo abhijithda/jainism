@@ -31,7 +31,7 @@ beforeEach(() => {
 //
 // In book view the paper size is the SHEET you print on and fold, and a book
 // page is half a sheet: A4 sheet -> A5 pages, A3 sheet -> A4 pages. (Book is
-// the default view when none is stored.) In continuous view the paper size is
+// the default view when none is stored.) In scroll view the paper size is
 // the page itself.
 describe('applyPaperSize', () => {
     const pageCss = () => document.getElementById('print-page-size').textContent;
@@ -60,8 +60,8 @@ describe('applyPaperSize', () => {
         expect(pageCss()).toContain('size: A4 portrait');
     });
 
-    test('continuous view prints whole A4 / A3 pages', () => {
-        localStorage.setItem('viewMode', 'continuous');
+    test('scroll view prints whole A4 / A3 pages', () => {
+        localStorage.setItem('viewMode', 'scroll');
         applyPaperSize();
         expect(pageCss()).toContain('size: A4 portrait');
         saveSettings({ paperSize: 'a3' });
@@ -75,7 +75,7 @@ describe('applyPaperSize', () => {
         expect(pageCss()).toContain('portrait');
         expect(pageCss()).not.toContain('landscape');
 
-        localStorage.setItem('viewMode', 'continuous');
+        localStorage.setItem('viewMode', 'scroll');
         applyPaperSize();
         expect(pageCss()).toContain('portrait');
     });
@@ -126,17 +126,17 @@ describe('applySettings pushes the saved paper size onto the select (header.js i
 describe('buildPageCss', () => {
     test("'dynamic' prints exactly like 'a4' in both views", () => {
         expect(buildPageCss('dynamic', 'book')).toBe(buildPageCss('a4', 'book'));
-        expect(buildPageCss('dynamic', 'continuous')).toBe(buildPageCss('a4', 'continuous'));
+        expect(buildPageCss('dynamic', 'scroll')).toBe(buildPageCss('a4', 'scroll'));
     });
 
-    test('continuous: a single plain @page rule, no page numbers (the PDF footer / browser supplies them)', () => {
-        const css = buildPageCss('a4', 'continuous');
+    test('scroll: a single plain @page rule, no page numbers (the PDF footer / browser supplies them)', () => {
+        const css = buildPageCss('a4', 'scroll');
         expect(css).toBe('@page { size: A4 portrait; margin: 15mm; }');
         expect(css).not.toContain('counter(page)');
     });
 
     test('the generated text is plain @page blocks only: no nested margin-box at-rules (jsdom cannot parse those)', () => {
-        for (const mode of ['book', 'continuous']) {
+        for (const mode of ['book', 'scroll']) {
             for (const size of ['dynamic', 'a4', 'a3']) {
                 const css = buildPageCss(size, mode);
                 // Remove every flat `@page ... { declarations }` block; nothing may be left.
@@ -187,9 +187,9 @@ describe('book page numbers (static CSS)', () => {
         expect(css).toMatch(/@page book:first \{\s*@bottom-center \{ content: none; \}/);
     });
 
-    test('applied to the book container only, so continuous view prints are not numbered by it', () => {
+    test('applied to the book container only, so scroll view prints are not numbered by it', () => {
         expect(css).toMatch(/@media print \{\s*#book-container \{\s*page: book;/);
-        const continuous = fs.readFileSync(path.join(__dirname, '..', 'views', 'continuous', 'continuous-view.css'), 'utf8');
-        expect(continuous).not.toContain('counter(page)');
+        const scrollCss = fs.readFileSync(path.join(__dirname, '..', 'views', 'scroll', 'scroll-view.css'), 'utf8');
+        expect(scrollCss).not.toContain('counter(page)');
     });
 });

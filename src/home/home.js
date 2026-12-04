@@ -1,9 +1,9 @@
 // home/home.js — Home: the landing page shown when the app first opens (and
 // whenever the header's Home icon is clicked). NOT a third toggle state
-// alongside Book/Continuous in the data sense — it renders no book content
+// alongside Book/Scroll in the data sense — it renders no book content
 // of its own, just the cover, overall progress, a plain-language choice
 // between the two real views, and settings. app.js owns showing/hiding it
-// relative to #book-container/#continuous-container.
+// relative to #book-container/#scroll-container.
 //
 // Settings here are NOT a second copy: every control below proxies its
 // change onto the corresponding header control (setting its value/checked
@@ -22,7 +22,7 @@ let coverItem = null;
 let allData = [];
 
 function totalBlockCount() {
-    // Same exclusion as book/continuous view: "insert" items (front cover,
+    // Same exclusion as book/scroll view: "insert" items (front cover,
     // dividers) don't count toward read progress even if their block
     // carries title text.
     return allData.reduce((sum, item) =>

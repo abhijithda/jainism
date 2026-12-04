@@ -62,7 +62,7 @@ export function toggleBlockRead(blockId, readSet) {
  * trackable — it gets no tick and doesn't count toward the total in
  * computeProgress. A video-only block IS trackable: videos can run long,
  * so marking one "watched" is meaningful even with no accompanying text.
- * Shared across every view (continuous, book, or any future one) so the
+ * Shared across every view (scroll, book, or any future one) so the
  * rule for what counts as "readable" lives in exactly one place.
  * @param {Object} block
  * @returns {boolean}
@@ -104,7 +104,7 @@ export function computeProgress(readSet, totalBlockCount) {
  * Shared by both views so the "find the element, format the text" logic
  * only exists once, and so a view can't silently forget to call it — book
  * view originally only updated this on each tick click, never on its
- * initial render, unlike continuous view; that gap is why this exists as
+ * initial render, unlike scroll view; that gap is why this exists as
  * a single function both views call from both places.
  * @param {Set<string>} readSet
  * @param {number} totalBlockCount

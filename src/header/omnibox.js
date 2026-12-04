@@ -1,6 +1,6 @@
 // header/omnibox.js — The header's one box for finding things.
 //
-// Typing still searches the book exactly as before (app.js filters the Continuous view / jumps to the first
+// Typing still searches the book exactly as before (app.js filters the Scroll view / jumps to the first
 // matching Book spread on keyup). This adds a small list of matching passages under the box, and — when the
 // AI assistant is on — an "Ask AI" row that hands the typed text to the Ask panel (it is never sent by itself:
 // the reader presses Ask there). On a phone the box is closed behind a search icon so it costs no space.

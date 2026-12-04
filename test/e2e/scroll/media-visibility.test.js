@@ -20,10 +20,10 @@ test.describe('Media Visibility - Images independent of Video/QR toggles', () =>
         });
 
         await page.goto('/');
-        // The app lands on the Home page first — switch to continuous
+        // The app lands on the Home page first — switch to scroll
         // view explicitly before waiting on .card, since these tests are
-        // continuous-view-specific.
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        // scroll-view-specific.
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
 
         await page.locator('#settings-btn').click();
@@ -39,7 +39,7 @@ test.describe('Media Visibility - Images independent of Video/QR toggles', () =>
             json: [plainPhotoInsert('i_001')],
         }));
         await page.reload();
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
         await page.locator('#settings-btn').click();
         await expect(page.locator('#toggle-videos')).toBeVisible();
@@ -88,10 +88,10 @@ test.describe('Media Visibility - Images independent of Video/QR toggles', () =>
     });
 });
 
-// A standalone photo (image + caption, no block.content) must sit in the same
-// content column as text blocks — beside the id badge, left-aligned with the
-// text columns — rather than wrapping under the id at the card's far-left
-// edge at a fixed width. See "Standalone photos" in continuous-view.css.
+// A standalone photo (image + caption, no block.content) sits centred in the
+// card, with its captions centred under it, and the small id label above it
+// (the id is no longer a column beside the block). See "Standalone photos" in
+// scroll-view.css.
 test.describe('Media Layout - standalone photo alignment (screen)', () => {
 
     test.beforeEach(async ({ page }) => {
@@ -99,21 +99,29 @@ test.describe('Media Layout - standalone photo alignment (screen)', () => {
             json: [plainPhotoInsert('i_001')],
         }));
         await page.goto('/');
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();
     });
 
-    test('the photo sits beside the id badge, not wrapped under it', async ({ page }) => {
+    test('the id label sits just above the photo, not beside it and not far above it', async ({ page }) => {
         const idBox = await page.locator('#i_001_b_1 .block-id').boundingBox();
         const imgBox = await page.locator('#i_001_b_1 .image-card img').boundingBox();
-        expect(imgBox.x).toBeGreaterThanOrEqual(idBox.x + idBox.width);
+        expect(imgBox.y).toBeGreaterThanOrEqual(idBox.y + idBox.height - 1);
         expect(imgBox.y).toBeLessThan(idBox.y + idBox.height + 40);
     });
 
-    test('the photo starts at its column\'s left edge, even when narrower than the column', async ({ page }) => {
+    test('the photo is centred in its column, even when narrower than the column', async ({ page }) => {
         const colBox = await page.locator('#i_001_b_1 .col-media').boundingBox();
         const imgBox = await page.locator('#i_001_b_1 .image-card img').boundingBox();
-        expect(Math.abs(imgBox.x - colBox.x)).toBeLessThanOrEqual(1);
+        const colMid = colBox.x + colBox.width / 2;
+        const imgMid = imgBox.x + imgBox.width / 2;
+        expect(Math.abs(imgMid - colMid)).toBeLessThanOrEqual(1);
+    });
+
+    test('the captions are centred under the photo', async ({ page }) => {
+        const align = await page.locator('#i_001_b_1 .image-caption').first()
+            .evaluate(el => getComputedStyle(el).textAlign);
+        expect(align).toBe('center');
     });
 
     test('the photo stays inside its card and within the 80vh height cap', async ({ page }) => {
@@ -136,14 +144,14 @@ test.describe('Media Layout - standalone photo alignment (screen)', () => {
     });
 });
 
-test.describe('Media Layout - video play badge (continuous)', () => {
+test.describe('Media Layout - video play badge (scroll)', () => {
 
     test('a video thumbnail carries a small play badge in its bottom-left corner', async ({ page }) => {
         await page.route('**/data.json', route => {
             route.fulfill({ path: path.join(__dirname, '..', '..', 'data.json') });
         });
         await page.goto('/');
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         const link = page.locator('.video-card a').first();
         await expect(link).toBeVisible();
 

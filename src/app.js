@@ -2,7 +2,7 @@
 // Loaded via <script type="module" src="app.js"> in index.html.
 // Both views share the same header; settings apply to whichever view is active.
 
-import { renderContinuousView, filterContinuous, goBackToMessage, jumpToReference } from './views/continuous/continuous-view.js';
+import { renderScrollView, filterScroll, goBackToMessage, jumpToReference } from './views/scroll/scroll-view.js';
 import { initBookView, onBookLangChange, searchBookView, jumpToBlock } from './views/book/book-view.js';
 import { initHeaderControls, applySettings, updateMediaVisibility, getActiveLangs, applyPaperSize } from './header/header.js';
 import { initHomeControls, refreshHomeView } from './home/home.js';
@@ -22,10 +22,10 @@ import { setShareData } from './core/share-ui.js';
 import { getReadBlocks, saveReadBlocks, pruneUnknownReadIds, countTrackableBlocks, updateProgressDisplay } from './core/read-tracking.js';
 
 let data;
-const continuous = () => document.getElementById('continuous-container');
+const scrollContainer = () => document.getElementById('scroll-container');
 
 // ── Home (landing page) ──────────────────────────────────────────────────
-// Home is not a third value of viewMode — book/continuous stay the only
+// Home is not a third value of viewMode — book/scroll stay the only
 // two states that get remembered, and print/title logic only ever sees
 // those. Home is just an extra layer shown on top: visible at boot and
 // whenever the header's icon is clicked, hidden the moment either real
@@ -33,10 +33,10 @@ const continuous = () => document.getElementById('continuous-container');
 //
 // currentScreen tracks what's on screen *right now*, in memory — used to
 // scope the scroll listener below so Home/book scrolling never overwrites
-// continuous view's saved scroll position (see that listener's comment).
+// scroll view's saved scroll position (see that listener's comment).
 let currentScreen = null;
 
-// Every place that changes which of the three areas (home/book/continuous)
+// Every place that changes which of the three areas (home/book/scroll)
 // is visible goes through this one function, so there is exactly one
 // source of truth for "what's on screen right now" — no separate
 // show/hide pair that can fall out of sync with each other.
@@ -45,13 +45,13 @@ function setActiveScreen(screen) {
 
     const home = document.getElementById('home-view');
     const book = document.getElementById('book-container');
-    const cont = document.getElementById('continuous-container');
+    const cont = document.getElementById('scroll-container');
     if (home) home.style.display = screen === 'home' ? 'block' : 'none';
     if (book) book.style.display = screen === 'book' ? 'flex' : 'none';
-    if (cont) cont.style.display = screen === 'continuous' ? 'flex' : 'none';
+    if (cont) cont.style.display = screen === 'scroll' ? 'flex' : 'none';
     if (screen === 'home') refreshHomeView();
 
-    // Selected-state for the nav row: the Home icon and the Book/Continuous
+    // Selected-state for the nav row: the Home icon and the Book/Scroll
     // toggle buttons are mutually exclusive, so this is the one place that
     // decides which (if any) looks selected — same reasoning as the rest
     // of this function: one source of truth instead of each caller having
@@ -63,7 +63,7 @@ function setActiveScreen(screen) {
 
     // What to restore on the *next* reload is "whatever screen is showing
     // right now" — including Home — which is NOT the same thing as
-    // `viewMode` below (that only ever holds book/continuous, for
+    // `viewMode` below (that only ever holds book/scroll, for
     // print/title formatting, and deliberately never changes just because
     // Home was opened). Conflating the two was the bug: clicking the Home
     // icon left `viewMode` pointing at whichever real view was open
@@ -80,7 +80,7 @@ function setViewMode(mode) {
 
     const isBook = mode === 'book';
 
-    // Visibility of home/book/continuous all goes through setActiveScreen —
+    // Visibility of home/book/scroll all goes through setActiveScreen —
     // this just adds the view-specific bits (the .active class some CSS
     // hooks off, title/stylesheet swaps, remembering the choice).
     setActiveScreen(mode);
@@ -89,16 +89,16 @@ function setViewMode(mode) {
     if (backBtn && isBook) backBtn.style.display = 'none';
 
     // Swap view-specific stylesheets
-    const cssContinuous = document.getElementById('css-continuous');
+    const cssScroll = document.getElementById('css-scroll');
     const cssBook       = document.getElementById('css-book');
-    if (cssContinuous) cssContinuous.disabled = isBook;
+    if (cssScroll) cssScroll.disabled = isBook;
     if (cssBook)       cssBook.disabled       = !isBook;
 
     // Dynamically swap the <title> for perfect printing! (Chrome prints it as the page header.)
     // The title comes from data.json (core/book-title.js), never hard-coded here.
     const bookTitle = getBookTitle(data);
     // Book View (Landscape): Kannada at the left, English pushed to the right with Unicode Em Spaces.
-    // Continuous View (Portrait): a clean pipe separator for narrower paper.
+    // Scroll View (Portrait): a clean pipe separator for narrower paper.
     document.title = isBook ? bookHeaderTitle(bookTitle) : joinTitle(bookTitle);
 
     // The .active class on the toggle buttons/Home icon is already handled
@@ -106,7 +106,7 @@ function setViewMode(mode) {
     localStorage.setItem('viewMode', mode);
 
     // The printed page's orientation follows whichever view is active (book
-    // = landscape spread, continuous = portrait column); re-derive the
+    // = landscape spread, scroll = portrait column); re-derive the
     // dynamic @page rule now that viewMode has just changed.
     applyPaperSize();
 }
@@ -124,15 +124,15 @@ function activateView(mode) {
     if (mode === 'book') {
         initBookView(data, activeLangs);
     } else {
-        renderContinuousView(data, continuous(), activeLangs);
+        renderScrollView(data, scrollContainer(), activeLangs);
         updateMediaVisibility();
 
-        // Restore continuous view's scroll position every time it becomes
+        // Restore scroll view's scroll position every time it becomes
         // the active screen — not just once at boot. An earlier version
         // only ever restored it in init()'s one-time startup code, so the
         // position was correctly *saved* (see the scroll listener below)
         // across a Home/Book detour but never *re-applied* when coming
-        // back to continuous view mid-session — only on an actual page
+        // back to scroll view mid-session — only on an actual page
         // reload. The short delay mirrors the original boot-time restore:
         // the container needs a moment to lay out before scrollTo has a
         // real scrollable height to target.
@@ -156,7 +156,7 @@ function renderSharedView(ids) {
     const bar = document.getElementById('shared-bar');
     if (bar) { bar.textContent = joinTitle(getBookTitle(data)); bar.hidden = false; }
 
-    const container = continuous();
+    const container = scrollContainer();
     container.style.display = 'flex';
     const { items } = resolveShared(data, ids);
     if (items.length === 0) {
@@ -167,7 +167,7 @@ function renderSharedView(ids) {
         return;
     }
     const activeLangs = getActiveLangs();
-    renderContinuousView(items, container, activeLangs, { indexData: data });
+    renderScrollView(items, container, activeLangs, { indexData: data });
     updateMediaVisibility();
 }
 
@@ -230,7 +230,7 @@ async function init() {
             if (mode === 'book') {
                 onBookLangChange(newActiveLangs);
             } else {
-                renderContinuousView(data, continuous(), newActiveLangs);
+                renderScrollView(data, scrollContainer(), newActiveLangs);
                 updateMediaVisibility();
             }
         },
@@ -246,15 +246,15 @@ async function init() {
     updateProgressDisplay(getReadBlocks(localStorage), countTrackableBlocks(data));
 
     // ── AI assistant (opt-in; see ai/). A citation chip opens the cited block in
-    // the view the reader is already using (Book or Continuous). From Home it
+    // the view the reader is already using (Book or Scroll). From Home it
     // opens the last view they had open.
     // Opens a cited block in the view the reader already uses (shared by the assistant and the study companion).
     const openCitedBlock = (blockId) => {
-        const mode = localStorage.getItem('viewMode') === 'continuous' ? 'continuous' : 'book';
+        const mode = localStorage.getItem('viewMode') === 'scroll' ? 'scroll' : 'book';
         activateView(mode);
         // Give the view a moment to lay out before scrolling/turning to the block.
         setTimeout(() => {
-            if (mode === 'continuous') jumpToReference(blockId); else jumpToBlock(blockId);
+            if (mode === 'scroll') jumpToReference(blockId); else jumpToBlock(blockId);
             // The drawer steps aside (to a "Back to answer" button) if it would cover the passage.
             if (window.innerWidth < 700) collapseToPill();
             else revealTargetWhenSettled(blockId);
@@ -294,9 +294,9 @@ async function init() {
     document.getElementById('home-btn')?.addEventListener('click', showHome);
     // "Continue reading": the view the reader had open last (each view remembers its own place).
     document.getElementById('home-continue')?.addEventListener('click', () =>
-        activateView(localStorage.getItem('viewMode') === 'continuous' ? 'continuous' : 'book'));
+        activateView(localStorage.getItem('viewMode') === 'scroll' ? 'scroll' : 'book'));
     document.getElementById('home-open-book')?.addEventListener('click', () => activateView('book'));
-    document.getElementById('home-open-continuous')?.addEventListener('click', () => activateView('continuous'));
+    document.getElementById('home-open-scroll')?.addEventListener('click', () => activateView('scroll'));
 
     // ── View toggle ───────────────────────────────────────────────────────
     document.querySelectorAll('.view-toggle-btn').forEach(btn =>
@@ -312,44 +312,44 @@ async function init() {
             if (mode === 'book') {
                 searchBookView(q);   // jumps to first matching spread
             } else {
-                filterContinuous(q); // hides non-matching cards
+                filterScroll(q); // hides non-matching cards
             }
         });
     }
 
-    // ── Back button (continuous view) ─────────────────────────────────────
+    // ── Back button (scroll view) ─────────────────────────────────────
     const backBtn = document.getElementById('back-to-message');
     if (backBtn) backBtn.onclick = goBackToMessage;
 
     // ── Activate the initial screen ──────────────────────────────────────
-    // (Continuous view's scroll-position restore now lives inside
+    // (Scroll view's scroll-position restore now lives inside
     // activateView() itself, so it runs here too whenever `lastScreen` is
-    // 'continuous' — no separate boot-only restore needed.)
+    // 'scroll' — no separate boot-only restore needed.)
     // Restore whatever screen — including Home — was showing before the
     // reload, via `lastScreen` (set by every setActiveScreen() call, so it
     // always reflects reality, Home included). This is deliberately NOT
-    // `viewMode`: that only ever holds book/continuous and is never
+    // `viewMode`: that only ever holds book/scroll and is never
     // touched by visiting Home, so using it here was the earlier bug —
     // refreshing while on Home jumped straight into whichever real view
     // had been open before, because `viewMode` still pointed at it.
     const lastScreen = localStorage.getItem('lastScreen');
-    if (lastScreen === 'book' || lastScreen === 'continuous') {
+    if (lastScreen === 'book' || lastScreen === 'scroll') {
         activateView(lastScreen);
     } else {
         showHome();
     }
 }
 
-// Only save scroll position while continuous view is actually the active
-// screen. This listener is global (continuous view's own content isn't
+// Only save scroll position while scroll view is actually the active
+// screen. This listener is global (scroll view's own content isn't
 // its own scroll container, the window is), so without this guard, simply
 // visiting Home — whose content is short, so the window sits near scrollY
-// 0 — fired this same listener and overwrote continuous view's saved
-// position with 0, even though continuous view itself was never touched.
+// 0 — fired this same listener and overwrote scroll view's saved
+// position with 0, even though scroll view itself was never touched.
 // That silently destroyed the position the moment you opened Home, well
 // before any reload; the reload just revealed the damage already done.
 window.addEventListener('scroll', () => {
-    if (currentScreen === 'continuous') {
+    if (currentScreen === 'scroll') {
         localStorage.setItem('scrollPosition', window.scrollY);
     }
 });

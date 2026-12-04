@@ -41,8 +41,8 @@ jainism/
 │   │       lang picker, toggle wiring); the settings it toggles live in core/, see below
 │   ├── home/                     ← the landing page
 │   ├── views/
-│   │   ├── continuous/
-│   │   │   └── continuous-view.js / .css / .test.js
+│   │   ├── scroll/
+│   │   │   └── scroll-view.js / .css / .test.js
 │   │   └── book/
 │   │       └── book-view.js / .css / .test.js
 │   └── ai/                       ← the assistant: retrieval, RAG, prompt, engines, panel, video-nav
@@ -55,8 +55,8 @@ jainism/
 │       ├── book/                     (book-view.test.js, book-view-print.test.js,
 │       │                              book-view-screenshots.test.js + -snapshots/,
 │       │                              book-print-regressions.test.js)
-│       ├── continuous/                (continuous-view-print.test.js,
-│       │                              continuous-view-screenshots.test.js + -snapshots/,
+│       ├── scroll/                (scroll-view-print.test.js,
+│       │                              scroll-view-screenshots.test.js + -snapshots/,
 │       │                              language-filter.test.js, media-visibility.test.js,
 │       │                              read-tracking.test.js, reply-excerpt.test.js,
 │       │                              site-preview.spec.js)
@@ -82,7 +82,7 @@ a shared layer, plus one folder per view.
 
 **Deleting or adding a view should cost exactly one folder, not a hunt
 through mixed-concern files.** This is true on both sides now:
-- *Source*: `book-view.js` and `continuous-view.js` never import from each
+- *Source*: `book-view.js` and `scroll-view.js` never import from each
   other — only `app.js` (the composition root) imports from both (see
   **Module boundaries** below for the history of this). Removing
   `src/views/book/` entirely means deleting that folder plus book-related
@@ -91,7 +91,7 @@ through mixed-concern files.** This is true on both sides now:
   by name.
 - *Tests*: `test/e2e/` mirrors `src/views/` for exactly this reason —
   `test/e2e/book/` holds every book-view-specific Playwright test,
-  `test/e2e/continuous/` every continuous-view-specific one. Deleting
+  `test/e2e/scroll/` every scroll-view-specific one. Deleting
   `src/views/book/` means deleting `test/e2e/book/` too, full stop — no
   book-view assertions live outside that folder. `test/e2e/core/` is the
   deliberate exception: paper size, font scale, and zen mode are
@@ -104,26 +104,26 @@ through mixed-concern files.** This is true on both sides now:
 
   **Getting this categorization right took a second pass.**
   `read-tracking.test.js` and `language-filter.test.js` initially landed
-  in `continuous/` because that's the only view their test bodies happened
+  in `scroll/` because that's the only view their test bodies happened
   to exercise at the time — the wrong test for the job. Most of what they
   actually verify (localStorage persistence of read state, the Settings
   visibility toggle, the base print CSS rule, the language-picker's
   trigger/search/"at least one active"/persistence/click-outside behavior)
   is the shared `header.js`/`src/core/read-tracking.js` mechanism itself, not
-  continuous-view rendering — it's the exact same DOM and code regardless
-  of which view happens to be showing, with continuous view used only as
-  the simplest vehicle to reach it. Deleting `continuous/` would have
+  scroll-view rendering — it's the exact same DOM and code regardless
+  of which view happens to be showing, with scroll view used only as
+  the simplest vehicle to reach it. Deleting `scroll/` would have
   silently deleted that coverage, with nothing under `book/` filling the
   gap (book view's own tests only ever checked its own rendering
   reaction, never the shared mechanism underneath). Split: the
   mechanism/settings tests moved to `test/e2e/core/read-tracking.test.js`
-  and `test/e2e/core/language-filter.test.js`; each `continuous/` file
-  kept only the tests that actually exercise continuous-specific
+  and `test/e2e/core/language-filter.test.js`; each `scroll/` file
+  kept only the tests that actually exercise scroll-specific
   rendering (progress-counter updates, sibling-block independence, column
-  removal on a language change, continuous's own print rendering).
+  removal on a language change, scroll's own print rendering).
   `media-visibility.test.js` was checked against the same question and
-  found to genuinely belong in `continuous/` — its tests exercise
-  `.image-card`, a class that exists only in `continuous-view.js`; book
+  found to genuinely belong in `scroll/` — its tests exercise
+  `.image-card`, a class that exists only in `scroll-view.js`; book
   view's media-visibility has its own separate tests in `book/`.
   The test: would this test still make sense, unchanged, if the *other*
   view didn't exist? If yes, it's testing something shared and belongs in
@@ -156,10 +156,10 @@ to a real file) as part of building this structure.
 |---|---|---|
 | `app.js` | Entry point; composes modules; owns `setViewMode()` | ✅ Current |
 | `src/header/header.js` | Settings dropdown, lang picker, media/read-tracking toggle wiring | ✅ Current |
-| `src/views/continuous/continuous-view.js` | Continuous scroll view rendering (verbatim from original `script.js`) | ✅ Current |
+| `src/views/scroll/scroll-view.js` | Scroll view rendering (verbatim from original `script.js`) | ✅ Current |
 | `src/views/book/book-view.js` | Book spread view: pagination (CSS columns), card creation, navigation | ✅ Current |
 | `src/core/blocks.js` | Pure data-model helpers shared by both views: `formatIdForDisplay`, `buildBlockIndex`, `resolveReference`, the content helpers (`hasLangText`, `langsWithText`, `hasAnyText`, `imageUrl`) and `classifyInsert()` | ✅ Current |
-| `src/core/langs.js` | `KNOWN_LANGS` / `LANG_CODES` — single source of truth for supported languages; `activeLangCodes()` turns continuous view's `'kn'\|'en'\|'all'` into a list | ✅ Current |
+| `src/core/langs.js` | `KNOWN_LANGS` / `LANG_CODES` — single source of truth for supported languages; `activeLangCodes()` turns scroll view's `'kn'\|'en'\|'all'` into a list | ✅ Current |
 | `src/core/media.js` | Video/QR utilities (`createVideoCard` — THE video markup both views use — `extractYouTubeId`, `escapeHtml`, `linkify`, etc.) and the global photo-size hook (`--ar`/`--nw`) | ✅ Current |
 | `src/core/video-modal.js` / `.css` | The player dialog: `openVideoModal({videoId, start, label})`; `installVideoModal()` makes a plain click on any video thumbnail open it (modified clicks still open YouTube) | ✅ Current |
 | `src/core/video-time.js` | Pure helpers: `parseStartSeconds` (a link's `?t=`), `parseClock` (`12:34`, `1m30s`), `formatTime`, `buildEmbedUrl` / `buildWatchUrl` (null for anything that isn't a video id) | ✅ Current |
@@ -176,18 +176,18 @@ to a real file) as part of building this structure.
 | `src/core/card-types.css` | Card type colours — single source of truth for both views | ✅ Current |
 | `src/core/font-scale.css` | `:root { --font-scale: 1 }` — single source of truth read by both screen and `@media print` rules in both views | ✅ Current |
 | `src/header/header.css` | App header, search bar, settings dropdown, view toggle, lang picker, paper-size/font-scale control chrome | ✅ Current |
-| `src/views/continuous/continuous-view.css` | Card layout, block rows, excerpts — scoped to `#continuous-container`; also the paper-size width cap and font-scale sizing for this view's content | ✅ Current |
+| `src/views/scroll/scroll-view.css` | Card layout, block rows, excerpts — scoped to `#scroll-container`; also the paper-size width cap and font-scale sizing for this view's content | ✅ Current |
 | `src/views/book/book-view.css` | Book spread layout, pages, cards, nav, print reflow — scoped to `#book-container`; also the paper-size physical width and font-scale sizing for this view's content | ✅ Current |
-| `src/core/media.css` | Video/QR/image styles — scoped to `#continuous-container` (continuous view only; book view has its own media styles inline in `book-view.css`) | ✅ Current |
+| `src/core/media.css` | Video/QR/image styles — scoped to `#scroll-container` (scroll view only; book view has its own media styles inline in `book-view.css`) | ✅ Current |
 | `src/core/read-tracking.css` | Read tick and progress counter styles | ✅ Current |
 
 ### Module boundaries (why things live where they do)
 - `blocks.js` and `langs.js` were extracted specifically so `book-view.js`
-  wouldn't have to import from `continuous-view.js`/`header.js` directly, or
+  wouldn't have to import from `scroll-view.js`/`header.js` directly, or
   duplicate its own copies. Before this, `book-view.js` defined its own
   `KNOWN_LANGS` (which `header.js` then imported *from* `book-view.js` — an
   inverted dependency) and imported `formatIdForDisplay`/`resolveReference`
-  straight out of `continuous-view.js`. Both fixed as part of the book-view
+  straight out of `scroll-view.js`. Both fixed as part of the book-view
   merge: `book-view.js` now imports from `src/core/` like everything else, and
   no longer defines or re-exports `KNOWN_LANGS` at all (it never actually
   used the constant internally — `activeLangs` always arrives as a
@@ -196,7 +196,7 @@ to a real file) as part of building this structure.
   decides whether a block gets a read-tick at all — both views call this
   rather than each re-deriving the rule (see **Read Tracking** below).
 - `card-types.css` needs **no container-id scoping** (e.g.
-  `#continuous-container .card.X`) — continuous view's `.card`/`.block-row`
+  `#scroll-container .card.X`) — scroll view's `.card`/`.block-row`
   and book view's `.book-card` are already distinct class names, so there's
   nothing to collide. An earlier draft of this file did add that scoping;
   removed as unnecessary complexity once actually checked against the real
@@ -216,7 +216,7 @@ to a real file) as part of building this structure.
 
 ## Views
 
-### Continuous View — ✅ Current
+### Scroll View — ✅ Current
 - Verbatim rendering logic from the original `script.js`, refactored into ES
   modules with no behaviour change.
 - Two-column layout: Kannada (left) | English (right) per block row, or a
@@ -240,9 +240,9 @@ to a real file) as part of building this structure.
   `←`/`→`/`PageUp`/`PageDown` keyboard navigation.
 - A standalone image item (`item.type === 'images'`) renders as a single
   centered page — never enters the regular card-creation path at all.
-- `setViewMode()` in `app.js` toggles both `#continuous-container`/
+- `setViewMode()` in `app.js` toggles both `#scroll-container`/
   `#book-container` visibility and disables the inactive view's own
-  `<link id="css-continuous">`/`<link id="css-book">` stylesheet, so only the
+  `<link id="css-scroll">`/`<link id="css-book">` stylesheet, so only the
   active view's CSS is parsed at a time. `card-types.css` is loaded
   unconditionally (both views need it, always).
 - Views are activated lazily, not both rendered eagerly at boot: `app.js`'s
@@ -256,9 +256,9 @@ to a real file) as part of building this structure.
   was wasted work that got thrown away the moment (if ever) it was opened.
 - Default view on first load is **book** — `app.js` falls back to
   `localStorage.getItem('viewMode') || 'book'`, and the static HTML
-  (`#book-container` starts with `class="active"`, `#continuous-container`
+  (`#book-container` starts with `class="active"`, `#scroll-container`
   starts `display:none`, the Book toggle button starts `active`) matches
-  that default too, so there's no flash of continuous view before JS runs.
+  that default too, so there's no flash of scroll view before JS runs.
 
 ---
 
@@ -296,7 +296,7 @@ to a real file) as part of building this structure.
 - `hideId: true` — meant for the front cover specifically, not dividers or
   photos in general. It suppresses exactly two things, **identically in
   both views**: the DOM id (so `jumpToReference()` can never land on it)
-  and the visible id badge (`.block-id` in continuous view, `.book-bid` in
+  and the visible id badge (`.block-id` in scroll view, `.book-bid` in
   book view). **It does not hide the item's content** — the image and text
   still render completely normally either way. An insert *without*
   `hideId` is fully referenceable: its DOM id is the **block's** id, not
@@ -308,21 +308,21 @@ to a real file) as part of building this structure.
   itself a fix: an earlier version had a leftover CSS rule
   (`.standalone-image .book-bid { display: none !important; }`) from the
   old plain-`images` type, unconditionally hiding the badge for every
-  insert regardless of `hideId` — meaning continuous view showed ids for
+  insert regardless of `hideId` — meaning scroll view showed ids for
   ordinary photos/dividers but book view never did for any insert at all.
   That rule is gone; book view now renders the same `.book-bid` badge
   `createBookCard` always has, governed by `hideId` exactly like
-  continuous view's badge is.
+  scroll view's badge is.
 - **The id badge is always left-aligned, in both views, regardless of
   which card style it's sitting inside.** `.standalone-image`/
-  `.title-style-page` (book view) and `.card.title-style` (continuous
+  `.title-style-page` (book view) and `.card.title-style` (scroll
   view) all use a centered flex column for everything else they
   contain — image, caption, title text — and without an explicit
   `align-self: flex-start` override on `.book-bid`/`.block-id`
   specifically, the badge inherited that centering too, which looked
   inconsistent next to every normal Q&A card's left-aligned numbering.
   Both views' CSS now carries that override.
-- **Continuous view shows exactly the same content as book view — nothing
+- **Scroll view shows exactly the same content as book view — nothing
   is ever skipped or omitted.** But only the two cases with no equivalent
   in the normal per-block row actually get special rendering there:
   - `block.content` present -> the big centered title-style card.
@@ -330,7 +330,7 @@ to a real file) as part of building this structure.
     forced onto its own printed page (see below) — the "blank page" idea,
     same as book view's.
   A **plain standalone photo** (image + per-image caption, no
-  `block.content`) is deliberately **not** special-cased in continuous
+  `block.content`) is deliberately **not** special-cased in scroll
   view — it falls through to the exact same per-block row rendering every
   other block gets: left-aligned `.block-id` column, `.image-card` at its
   original size, same as before "insert" existed. An earlier version of
@@ -342,7 +342,7 @@ to a real file) as part of building this structure.
   rule in the first place — an earlier version of *that* feature also
   skipped blank inserts entirely, which was also wrong (fixed alongside
   this one).
-  - Blank inserts specifically get a print-only forced page: continuous
+  - Blank inserts specifically get a print-only forced page: scroll
     view has **no other per-item page-break mechanism at all** (unlike book
     view's deliberate `break-after: column` on every page) — print there is
     just natural document flow, breaking wherever content runs out. Without
@@ -352,14 +352,14 @@ to a real file) as part of building this structure.
     sheet.
 - **Title-style images are sized by the same rules as every other photo,
   in both views — and the book-view cap reserves room for the text.**
-  - Continuous view renders a title-style insert's image inside the exact
+  - Scroll view renders a title-style insert's image inside the exact
     same `.block-row.media-only > .col-media.has-images > .image-card > img`
     markup a normal photo block gets, so `src/core/media.css` sizes it
     (screen, mobile, print). An earlier version gave `.title-style-image`
     its own `max-height: 70vh` rule, so the same photo visibly shrank the
     moment it gained a title. The `.title-style-image` class remains only as
     a hook; it deliberately carries no size rules in
-    `continuous-view.css`.
+    `scroll-view.css`.
   - Book view guarantees the image and title share one page **by
     construction, not by estimate.** On screen, `.title-style-page` is
     exactly one page column tall (`calc(100cqh - 70px)`: the spread is a
@@ -384,11 +384,11 @@ to a real file) as part of building this structure.
 - **Multi-language captions/titles are always one line per language, never
   joined onto a single line with "/".** This applies everywhere a caption
   or title can show more than one language at once — the per-image caption
-  in continuous view's normal `.image-card` (an earlier version joined
+  in scroll view's normal `.image-card` (an earlier version joined
   `kn`/`en` with " / " when the active language was "all" — fixed), book
   view's standalone-image caption, and both views' title-style text.
 - Excluded from the read-progress denominator entirely, in all three
-  places that compute it (`book-view.js`, `continuous-view.js`,
+  places that compute it (`book-view.js`, `scroll-view.js`,
   `src/home/home.js`) — by item type, unconditionally, even though an insert's
   block may carry real title text that would otherwise look "trackable" by
   the generic per-block rule (`isBlockTrackable` only looks at
@@ -441,8 +441,8 @@ to a real file) as part of building this structure.
 ## Home Surface — ✅ Current
 - A full-page landing page (`#home-view`, `src/home/home.js`, `src/home/home.css`),
   not a modal and not a third value of `viewMode` — `localStorage`'s
-  `viewMode` only ever holds `book`/`continuous`, same as before.
-  Visibility of `#home-view`/`#book-container`/`#continuous-container` is
+  `viewMode` only ever holds `book`/`scroll`, same as before.
+  Visibility of `#home-view`/`#book-container`/`#scroll-container` is
   centralized in one function, `app.js`'s `setActiveScreen(screen)` — every
   other function (`showHome()`, `setViewMode()`) calls through it rather
   than toggling `style.display` itself, so the three can't end up
@@ -454,11 +454,11 @@ to a real file) as part of building this structure.
   and calls `showHome()` when nothing is stored, or when it's `'home'`;
   otherwise it calls `activateView()` with that remembered screen, which
   restores book view's current page (`initBookView` already reads
-  `bookSpread` from `localStorage` on its own) or continuous view's scroll
+  `bookSpread` from `localStorage` on its own) or scroll view's scroll
   position. `lastScreen` is set inside `setActiveScreen()` itself — every
   visible-screen change writes it, Home included — and is deliberately a
   **different key from `viewMode`**: `viewMode` only ever holds
-  `book`/`continuous` and exists purely for print/title formatting, so it
+  `book`/`scroll` and exists purely for print/title formatting, so it
   is never touched by opening Home. An earlier version used `viewMode` for
   this boot decision instead of a dedicated key, which seemed equivalent
   but wasn't: opening Home left `viewMode` still pointing at whichever real
@@ -469,41 +469,41 @@ to a real file) as part of building this structure.
   a button was clicked, so there was nothing for either view's position
   restore to act on.)
   - The global `window.addEventListener('scroll', ...)` that saves
-    continuous view's position has its own matching guard: it only writes
-    `scrollPosition` while `currentScreen === 'continuous'` (an in-memory
+    scroll view's position has its own matching guard: it only writes
+    `scrollPosition` while `currentScreen === 'scroll'` (an in-memory
     variable `setActiveScreen()` also sets). Without it, simply *opening*
     Home — whose content is short, so the window sits near `scrollY` 0 —
-    fired the same global listener and silently overwrote continuous
+    fired the same global listener and silently overwrote scroll
     view's saved position with 0, well before any reload; the reload only
     ever revealed damage that had already happened the moment Home was
     opened.
   - *Saving* the position correctly was only half the fix — *restoring*
-    it has to happen every time continuous view becomes the active screen,
-    not just once at boot. `activateView()`'s `continuous` branch now does
+    it has to happen every time scroll view becomes the active screen,
+    not just once at boot. `activateView()`'s `scroll` branch now does
     the `scrollTo` restore itself (short `setTimeout`, same reasoning as
     before: the container needs a moment to lay out before `scrollTo` has
     a real scrollable height to target), rather than that restore living
     only in `init()`'s one-time startup code. An earlier version had it
     only in `init()`, which meant a straight page *reload* while on
-    continuous view worked (that path goes through `init()`), but
+    scroll view worked (that path goes through `init()`), but
     navigating away to Home or book view and back *mid-session* did not —
     the position was saved correctly the whole time, just never
     re-applied on the way back in. Book view never had this problem
     because its own position restore (`bookSpread` in `localStorage`)
     already lived inside `initBookView()` itself, which runs fresh on
-    every activation regardless of path — continuous view's restore now
+    every activation regardless of path — scroll view's restore now
     follows the same pattern.
-  - The 🏠 icon (`#home-btn`), left of the Book/Continuous toggle
+  - The 🏠 icon (`#home-btn`), left of the Book/Scroll toggle
     in the header, is still always available to go back to Home
     deliberately — clicking it, either of Home's own two option buttons, or
-    the header's Book/Continuous toggle buttons all call
+    the header's Book/Scroll toggle buttons all call
     `activateView()`/`showHome()`, which switch the active screen as part
     of `setViewMode()`/`setActiveScreen()`.
-- Layout mirrors a continuous-view cover card, not a small icon-sized
+- Layout mirrors a scroll-view cover card, not a small icon-sized
   preview: full-width image (`object-fit: contain`, not `cover` — the whole
   image is visible, nothing cropped off the top or bottom to fill a fixed
   box), then the title below it with the same "rule line, title, rule line"
-  styling as the book/continuous title pages, sourced from `data[0]` when
+  styling as the book/scroll title pages, sourced from `data[0]` when
   it's an `insert`-type item (`home.js`'s `coverItem`, read from
   `data[0].blocks[0].images[0]`/`.content`, not a search across the whole
   array — see the **"insert" Item Type** section above) and filtered by
@@ -512,7 +512,7 @@ to a real file) as part of building this structure.
 - Below the cover: an overall read-progress summary
   (`computeProgress`/`getReadBlocks` from `src/core/read-tracking.js`, same
   total-block-count formula as both views), then two side-by-side option
-  cards explaining Book vs. Continuous in plain language (page-by-page vs.
+  cards explaining Book vs. Scroll in plain language (page-by-page vs.
   one long scroll) with a button into each, then settings.
 - **Settings are editable from Home, not just previewed — deliberately not
   a second copy of the settings state.** Every Home control (language
@@ -583,7 +583,7 @@ schema owned by `src/core/settings.js`:
   the equivalent wrappers for their own field.
 - Book view doesn't read `settings` directly — `app.js` calls
   `getActiveLangs()` fresh each time a view is activated (boot or toggle
-  click) and passes the result into `initBookView`/`renderContinuousView`,
+  click) and passes the result into `initBookView`/`renderScrollView`,
   and both views' media toggles wire through the same `toggle-videos`/
   `toggle-qrs` checkboxes. `header.js`'s `updateMediaVisibility()` is the
   only code that reacts to them: it sets `body.show-videos`/`show-qrs` and
@@ -603,7 +603,7 @@ Two related Settings-dropdown controls, both persisted in the one unified
 and `src/core/font-scale.js`.
 
 **Paper size** (`Dynamic` / `A4` / `A3`), applied via `body[data-paper-size]`:
-- *Continuous view*: a live width cap previewing print width only — cosmetic,
+- *Scroll view*: a live width cap previewing print width only — cosmetic,
   **not** real pagination (no page numbers/breaks appear on screen either way).
 - *Book view*: **real** physical pagination — the wider container genuinely
   changes how much content fits per spread (via the `cqi`/`cqh`-based
@@ -624,7 +624,7 @@ and `src/core/font-scale.js`.
   effective print size is written as text into the `#print-page-size
   <style>` element in `index.html` by `applyPaperSize()` — `A3` only for the
   `a3` choice, `A4` otherwise, re-applied on every view toggle (`app.js`'s
-  `setViewMode()`). **Continuous**: the paper size is the printed page
+  `setViewMode()`). **Scroll**: the paper size is the printed page
   (portrait, 15mm margins). **Book**: the paper size is the *sheet you print
   on and fold*, and a book page is half a sheet — A4 sheet → **A5** portrait
   pages, A3 sheet → **A4** portrait pages — with one book page per printed
@@ -634,7 +634,7 @@ and `src/core/font-scale.js`.
   CSS in `book-view.css`: a **named page** (`@page book` with a bottom-centre
   `counter(page)` margin box, `@page book:first` hiding it on the title page)
   applied via `#book-container { page: book }` in `@media print`, so
-  Continuous prints don't get them. They are deliberately not in the
+  Scroll prints don't get them. They are deliberately not in the
   generated text: jsdom's CSS parser rejects nested margin-box at-rules and
   logged "Could not parse CSS stylesheet" on every `applyPaperSize()` call in
   the unit tests. Why single pages: CSS cannot do arithmetic across `@page` margin
@@ -651,24 +651,24 @@ layout.
 - **Insert classification** — `classifyInsert(item, activeLangs)` returns
   `{ block, image, hasContent, kind: 'title'|'photo'|'blank', showId }`. Book
   view maps title → title-style page, photo/blank → standalone page;
-  continuous view renders title/blank as a title-style card and lets a plain
+  scroll view renders title/blank as a title-style card and lets a plain
   photo fall through to a normal row. Add a new insert flavour *here*.
 - **Content helpers** — `hasLangText`, `langsWithText`, `hasAnyText`,
   `imageUrl`, `activeLangCodes`. Don't write `block.content?.kn?.some(l =>
   l.trim() !== '')` in a view; both views iterate `langsWithText(block, langs)`
   (so a new language in `KNOWN_LANGS` needs no view change besides a `.col-xx`
-  style). `imageUrl` accepts absolute URLs everywhere (continuous inline
+  style). `imageUrl` accepts absolute URLs everywhere (scroll inline
   images previously ignored them).
 - **Read tick** — `buildReadTick(block, { isRead, totalBlockCount, onToggle })`.
-  Continuous passes an `onToggle` that also marks the row read.
+  Scroll passes an `onToggle` that also marks the row read.
 - **Video card** — one markup, `.media-wrap > .video-card + .qr-code`, from
   `createVideoCard()`; QR source is 200px (printed up to 80px). **The play
   badge is one rule**, `.video-card a::after` in `src/core/media.css`, sized by
   `--play-size` / `--play-inset` / `--play-font` (book view sets them on
-  `.book-card`; defaults are continuous view's). To hide or restyle the badge
+  `.book-card`; defaults are scroll view's). To hide or restyle the badge
   everywhere, that is the only place. Each view only *lays out* the shared
   elements (`.book-card .media-wrap` … in `book-view.css`); anything
-  continuous-only on the shared classes is scoped under `.col-media`.
+  scroll-only on the shared classes is scoped under `.col-media`.
 - **Print spacing** — `src/core/print-vars.css`. Only values that already matched
   in both views were centralised (orphans/widows, the gap under a Ref strip,
   the gap between blocks); per-view numbers (photo caps, card padding) stay
@@ -693,8 +693,8 @@ the photo's pixels support*:
   (so the 0.5px frame hugs the picture — no letterbox bands) and every
   `.book-image` has `max-width: min(100%, --nw × 96/--min-dpi)`. Print sets
   `--min-dpi: 150`, `--img-cap` 145mm (A4 sheet) / 215mm (A3 sheet).
-- Continuous (print, standalone photos): same formula using `100cqw` (the
-  `.col-media` is a size container). **Continuous prints scaled**: it lays out
+- Scroll (print, standalone photos): same formula using `100cqw` (the
+  `.col-media` is a size container). **Scroll prints scaled**: it lays out
   at 210mm / 297mm and Chrome shrinks it to the 180mm / 267mm printable
   width (scale 0.857 / 0.899), so its `--min-dpi` and `--img-cap` are written
   in layout units (real value ÷ scale). Book has no such shrink.
@@ -710,7 +710,7 @@ the photo's pixels support*:
   a fixed physical width naturally reflows to more lines/pages.
 - Default value lives once in `src/core/font-scale.css`'s `:root` rule;
   `applyFontScale()` overrides it with an inline style on `<html>`. Both
-  screen and `@media print` rules in `continuous-view.css`/`book-view.css`
+  screen and `@media print` rules in `scroll-view.css`/`book-view.css`
   read this **same** property (every content font-size there is
   `calc(Npx * var(--font-scale))`, including inside `clamp()`), so print
   can never silently drift out of sync with what's shown on screen.
@@ -746,8 +746,8 @@ overflowing item via the parent's box-alignment (`align-items`/
 clipped and unreachable no matter how far you scroll, because the browser's
 scrollable-overflow calculation for centered flex/grid items only accounts
 for the end direction. `margin: auto` centering on the child itself doesn't
-have this bug (this is the standard, documented workaround). Continuous
-view was never affected — `#continuous-container` was already centered with
+have this bug (this is the standard, documented workaround). Scroll
+view was never affected — `#scroll-container` was already centered with
 `margin: 40px auto`, not flex `align-items`.
 
 ---
@@ -786,7 +786,7 @@ both views.
   with no visible way back in.
 - `body.zen-mode #book-container { min-height: 100vh; }` reclaims the 60px
   the header would otherwise have occupied, rather than leaving a dead gap
-  at the top — continuous view has no equivalent header-height assumption
+  at the top — scroll view has no equivalent header-height assumption
   to correct.
 
 ---
@@ -804,7 +804,7 @@ both views.
     denominator of the `✓ N/total read` progress counter.
 - Book view previously rendered a tick on every block unconditionally
   (including inline image-only blocks) — this was a real inconsistency with
-  continuous view's rule, fixed as part of this merge by having
+  scroll view's rule, fixed as part of this merge by having
   `createBookCard` check `isBlockTrackable(block)` before rendering a tick,
   and `initBookView`'s `totalBlockCount` filtering the same way.
 - A standalone image *item* (`item.type === 'images'`) never had a tick
@@ -813,30 +813,30 @@ both views.
 - `computeProgress(readSet, totalBlockCount)` computes the counter.
 - Read state persists in `localStorage` under `readBlocks`, shared between
   both views (marking something read in book view shows as read in
-  continuous view and vice versa — same key, same block IDs).
+  scroll view and vice versa — same key, same block IDs).
 
 ---
 
 ## Card Type Colours (`src/core/card-types.css`) — ✅ Current
 
-| Type | Continuous border/bg | Book border/bg |
+| Type | Scroll border/bg | Book border/bg |
 |---|---|---|
 | `question` (item) | `#d32f2f` / `#ffebee` | `#c0392b` |
 | `answer` (item) | `#4caf50` / `#f1f8e9` | `#27ae60` |
 | `images` (item) | `#607d8b` / `#fafafa` | `#607d8b` |
 | `note` (block) | `#b38f4f` / `#fdfaf2` | `#b38f4f` / `#fdfaf2` |
-| `mantra` (block) | `rgb(255,0,0)` / `rgb(249,126,3)` | `rgb(255,0,0)` / `rgb(249,126,3)` — kept identical to continuous, unlike the rest of this table |
+| `mantra` (block) | `rgb(255,0,0)` / `rgb(249,126,3)` | `rgb(255,0,0)` / `rgb(249,126,3)` — kept identical to scroll, unlike the rest of this table |
 | `shloka` (block) | `#fbc02d` / `#fff9c4` | `#d4a017` / `#fffde7` |
 
 Book view intentionally uses lighter tints and thinner borders (3px vs.
-4-5px) than continuous view — print-friendly, minimal ink, per the original
+4-5px) than scroll view — print-friendly, minimal ink, per the original
 book-view design intent (mantra is the deliberate exception noted above).
 No container-id scoping needed (see **Module boundaries** above).
 
 **Item type vs. block type — two different colour roles, not one.**
 `question`/`answer`/`images` only ever apply to an *item* (a Q&A pair or an
 images group); `note`/`mantra`/`shloka` only ever apply to a *block*
-nested inside one. Continuous view keeps these as two genuinely separate
+nested inside one. Scroll view keeps these as two genuinely separate
 DOM elements — the outer `.card.X` (item) and, nested inside it, the
 `.block-row.X` (block) — so both colours are simply, independently visible:
 the item's border at the true left edge, the block's own border a little
@@ -853,7 +853,7 @@ green to `.book-card.images`'s own colour). Fixed without touching the
 merged-classes structure in `book-view.js`:
 - The three **item**-type rules keep `border-left-color` (the true border,
   at the left edge) — `.images` is additionally guarded with
-  `:not(.question):not(.answer)`, since continuous view has no
+  `:not(.question):not(.answer)`, since scroll view has no
   `.block-row.images` equivalent (an images block nested in a
   question/answer gets no extra colour of its own there either — book view
   now matches, rather than letting `.book-card.images` win the cascade
@@ -865,7 +865,7 @@ merged-classes structure in `book-view.js`:
   CSS trick for a second "border" without a second element. Since it's a
   different property than `border-left-color`, it can never compete with
   the item's own border colour — both are visible side by side, same as
-  continuous view's two real nested elements, rather than one flatly
+  scroll view's two real nested elements, rather than one flatly
   overwriting the other.
 
 ---
@@ -893,7 +893,7 @@ approach works correctly for navigation/pagination purposes, but:
 
 ## Print (Book View) — ✅ Current, but different mechanism than documented
 
-`@media print` in `book-view.css` hides `.app-header`, `#continuous-container`,
+`@media print` in `book-view.css` hides `.app-header`, `#scroll-container`,
 `#back-to-message`, and `.book-nav`, then forces `.book-columns` to
 **keep** `column-count: 2` (not reflow to a single column — the two
 print-facing columns are the same "left page / right page" structure as a
@@ -1000,7 +1000,7 @@ leaking into print without a strong-enough print-side override:**
   `test/unit/data.test.js`, `src/core/blocks.test.js`, `src/core/media.test.js`,
   `src/core/read-tracking.test.js`, `src/core/settings.test.js`,
   `src/core/paper-size.test.js`, `src/core/font-scale.test.js`, `src/header/header.test.js`,
-  `src/views/continuous/continuous-view.test.js`, `src/views/book/book-view.test.js`.
+  `src/views/scroll/scroll-view.test.js`, `src/views/book/book-view.test.js`.
 - **E2E** (Playwright, `test/e2e/` — mirrors `src/views/`, see **Directory
   Structure** above for why):
   - `test/e2e/book/`: `book-view.test.js`, `book-view-print.test.js`
@@ -1008,14 +1008,14 @@ leaking into print without a strong-enough print-side override:**
     with a full-page screenshot — see its own header comment for why both;
     also includes Dynamic/A4/A3 print screenshots), `book-view-screenshots.test.js`
     (+ `-snapshots/`), `book-print-regressions.test.js`.
-  - `test/e2e/continuous/`: `continuous-view-print.test.js` (same
+  - `test/e2e/scroll/`: `scroll-view-print.test.js` (same
     assertion+screenshot pairing as book's equivalent, plus Dynamic/A4/A3
-    print screenshots), `continuous-view-screenshots.test.js`
+    print screenshots), `scroll-view-screenshots.test.js`
     (+ `-snapshots/`), `language-filter.test.js`, `media-visibility.test.js`,
     `read-tracking.test.js`, `reply-excerpt.test.js`, `site-preview.spec.js`.
   - `test/e2e/core/`: `paper-size-font-scale.test.js`, `zen-mode.test.js`,
     `read-tracking.test.js`, `language-filter.test.js` — see the note below
-    on the last two; they were originally miscategorized into `continuous/`.
+    on the last two; they were originally miscategorized into `scroll/`.
   - `test/e2e/test-utils.js`: shared helpers, not a test file itself
     (doesn't match `*.test.js`/`*.spec.js`, so Playwright doesn't try to
     run it) — currently just `hasClass()`, see the gotcha below.
@@ -1041,7 +1041,7 @@ element's own base class could contain the substring being matched,
 - `playwright.config.js` explicitly sets `reporter: [['html', {open:'never'}], ['list']]`
   — without this, no reporter writes an HTML report at all (Playwright's
   built-in default doesn't). `testDir`/`testMatch` needed no changes for the
-  `book`/`continuous`/`core` split — Playwright recursively discovers
+  `book`/`scroll`/`core` split — Playwright recursively discovers
   `*.test.js`/`*.spec.js` under `testDir` by default.
 - Screenshot baselines are Linux-only (`*-linux.png`), generated via a
   dedicated `update-snapshots.yml` GitHub Actions workflow rather than
@@ -1081,7 +1081,7 @@ element's own base class could contain the substring being matched,
 - Search in book view (`searchBookView`) jumps to the first spread
   containing a text match by scanning rendered `.book-card` elements'
   `offsetLeft` — works, but has no highlighting of the matched text itself
-  (unlike continuous view's filter, which the user visually confirms by
+  (unlike scroll view's filter, which the user visually confirms by
   what's left on screen).
 - **No real printed page numbers.** `.book-static-foot`'s on-screen numbers
   are JS-computed from spread index and explicitly hidden in print
@@ -1136,8 +1136,8 @@ the core requirement without needing a separate render pass.
   shows the whole card; a **block id** shows just that block. Ids only — never numbers — so reordering never breaks links.
 - `src/core/share.js` (pure: parse/build links, what a link resolves to), `src/core/share-ui.js` (the share icon and the sheet:
   bottom sheet on phones, popover beside the icon on wide screens; Copy link, native "Share…" where the browser has it),
-  `src/core/share.css`. Icons: every block in both views, plus one per card in continuous view. Hidden in print.
-- The page a link opens (`renderSharedView` in `app.js`) is the continuous renderer fed only the shared items, with
+  `src/core/share.css`. Icons: every block in both views, plus one per card in scroll view. Hidden in print.
+- The page a link opens (`renderSharedView` in `app.js`) is the scroll renderer fed only the shared items, with
   `opts.indexData` = full data so labels (A-3.2) and the question excerpt above a shared answer still resolve. It has a
   plain-text title bar and **no header, Home, book view or links** — and it never touches the visitor's saved
   `lastScreen` / `viewMode` / scroll / read ticks. Editing the hash while open reloads the page into the right mode.
@@ -1259,7 +1259,7 @@ ai/
   expires after 30 days, tied to the model id) so reloads skip the failing build.
 - **Drawer behaviour:**
   - Resize by dragging its left edge (arrow keys too; double-click or Home resets), or the ⤢ button for a wide reading size. Width is saved in Settings (`aiPanelWidth`).
-  - A citation chip opens the passage in the view the reader is already using (Book turns to the right spread; Continuous scrolls to it). If the drawer would sit on top of that passage it steps aside to a "Back to answer" button instead of vanishing; one tap restores the same conversation.
+  - A citation chip opens the passage in the view the reader is already using (Book turns to the right spread; Scroll scrolls to it). If the drawer would sit on top of that passage it steps aside to a "Back to answer" button instead of vanishing; one tap restores the same conversation.
   - "Show N more matching passages" lists further matches (up to 12) for broad one-word queries.
   - "really?" and other follow-ups with no searchable words: searched together with the previous question; the on-device model isn't asked again (it would only repeat itself), the hosted model is.
 - **Done, partly:** the conversation now survives a reload (sessionStorage, this tab only, last 24 entries; see "Surviving a

@@ -9,12 +9,12 @@ in their own words, from the development conversation.
 
 - Building a Jain FAQ website from repo https://github.com/abhijithda/jainism
 - The code is at the root of this repo
-- Segregate the continuous view and the book view code in the "book" branch
-- Fix regressions in continuous view first — it was branched out of master which has clean continuous view
+- Segregate the scroll view and the book view code in the "book" branch
+- Fix regressions in scroll view first — it was branched out of master which has clean scroll view
 
 ---
 
-## Continuous View
+## Scroll View
 
 - Two column kn and en view (Kannada left, English right)
 - Header related CSS should be in header only
@@ -52,7 +52,7 @@ in their own words, from the development conversation.
 - We can break the content at any line to fill the gap. But, keep the excerpt and q/a ID along with the text content. I.e., don't pull them to fill the gap.
 
 ### Color coding
-- Keep the same background color as that of continuous view. I liked those.
+- Keep the same background color as that of scroll view. I liked those.
 - Shloka and mantra borders are missing. I'm thinking, those background colors could be kept as they're special.
 - Similar to header line, can we have footer line?
 
