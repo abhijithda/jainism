@@ -17,5 +17,49 @@
     [64, "हुई मूर्ति को बुलवा दिया मूर्ति बोल पड़ी सत्य पंथ निर् ग्रंथ दिगंबर सत्य पंथ निर्"],
     [69, "गंथ दिगंबर सत्य पंथ निर्ग दिगंबर तीन बार बोली और कुंदकुंद देव की विजय हुई कुंद"],
     [76, "कुंद देव ने पहले यात्रा की"]
+  ],
+  "alt": [
+    {
+      "lang": "kn",
+      "source": "translated",
+      "via": "gemini",
+      "model": "gemini-3.8-flash",
+      "segments": [
+        [0, "ವಿ ಆಯಿತು ಶಾಸ್ತ್ರಾರ್ಥ ಪೂರ್ಣವಾಯಿತು ಅಕಲಂಕ ದೇವ ವಿಜಯಿ"],
+        [6, "ಯಾದಾಗ ತಮ್ಮ ಶಾಸನ ದೇವತೆ ಕುಂದಕುಂದ ದೇವ"],
+        [11, "ರು ಗಿರ್ನಾರ್ ಪರ್ವತದ ಮೇಲೆ ನೇಮಿನಾಥರ ಶಾಸನ ದೇವತೆ ಯಕ್ಷಿ ಅಂಬಿಕಾ ದೇವಿಯ ಕಲ್ಲಿನ ಮೂರ್ತಿಯನ್ನು"],
+        [19, "ಮಾತನಾಡಿಸಿದ್ದರು. ಯಾವಾಗ ವಿವಾದವಾಯಿತೋ ಶ್ವೇತಾಂಬರ ಮತ್ತು ದಿಗಂಬರರ ಯಾತ್ರೆಗಾಗಿ, ಶ್ವೇತಾಂಬರ"],
+        [28, "ಸಾಧು ಹೇಳಿದರು ಮೊದಲು ನಾವು ಯಾತ್ರೆ ಮಾಡುತ್ತೇವೆ, ದಿಗಂಬರ ಸಾಧು ಹೇಳಿದರು ನಾವು"],
+        [34, "ಮಾಡುತ್ತೇವೆ. ಪರಸ್ಪರ ಘರ್ಷಣೆಯಾಯಿತು. ಹೀಗಾಯಿತು ಎಂದರೆ"],
+        [39, "ಅಂಬಿಕಾ ದೇವಿ ಏನು ಹೇಳುವಳೋ ಅದೇ"],
+        [46, "ಆಗುವುದು. ಕುಂದಕುಂದ ದೇವರು ಅವಳ ಮಸ್ತಕದ ಮೇಲೆ ಪಿಂಛಿ ಇಟ್ಟರು, ಶಾಸ್ತ್ರದಲ್ಲಿ ಬರೆದಿದೆ, ಶಿಲಾಶಾಸನಗಳಲ್ಲಿ"],
+        [53, "ಕೆತ್ತಲಾಗಿದೆ, ಹಳೆಯ ಬಹಳಷ್ಟು ಶಿಲಾಶಾಸನಗಳಲ್ಲಿ ಕಂಡುಬಂದಿ"],
+        [58, "ದೆ, ಪಾಷಾಣ ಟತಾ ಬಾದಿತಾ ಸರಸ್ವತೀ, ಕಲ್ಲಿನಿಂದ ಮಾಡಲ್ಪಟ್ಟ"],
+        [64, "ಮೂರ್ತಿಯನ್ನು ಮಾತನಾಡಿಸಿದರು. ಮೂರ್ತಿಯು ನುಡಿಯಿತು, ಸತ್ಯ ಪಂಥ ನಿರ್ಗ್ರಂಥ ದಿಗಂಬರ, ಸತ್ಯ ಪಂಥ ನಿರ್"],
+        [69, "ಗ್ರಂಥ ದಿಗಂಬರ, ಸತ್ಯ ಪಂಥ ನಿರ್ಗ್ರಂಥ ದಿಗಂಬರ, ಮೂರು ಬಾರಿ ನುಡಿಯಿತು ಮತ್ತು ಕುಂದಕುಂದ ದೇವರ ವಿಜಯವಾಯಿತು. ಕುಂದ"],
+        [76, "ಕುಂದ ದೇವರು ಮೊದಲು ಯಾತ್ರೆ ಮಾಡಿದರು"]
+      ]
+    },
+    {
+      "lang": "en",
+      "source": "translated",
+      "via": "gemini",
+      "model": "gemini-3.8-flash",
+      "segments": [
+        [0, "happened, the Shastric debate concluded, Akalanka Deva became victorious,"],
+        [6, "then their Shasana Devata, Kundakunda Deva"],
+        [11, "on Girnar mountain made Neminatha's Shasana Devata Yakshi Ambika Devi, the stone idol,"],
+        [19, "speak. When a dispute arose between Shwetambara and Digambara regarding the pilgrimage, Shwetambara"],
+        [28, "Sadhu said first we will do the pilgrimage, Digambara Sadhu said we"],
+        [34, "will do it. A clash occurred between them. It was decided that"],
+        [39, "whatever Ambika Devi says, that"],
+        [46, "will happen. Kundakunda Deva placed the Picchi on her head, it is written in Shastra, inscribed in stone inscriptions,"],
+        [53, "found in many ancient stone inscriptions"],
+        [58, "is, pashan tata badita sarasvati, made the stone"],
+        [64, "idol speak. The idol spoke out: true path is Nirgrantha Digambara, true path is Nir-"],
+        [69, "grantha Digambara, true path is Nirgrantha Digambara, spoke three times and Kundakunda Deva was victorious. Kunda-"],
+        [76, "kunda Deva did the pilgrimage first."]
+      ]
+    }
   ]
 }

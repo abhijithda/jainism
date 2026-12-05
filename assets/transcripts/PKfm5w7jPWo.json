@@ -272,7 +272,18 @@
         [780, "ಕೀರ್ತಿ ಆಚಾರ್ಯ ಕೃತ ಪಾರ್ಶ್ವನಾಥ ಚರಿತ್ರ, ಯಾವುದನ್ನು ಪಾಸನಾ"],
         [787, "ಚರ, ಪಾಸನಾ ಚರ ಎಂದು ಪ್ರಾಕೃತದಲ್ಲಿ ಹೇಳುತ್ತಾರೆ ಮತ್ತು ಸಕಲ"],
         [792, "ಕೀರ್ತಿ ಆಚಾರ್ಯ"],
-        [797, "ಭಟ್ಟರಕಜಿಯಲ್ಲಿಯೂ ಹೆಸರು ಬರುತ್ತದೆ"]
+        [797, "ಭಟ್ಟರಕಜಿಯಲ್ಲಿಯೂ ಹೆಸರು ಬರುತ್ತದೆ"],
+        [802, "ಪದ್ಮಾವತಿ, ಹಾಗಾದರೆ ಇಷ್ಟು ಶತಮಾನಗಳ ಹಿಂದೆ ಈ ಹೆಸರು ಇದ್ದಿರಲೇಬೇಕು, ಸಕಲ ಕೀರ್ತ ಆಚಾರ್ಯ"],
+        [810, "ಸಕಲ ಕೀರ್ತಿ ಭಟ್ಟಾರಕ ಜೀ, ನಗ್ನ ದಿಗಂಬರ ಸಾಧು"],
+        [816, "ಆಗಿದ್ದರು ಮತ್ತು ಅವರು ಪದ್ಮಾವತಿ ಎಂಬ ಪದವನ್ನು ಬರೆದಿದ್ದರೆ, ಅದನ್ನು ನೀವು ಸಿದ್ಧಪಡಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ"],
+        [838, "ಭಟ್ಟಾರಕ ಜೀ ನೀಡಲಿಲ್ಲ, ಸತ್ಯದ ಮತ್ತು ಅಸತ್ಯದ"],
+        [843, "ಮೊದಲು ನೀವು ಅವರು ಜೈನಾಭಾಸಿ ಆಗಿದ್ದರೋ ಅಥವಾ ಜೈನರಾಗಿದ್ದರೋ ಎಂದು ಸಿದ್ಧಪಡಿಸಿ"],
+        [848, "ಆಗಿದ್ದರು, ಭಟ್ಟಾರಕರಾಗಲಿ, ವಿದ್ವಾಂಸರಾಗಲಿ, ಸಾಧುವಾಗಲಿ, ಆಚಾರ್ಯರಾಗಲಿ"],
+        [854, "ಆಗಿರಲಿ, ಅವರು ಜೈನಾಭಾಸಿ ಅಲ್ಲದಿದ್ದರೆ, ಮೂಲ ಶ್ರುತ ಪರಂಪರೆಯಿಂದ ಬಂದಿರುವ ಆಗಮವನ್ನು"],
+        [863, "ಸಂಪೂರ್ಣವಾಗಿ ಮಾನ್ಯ ಮಾಡುವವರು ಯಾರೇ ಆಗಿರಲಿ, ಅವರ ವಚನಗಳು ಅಸತ್ಯವಾಗಲು ಸಾಧ್ಯವಿಲ್ಲ"],
+        [869, "ಮತ್ತು ರಯಣ ಸಾರ ಗ್ರಂಥದ ಎರಡನೇ ಗಾಥೆಯಲ್ಲಿ ಇನ್ನೊಂದು ಮಾತು ಹೇಳಲಾಗಿದೆ, ಸಮ್ಯಗ್ದೃಷ್ಟಿ"],
+        [877, "ಜೀವವು ಆಗಮದ ವಚನಗಳನ್ನು ಇದ್ದದ್ದನ್ನು ಇದ್ದ ಹಾಗೆಯೇ ಹೇಳುತ್ತದೆ"],
+        [882, "ಇದೆ"]
       ]
     },
     {
@@ -405,7 +416,18 @@
         [780, "keerti Acharya composed Parshwanatha Charitra, which is called Paasana"],
         [787, "Chara, Paasana Chara in Prakrit, and Sakala"],
         [792, "keerti Acharya"],
-        [797, "The name also appears in Bhattarakji"]
+        [797, "The name also appears in Bhattarakji"],
+        [802, "Padmavati, so so many centuries ago this name must have existed, Sakal Kirt Acharya"],
+        [810, "Sakal Kirti Bhattar ji, a naked Digambara Sadhu"],
+        [816, "were, and you cannot prove that if he wrote the word Padmavati then"],
+        [838, "Bhattarak ji did not give, of truth and falsehood"],
+        [843, "first you prove whether he was a Jainabhasi or a Jain"],
+        [848, "whether he is a Bhattar, whether a scholar, whether a Sadhu, whether an Acharya"],
+        [854, "if he is not a Jainabhasi, then the Agama that has come from the original Shruta tradition"],
+        [863, "whoever completely accepts it, their words cannot be false"],
+        [869, "and one more thing has been said in the second Gatha of the Rayanasara scripture that Samyag Drishti"],
+        [877, "soul tells the words of the Agama as they are"],
+        [882, "is"]
       ]
     }
   ]
