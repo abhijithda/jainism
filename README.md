@@ -1,11 +1,11 @@
-# Jainism F.A.Q.s
+# Jainism FAQs on Pooja
 
 [![CI](https://github.com/abhijithda/jainism/actions/workflows/ci.yml/badge.svg)](https://github.com/abhijithda/jainism/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Read it online: <https://abhijithda.github.io/jainism/>**
 
-*Commonly confused concepts, clarified.* A multi-lingual (Kannada, English primarily)
+*Abhisheka, boons, Shasana Devatas and other commonly confused concepts, clarified.* A multi-lingual (Kannada, English primarily)
 question-and-answer book about Jaina pooja and related ideas. A question is
 answered, and follow-up questions build on parts of those answers. Reference
 videos, shlokas, mantras, notes and pictures sit alongside, so you can read at
@@ -44,7 +44,7 @@ videos and thumbnails from other sources belong to their owners.
 
 ## Vision and goals
 
-A Jain Pooja (or confusing Jainism Concepts related to that) F.A.Q.s style based website - where a question would be answered, and then follow-up questions on parts of those answers could be asked. In other words, a topic would be shared, and follow-ups questions will be asked, or more follow-up details will be added emphasizing the points of the previous ones.
+A Jain Pooja (or confusing Jainism Concepts related to that) FAQs style based website - where a question would be answered, and then follow-up questions on parts of those answers could be asked. In other words, a topic would be shared, and follow-ups questions will be asked, or more follow-up details will be added emphasizing the points of the previous ones.
 
 The information I've gathered is over-time, and I expect one to follow to similar pattern!!! Not expecting anyone to complete this entire content in one day! But rather keep coming back to read and continue. 
 So, I kind of somewhat like to present topics and follow-ups not grouped together, but rather present in interleaved fashion i.e., rather than consolidating similar topics now, I like to keep it spread out. This probably re-emphasizes what was said earlier, and gives times to one to think about it and come back, and/or remember previously discussed points even after changing the topics. I believe this'll kind of help solidify one on those topics.
