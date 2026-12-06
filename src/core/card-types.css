@@ -25,6 +25,15 @@
     background-color: rgb(249, 126, 3);
     border-left: 5px solid rgb(255, 0, 0);
 }
+/* The second-language text is mid-grey (#555) everywhere, which is hard to
+   read on the saturated orange of a mantra block (and prints as a muddy
+   brown). Mantra blocks get near-black text for it in both views. */
+.block-row.mantra .col-en p,
+.block-row.mantra .col-hi p,
+.book-card.mantra .book-lang-line.lang-en,
+.book-card.mantra .book-lang-line.lang-hi {
+    color: #1a0d00;
+}
 .block-row.note {
     background-color: #fdfaf2;
     border-left: 5px solid #b38f4f;

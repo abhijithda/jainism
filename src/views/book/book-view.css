@@ -228,6 +228,14 @@ body[data-paper-size="a3"] .book-nav {
     font-size: clamp(calc(10px * var(--font-scale)), calc(1.35cqi * var(--font-scale)), calc(14px * var(--font-scale)));
 }
 
+/* With read tracking on, the tick circle sits in the card's bottom-right
+   corner, over the end of the last text line. Keep the text clear of it
+   (the tick is 20px wide, 8px from the edge; 28px on phones). Toggling the
+   setting re-paginates (header.js calls notifyLayoutChanged). */
+body.show-read-tracking .book-lang-line {
+    padding-right: 28px;
+}
+
 .book-lang-sep {
     height: 0.5px;
     background: #ebebeb;

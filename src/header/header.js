@@ -15,6 +15,7 @@ import {
 } from '../core/font-scale.js';
 
 import { initSegmented } from '../core/segmented.js';
+import { notifyLayoutChanged } from '../core/layout-signal.js';
 
 export { SETTINGS_KEY, loadSettings, saveSettings };
 export { PAPER_SIZES, applyPaperSize, initPaperSizeControl };
@@ -223,6 +224,9 @@ export function updateReadTrackingVisibility() {
     const readTracking = toggle ? toggle.checked : false;
     document.body.classList.toggle('show-read-tracking', readTracking);
     saveSettings({ readTracking });
+    // Book view keeps text clear of the tick circle, which changes line
+    // breaks, so it must re-measure its pages.
+    notifyLayoutChanged();
 }
 
 // ── Settings dropdown ─────────────────────────────────────────────────────
