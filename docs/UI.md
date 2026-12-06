@@ -73,7 +73,7 @@ with the Sync row when no Google client ID is set (`assets/sync-config.json`).
 
 ## Wording
 
-Reader-facing text calls the content "the FAQs" (the cover reads "Jainism F.A.Q.s"). "Book" is only the name of the
+Reader-facing text calls the content "the FAQs" (the cover reads "Jainism FAQs on Pooja"). "Book" is only the name of the
 Book view. The hidden instructions sent to the AI model are unchanged.
 
 ## Narrow windows
