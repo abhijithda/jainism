@@ -5,7 +5,7 @@
 
 **Read it online: <https://abhijithda.github.io/jainism/>**
 
-*Abhisheka, boons, Shasana Devatas and other commonly confused concepts, clarified.* A multi-lingual (Kannada, English primarily)
+*Abhisheka, Wishes, Devatas and other commonly confused concepts, clarified.* A multi-lingual (Kannada, English primarily)
 question-and-answer book about Jaina pooja and related ideas. A question is
 answered, and follow-up questions build on parts of those answers. Reference
 videos, shlokas, mantras, notes and pictures sit alongside, so you can read at
