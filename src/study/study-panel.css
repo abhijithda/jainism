@@ -42,7 +42,7 @@ input[data-locked="1"] + .slider { opacity: .55; cursor: not-allowed; }
     box-shadow: 0 2px 10px rgba(0, 0, 0, .3);
 }
 /* In the book view the Prev / Next bar sits at the bottom of the screen: stand above it. */
-.study-nudge--above-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+.study-nudge--above-bar { bottom: var(--study-nudge-bottom, calc(76px + env(safe-area-inset-bottom, 0px))); }   /* study-panel.js measures where the bar is */
 .study-nudge-open { flex: 1; display: flex; align-items: center; gap: 8px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .study-nudge-text { overflow-wrap: anywhere; }
 .study-nudge-open svg { flex: none; font-size: 18px; }

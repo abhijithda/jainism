@@ -12,8 +12,8 @@ that says why (a locked switch is used instead of a disabled one, which would ig
 1. They mark a section as read (the ✓ at its corner).
 2. A small green chip (with the school icon) appears bottom-left: "Test yourself: Deva Moodhata vs Loka Moodhata".
    It only offers. It never opens the panel by itself, so reading (and book pagination) is not
-   interrupted. It disappears after 15 seconds or when dismissed. In the book view it stands above the
-   Prev / Next bar. On a phone it drops from under the header instead (a white card with an **Open** button),
+   interrupted. It disappears after 15 seconds or when dismissed. In the book view it stands just above the
+   Prev / Next bar (its position is measured: the bar is pinned to the bottom in A4 / A3 and sits under the page in Dynamic). On a phone it drops from under the header instead (a white card with an **Open** button),
    so it never covers the Prev button or the tick just tapped.
 3. The **Study** button (header; on a phone it is the "Study questions" row in the progress card) opens a slide-over panel with the questions, e.g.
    *"You just read about Deva Moodhata. Can you explain how it differs from Loka Moodhata?"*

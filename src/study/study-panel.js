@@ -88,7 +88,14 @@ function showNudge(sug) {
     const n = $('study-nudge');
     if (!n) return;
     n.querySelector('.study-nudge-open').replaceChildren(icon(document, 'school'), el('span', 'study-nudge-text', `Test yourself: ${sug.title}`));
-    n.classList.toggle('study-nudge--above-bar', isShown('book-container'));   // keeps clear of the Prev / Next bar
+    // In the book view the chip stands just above the Prev / Next bar, wherever it is (pinned to the bottom in A4 / A3,
+    // under the page in Dynamic).
+    const inBook = isShown('book-container');
+    const bar = inBook ? document.querySelector('.book-nav') : null;
+    const barTop = bar ? bar.getBoundingClientRect().top : 0;
+    n.classList.toggle('study-nudge--above-bar', inBook);
+    if (bar && barTop > 0) n.style.setProperty('--study-nudge-bottom', `${Math.round(window.innerHeight - barTop + 12)}px`);
+    else n.style.removeProperty('--study-nudge-bottom');
     n.hidden = false;
     clearTimeout(state.nudgeTimer);
     state.nudgeTimer = setTimeout(hideNudge, NUDGE_MS);

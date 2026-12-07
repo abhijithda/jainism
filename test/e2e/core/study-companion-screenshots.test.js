@@ -44,11 +44,10 @@ async function tickInScroll(page) {
     await expect(page.locator('#study-nudge')).toBeVisible();
 }
 
-/** Turns book pages until the Deva Moodhata block is on screen, then ticks it. */
+/** Opens the book at the page that holds the Deva Moodhata block (not the cover), then ticks it. */
 async function tickInBook(page) {
-    const tick = page.locator(`#book-${devaBlock.id} .read-tick`);
-    for (let i = 0; i < 80 && !(await tick.isVisible()); i++) await page.keyboard.press('ArrowRight');
-    await tick.click();
+    await page.evaluate(id => import('/src/views/book/book-view.js').then(m => m.jumpToBlock(id)), devaBlock.id);
+    await page.locator(`#book-${devaBlock.id} .read-tick`).click();
     await expect(page.locator('#study-nudge')).toBeVisible();
 }
 
@@ -84,8 +83,10 @@ test('desktop, scroll view: nudge, panel pushing the page, passages, History, de
     await expect(page).toHaveScreenshot('study-desktop-6-delete-confirm.png', SHOT);
     await page.getByRole('button', { name: /^Delete$/ }).click();
 
-    await page.locator('#study-drawer .ai-expand').click();                  // 900px wide: too wide to share, so it overlays
-    expect(await bodyHas(page, 'study-push')).toBe(false);
+    await page.locator('#study-drawer .ai-expand').click();                  // 900px wide: at 1600px that still leaves 700px, so it pushes
+    expect(await bodyHas(page, 'study-push')).toBe(true);
+    await page.setViewportSize({ width: 1400, height: 900 });                // 500px left would be too little for the page: overlay
+    await expect.poll(() => bodyHas(page, 'study-push')).toBe(false);
     await expect(page).toHaveScreenshot('study-desktop-7-wide-panel-overlays.png', SHOT);
 });
 
@@ -113,11 +114,12 @@ test('laptop 1280x720, book view: one page beside the panel, and two again when 
     await tickInBook(page);
     await page.locator('#study-nudge .study-nudge-open').click();
     expect(await bodyHas(page, 'study-single')).toBe(true);                 // 860px left: one page, not two cramped ones
-    await expect(page.locator('#book-page-num-right')).toBeHidden();
+    await expect(page.locator('#book-page-num-right')).toBeHidden();         // one page: no second page number
+    await expect(page.locator('#book-page-num-left')).toHaveText(/^\d+$/);   // and not the cover
     await expect(page).toHaveScreenshot('study-laptop-1-book-one-page.png', SHOT);
     await page.locator('#study-drawer .ai-close').click();
     expect(await bodyHas(page, 'study-single')).toBe(false);
-    await expect(page.locator('#book-page-num-right')).toBeVisible();      // the spread is back
+    await expect(page.locator('#book-page-num-right')).toHaveText(/^\d+$/);  // the spread is back, on the same content
 });
 
 test('desktop, book view in A4: the real-size pages scroll sideways beside the panel; the Prev / Next bar stays in the middle of the room', async ({ page }) => {
