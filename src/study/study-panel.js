@@ -4,12 +4,15 @@
 // It reacts to the `pooja:block-read` event that the read tick (core/read-tick.js)
 // fires; it never watches scrolling, so nothing appears until the reader says "I read this".
 // The nudge only offers; it never opens the panel by itself, so reading is not interrupted.
-// In the scroll view on a wide window the open panel pushes the page left instead of covering it (the header keeps the
-// full width and the panel starts under it), so the ticks, share and video thumbnails stay visible; in the book view (which paginates against the width) and on narrow windows it overlays.
+// On a wide window the open panel pushes the page left instead of covering it (the header keeps the full width and the
+// panel starts under it), so the ticks, share and video thumbnails stay visible. In the book view the pages are
+// re-measured for the narrower room (book-view.js listens for the layout signal): A4 / A3 keep their real size and
+// scroll sideways, Dynamic drops to one page when under TWO_PAGES_MIN is left. On narrow windows it overlays.
 // Everything from the book or a model goes on the page as text nodes, never innerHTML.
 
 import { loadSettings, saveSettings } from '../core/settings.js';
 import { icon } from '../core/icons.js';
+import { notifyLayoutChanged } from '../core/layout-signal.js';
 import { getReadBlocks } from '../core/read-tracking.js';
 import { createIndex } from '../ai/retrieval.js';
 import { getEngine } from '../ai/engines/index.js';
@@ -28,6 +31,7 @@ const MAX_PENDING = 6;      // waiting in the queue
 const VISIBLE_CARDS = 2;    // shown at once: more than that is too much to take in
 const PUSH_MIN_VIEWPORT = 1000;   // narrower windows keep the overlay: pushing would leave the page too little room
 const PUSH_MIN_CONTENT = 560;     // ...and so does a panel dragged so wide that less than this would be left for the page
+const TWO_PAGES_MIN = 900;        // Dynamic book view: with less room than this beside the panel, show one page, not two
 
 const $ = id => document.getElementById(id);
 const isShown = id => { const c = $(id); return !!c && getComputedStyle(c).display !== 'none'; };
@@ -124,11 +128,21 @@ export function closeStudy({ returnFocus = true } = {}) {
 }
 
 // ── Push or overlay ──────────────────────────────────────────────────────
-/** True when the open panel should push the scroll view left instead of covering it. */
-function pushWanted() {
-    if (!drawerOpen() || !isShown('scroll-container')) return false;   // the book view paginates against the width: always an overlay
-    const w = currentPanelWidth();
-    return window.innerWidth >= PUSH_MIN_VIEWPORT && window.innerWidth - w >= PUSH_MIN_CONTENT;
+/**
+ * What the open panel does to the page: `push` (the page makes room for it) and, in the Dynamic book view when the
+ * room left is too small for two pages, `single` (one page; body.study-single, see book-view.js).
+ */
+function layoutWanted() {
+    const none = { push: false, single: false };
+    if (!drawerOpen()) return none;
+    const scroll = isShown('scroll-container');
+    const book = isShown('book-container');
+    if (!scroll && !book) return none;
+    const room = window.innerWidth - currentPanelWidth();
+    if (window.innerWidth < PUSH_MIN_VIEWPORT || room < PUSH_MIN_CONTENT) return none;
+    const paper = document.body.dataset?.paperSize;
+    const realPaper = paper === 'a4' || paper === 'a3';     // a real-size preview: never one page, it scrolls sideways
+    return { push: true, single: book && !realPaper && room < TWO_PAGES_MIN };
 }
 /** The card at the top of the screen and where it is, so the page can be put back after it reflows. */
 function readingAnchor() {
@@ -153,19 +167,23 @@ function headerHeight() {
     return cs.display === 'none' || cs.position !== 'sticky' ? 0 : Math.max(0, Math.round(h.getBoundingClientRect().bottom));
 }
 /**
- * Sets (or clears) the page's right margin to the panel width (--study-push) and where the panel starts (--study-top,
- * under the header, which keeps the full window width). Safe to call any time: it only acts when something changed.
+ * Sets (or clears) the page's right margin to the panel width (--study-push), where the panel starts (--study-top,
+ * under the header, which keeps the full window width) and, for a Dynamic book with little room, body.study-single.
+ * Safe to call any time: it only acts when something changed. The book view is told to re-measure its pages.
  */
 function syncPush() {
     const body = document.body;
-    const want = pushWanted();
-    const px = want ? `${currentPanelWidth()}px` : '';
-    const top = want ? `${headerHeight()}px` : '';
-    if (want === body.classList.contains('study-push') && body.style.getPropertyValue('--study-push') === px && body.style.getPropertyValue('--study-top') === top) return;
-    const anchor = readingAnchor();
-    body.classList.toggle('study-push', want);
-    [['--study-push', px], ['--study-top', top]].forEach(([k, v]) => (want ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
+    const { push, single } = layoutWanted();
+    const px = push ? `${currentPanelWidth()}px` : '';
+    const top = push ? `${headerHeight()}px` : '';
+    if (push === body.classList.contains('study-push') && single === body.classList.contains('study-single')
+        && body.style.getPropertyValue('--study-push') === px && body.style.getPropertyValue('--study-top') === top) return;
+    const anchor = isShown('scroll-container') ? readingAnchor() : null;
+    body.classList.toggle('study-push', push);
+    body.classList.toggle('study-single', single);
+    [['--study-push', px], ['--study-top', top]].forEach(([k, v]) => (push ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
     restoreAnchor(anchor);
+    if (isShown('book-container')) notifyLayoutChanged();   // the book re-measures its pages for the room it now has
 }
 
 function el(tag, className, text) {
@@ -632,6 +650,7 @@ function buildDrawer() {
         const watcher = new MutationObserver(syncPush);
         watcher.observe(drawer, { attributes: true, attributeFilter: ['style'] });
         ['scroll-container', 'book-container'].forEach(id => { const c = $(id); if (c) watcher.observe(c, { attributes: true, attributeFilter: ['style'] }); });
+        watcher.observe(document.body, { attributes: true, attributeFilter: ['data-paper-size'] });   // A4 / A3 <-> Dynamic
     }
 
     const nudge = el('div', 'study-nudge');

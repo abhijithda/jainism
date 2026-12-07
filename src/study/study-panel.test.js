@@ -384,20 +384,45 @@ describe('layout, buttons and icons', () => {
         expect(document.body.style.getPropertyValue('--study-top')).toBe('');
     });
 
-    test('book view and narrow windows keep the overlay (the book view paginates against the width)', () => {
+    test('book view: pushes too; Dynamic drops to one page when under 900px is left; A4 / A3 never do', () => {
         boot();
-        window.innerWidth = 1400;
+        const signals = [];
+        window.addEventListener('pooja:layout-changed', () => signals.push(1));
+        const single = () => document.body.classList.contains('study-single');
         showView('book-container', 'scroll-container');
+        window.innerWidth = 1400;                                  // 980px left beside the panel: room for two pages
+        panel.openStudy();
+        expect(pushing()).toBe(true);
+        expect(single()).toBe(false);
+        expect(signals.length).toBeGreaterThan(0);                 // the book was told to re-measure its pages
+        panel.closeStudy();
+        window.innerWidth = 1280;                                  // 860px left: one page
+        panel.openStudy();
+        expect(pushing()).toBe(true);
+        expect(single()).toBe(true);
+        panel.closeStudy();
+        expect(single()).toBe(false);                              // closing gives the two pages back
+        document.body.dataset.paperSize = 'a4';                    // a real-size preview keeps its spread and scrolls sideways
+        panel.openStudy();
+        expect(pushing()).toBe(true);
+        expect(single()).toBe(false);
+        delete document.body.dataset.paperSize;
+    });
+
+    test('narrow windows (and a panel dragged too wide) keep the overlay', () => {
+        boot();
+        window.innerWidth = 900;                                   // under 1000px: no room to share
+        showView('scroll-container', 'book-container');
         panel.openStudy();
         expect(pushing()).toBe(false);
         panel.closeStudy();
-        showView('scroll-container', 'book-container');
-        window.innerWidth = 900;                                  // too narrow to share
+        showView('book-container', 'scroll-container');
         panel.openStudy();
         expect(pushing()).toBe(false);
+        expect(document.body.classList.contains('study-single')).toBe(false);   // the overlay leaves the pages as they are
     });
 
-    test('it follows the panel width and the view while the panel stays open', async () => {
+    test('it follows the panel width, the view and the paper size while the panel stays open', async () => {
         boot();
         window.innerWidth = 1400;
         showView('scroll-container', 'book-container');
@@ -410,7 +435,16 @@ describe('layout, buttons and icons', () => {
         expect(pushing()).toBe(true);
         showView('book-container', 'scroll-container');            // the reader switches to the book view
         await settle();
-        expect(pushing()).toBe(false);
+        expect(pushing()).toBe(true);
+        expect(document.body.classList.contains('study-single')).toBe(false);
+        window.innerWidth = 1280;
+        window.dispatchEvent(new Event('resize'));                 // a smaller window: now one page
+        await settle();
+        expect(document.body.classList.contains('study-single')).toBe(true);
+        document.body.dataset.paperSize = 'a3';                    // switching to A3 in Settings brings the spread back
+        await settle();
+        expect(document.body.classList.contains('study-single')).toBe(false);
+        delete document.body.dataset.paperSize;
     });
 
     test('there is one primary button: Show before the passages are open, I got it after (and Hide is a quiet link)', () => {

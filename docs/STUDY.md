@@ -89,13 +89,19 @@ key by design; this report is the same kind of step, and could be added to its P
 
 * **Two questions at a time.** More wait behind "N more waiting \u2014 show" (up to 6 queued); answering one
   brings the next up.
-* **Push or overlay.** In the **scroll view** on a window at least 1000px wide, the open panel pushes the page left
-  by its own width (`body.study-push`, a right margin), so the ticks, share icons and video thumbnails stay in
-  view; the card at the top of the screen is kept where it was. The header keeps the full window width and the
-  panel starts under it, so Study, Settings and Full screen stay usable. It stays an **overlay** in the **book view** (that
-  view paginates against the width, and pushing would re-flow the pages), on narrower windows and phones, and when
-  the panel is dragged so wide that less than 560px would be left for the page. It follows the panel's width, the
-  window size and the view while open. The Ask panel is still always an overlay.
+* **Push or overlay.** On a window at least 1000px wide, the open panel pushes the page left by its own width
+  (`body.study-push`, a right margin), so the ticks, share icons and video thumbnails stay in view. The header keeps
+  the full window width and the panel starts under it, so Study, Settings and Full screen stay usable. In the **scroll
+  view** the card at the top of the screen is kept where it was. In the **book view** the pages are re-measured for the
+  room that is left (the panel sends the same `pooja:layout-changed` signal a paper-size change does, and the book
+  keeps the reader on the same content): **Dynamic** shows **two pages** while at least 900px is left beside the panel
+  and **one page** below that (`body.study-single`: `pagesPerSpread()` in `book-view.js` returns 1, and the phone
+  layout at the end of `book-view.css` is repeated there under `body.study-single`; `book-view-study-css.test.js`
+  fails if the two copies drift apart). **A4 / A3** keep their real-size two-page spread and simply scroll sideways in
+  the room that is left; their pinned Prev / Next bar is re-centred in it. Closing the panel gives the pages back.
+  It stays an **overlay** on narrower windows and phones, and when the panel is dragged so wide that less than 560px
+  would be left for the page. It follows the panel's width, the window size, the view and the paper size while open.
+  The Ask panel is still always an overlay.
 * **Width like the Ask panel:** drag the panel's left edge (arrow keys too, double-click or Home resets) or use
   the width button (wider / narrower, hidden on phones). The width is the same saved setting as the Ask panel's.
 * **Touch:** on phones and touch screens the buttons, the close button and the chip's dismiss button are at least 44px tall.
@@ -193,7 +199,9 @@ The panel is an overlay (a push in the scroll view on wide windows, see above) a
 ## Tests
 
 * Unit: `src/study/*.test.js`, `src/core/read-tick.test.js` (event)
-* screenshots: `npm run test:study-screens` (`test/e2e/core/study-companion-screenshots.test.js`) saves a picture of each state
-  (nudge, panel, push layout, History, phone, book view) to `test-results/study-screens/` and attaches them to the HTML report;
-  they are for looking at, not baselines.
+* screenshots: `test/e2e/core/study-companion-screenshots.test.js` compares a picture of each state (nudge, panel,
+  push layout, passages, History, delete, book view with two pages, one page and A4, phone, laptop) with committed
+  Linux baselines in `study-companion-screenshots.test.js-snapshots/`, like the book and scroll view screenshots (the
+  clock is fixed so History's dates do not change them). **The baselines are not generated yet:** run the Update
+  Playwright Snapshots workflow (or `npm run test:update-snapshots`) once, and review the images.
 * e2e: `test/e2e/core/study-companion.test.js` (both views, reload, phone width, push layout, print)

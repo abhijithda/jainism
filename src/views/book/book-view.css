@@ -1246,3 +1246,98 @@ body[data-paper-size="a3"] .book-progress { display: none; }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) #book-jump-input { width: 44px; min-height: 34px; padding: 3px 2px; font-size: 16px; }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-go { height: 34px; padding: 0 12px; font-size: 13px; }
 }
+
+/* ── One page beside the Study companion ────────────────────────────────────
+   When the Study panel is open and leaves too little room for two pages, Dynamic paper size shows ONE page, laid
+   out exactly like the phone block above (study-panel.js sets body.study-single, book-view.js pagesPerSpread()
+   shows one page for it). This block is that one, selector by selector, with `body.study-single` in place of
+   `body`: it is generated from it and a unit test (book-view-study-css.test.js) fails if the two drift apart,
+   so change the phone block and then copy it here. A4 / A3 never get it: they keep the real-paper two-page spread. */
+@media screen {
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) #book-container {
+        padding: 10px 8px 24px;
+        /* the brown desk reaches the bottom of the screen (it used to stop 50px short) */
+        min-height: calc(100vh - 57px);
+        min-height: calc(100dvh - 57px - env(safe-area-inset-top, 0px));
+    }
+
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-shell,
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-nav {
+        width: 100%;
+        max-width: none;
+    }
+
+    /* The page fills the screen between the header and the Prev/Next row.
+       cq units below need a definite height, which this is (no aspect-ratio). */
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-spread {
+        aspect-ratio: auto;
+        height: calc(100vh - 205px);
+        height: calc(100dvh - 205px);
+        min-height: 360px;
+        touch-action: pan-y pinch-zoom;   /* vertical scroll + zoom stay native; our swipe handles horizontal */
+    }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]).zen-mode .book-spread {
+        height: calc(100vh - 90px);
+        height: calc(100dvh - 90px);
+    }
+
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-spine,
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-static-head.right,
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-static-foot.right { display: none; }
+
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-static-head.left,
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-static-foot.left {
+        left: 16px;
+        width: calc(100% - 32px);
+        text-align: center;
+    }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-static-head,
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-static-foot { font-size: calc(9px * var(--font-scale)); }
+
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-columns {
+        column-count: 1;
+        column-gap: 32px;
+        padding: 34px 16px 36px;
+    }
+
+    /* Real reading sizes: the desktop clamp()s bottom out at 7-10px, which is
+       fine on a 960px spread and unreadable on a phone. */
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-card {
+        font-size: calc(14px * var(--font-scale));
+        padding: 8px 10px 9px;
+        margin-bottom: 6px;
+    }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-lang-line.lang-kn { font-size: calc(16px * var(--font-scale)); }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-lang-line.lang-en { font-size: calc(14.5px * var(--font-scale)); }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-lang-line.lang-hi { font-size: calc(16px * var(--font-scale)); }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-bid { font-size: calc(16px * var(--font-scale)); }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-ref { font-size: calc(11px * var(--font-scale)); }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-excerpt { font-size: calc(12px * var(--font-scale)); }
+
+    /* Bigger fingertip target for the read tick; the visible circle stays small. */
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .read-tick { width: 28px; height: 28px; font-size: 14px; }
+
+    /* Prev / Next / Go: one row, 44px tall, never wrapping their own labels.
+       The page box in the middle gives up space first (flex: 1 1 auto,
+       min-width: 0) so Prev/Next can never be pushed off the edge. */
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-nav { gap: 6px; }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-zoom { display: none; }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-nav-btn {
+        flex: 0 0 auto;
+        height: 44px;
+        padding: 0 12px 0 8px;
+        font-size: 14px;
+        white-space: nowrap;
+    }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-nav-btn#book-next { padding: 0 8px 0 12px; }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump {
+        min-width: 0;
+        justify-content: center;
+        height: 44px;
+        padding: 0 6px;
+        gap: 4px;
+    }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-label { font-size: 12px; }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) #book-jump-input { width: 44px; min-height: 34px; padding: 3px 2px; font-size: 16px; }
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-go { height: 34px; padding: 0 12px; font-size: 13px; }
+}

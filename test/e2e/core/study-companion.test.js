@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');
+const { hasClass } = require('../test-utils');
 
 // Study companion (src/study/): questions after a block is marked read. It lives in
 // src/core + src/study and works on both views, so it is tested here, not under book/ or scroll/.
@@ -264,7 +265,7 @@ test('no more than two questions at a time', async ({ page }) => {
     await expect(page.getByRole('button', { name: /more waiting/ })).toBeVisible();
 });
 
-test('scroll view on a wide window: the open panel pushes the page, so nothing is covered; book view keeps the overlay', async ({ page }) => {
+test('scroll view on a wide window: the open panel pushes the page, so nothing is covered, and the book view makes room too', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await startStudy(page, 'scroll');
     await page.locator('#study-btn').click();
@@ -280,10 +281,10 @@ test('scroll view on a wide window: the open panel pushes the page, so nothing i
     const overlap = await page.evaluate(left => [...document.querySelectorAll('#scroll-container .card')].some(c => c.getBoundingClientRect().right > left + 1), drawer.x);
     expect(overlap).toBe(false);
     await page.locator('#study-drawer .ai-close').click();
-    await expect(page.locator('body')).not.toHaveClass(/study-push/);
+    expect(await hasClass(page.locator('body'), 'study-push')).toBe(false);
     await page.locator('.view-toggle-btn[data-view="book"]').click();
     await page.locator('#study-btn').click();
-    await expect(page.locator('body')).not.toHaveClass(/study-push/);   // the book view paginates against the width
+    expect(await hasClass(page.locator('body'), 'study-push')).toBe(true);    // the book view makes room too: its pages are re-measured
 });
 
 test('on a phone the nudge drops from the header (clear of the Prev button) and the buttons are finger-sized', async ({ page }) => {

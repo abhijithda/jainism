@@ -1,12 +1,19 @@
 /* study/study-panel.css — Study companion: header button, nudge and slide-over
-   panel. An overlay (like the assistant's drawer): it must never change the width
-   the book view paginates against. The one exception is the scroll view on a wide
-   window, where study-panel.js adds body.study-push and the page makes room for the
-   panel (header at full width, panel under it) so the ticks, share icons and
-   thumbnails stay in view. Never printed.
+   panel. On a wide window study-panel.js adds body.study-push and the page makes room
+   for the panel (header at full width, panel under it) so the ticks, share icons and
+   thumbnails stay in view. The book view re-measures its pages for the room that is
+   left (body.study-single: one page when there is too little room for two, see
+   book-view.css). On a narrow window and on phones the panel is an overlay.
+   Never printed.
    The panel reuses .ai-drawer / .ai-head / .ai-cite / .ai-passage styles. */
 
 body.study-push { margin-right: var(--study-push, 0px); }
+/* The A4 / A3 Prev / Next bar is pinned to the middle of the screen: keep it in the middle of the room that is left. */
+body.study-push[data-paper-size="a4"] .book-nav,
+body.study-push[data-paper-size="a3"] .book-nav {
+    left: calc(50% - var(--study-push, 0px) / 2);
+    max-width: calc(100vw - var(--study-push, 0px) - 20px);
+}
 /* The header keeps the full window width and the panel starts under it, so Study, Settings and Full screen stay reachable. */
 body.study-push .app-header { margin-right: calc(-1 * var(--study-push, 0px)); }
 body.study-push .study-drawer { top: var(--study-top, 0px); padding-top: 0; }
