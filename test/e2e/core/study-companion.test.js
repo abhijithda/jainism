@@ -263,3 +263,31 @@ test('no more than two questions at a time', async ({ page }) => {
     await expect(page.locator('#study-body .study-answer')).toHaveCount(2);
     await expect(page.getByRole('button', { name: /more waiting/ })).toBeVisible();
 });
+
+test('scroll view on a wide window: the open panel pushes the page, so nothing is covered; book view keeps the overlay', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await startStudy(page, 'scroll');
+    await page.locator('#study-btn').click();
+    const drawer = await page.locator('#study-drawer').boundingBox();
+    // Every card's right edge (where the tick and share icons are) is left of the panel.
+    const overlap = await page.evaluate(left => [...document.querySelectorAll('#scroll-container .card')].some(c => c.getBoundingClientRect().right > left + 1), drawer.x);
+    expect(overlap).toBe(false);
+    await page.locator('#study-drawer .ai-close').click();
+    await expect(page.locator('body')).not.toHaveClass(/study-push/);
+    await page.locator('.view-toggle-btn[data-view="book"]').click();
+    await page.locator('#study-btn').click();
+    await expect(page.locator('body')).not.toHaveClass(/study-push/);   // the book view paginates against the width
+});
+
+test('on a phone the nudge drops from the header (clear of the Prev button) and the buttons are finger-sized', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await startStudy(page, 'scroll');
+    await page.locator(`#${devaBlock.id} .read-tick`).click();
+    const nudge = await page.locator('#study-nudge').boundingBox();
+    expect(nudge.y).toBeLessThan(120);
+    await page.locator('#study-nudge .study-nudge-open').click();
+    await page.locator('#study-body .study-primary').first().click();
+    for (const sel of ['#study-body .study-primary', '#study-body .study-actions button', '#study-drawer .ai-close']) {
+        for (const b of await page.locator(sel).all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(43);
+    }
+});

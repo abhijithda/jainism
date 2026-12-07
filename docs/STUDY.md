@@ -10,15 +10,19 @@ that says why (a locked switch is used instead of a disabled one, which would ig
 ## What the reader sees
 
 1. They mark a section as read (the ✓ at its corner).
-2. A small green chip appears bottom-left: "🎓 Test yourself: Deva Moodhata vs Loka Moodhata".
+2. A small green chip (with the school icon) appears bottom-left: "Test yourself: Deva Moodhata vs Loka Moodhata".
    It only offers. It never opens the panel by itself, so reading (and book pagination) is not
-   interrupted. It disappears after 15 seconds or when dismissed.
+   interrupted. It disappears after 15 seconds or when dismissed. In the book view it stands above the
+   Prev / Next bar. On a phone it drops from under the header instead (a white card with an **Open** button),
+   so it never covers the Prev button or the tick just tapped.
 3. The **Study** button (header; on a phone it is the "Study questions" row in the progress card) opens a slide-over panel with the questions, e.g.
    *"You just read about Deva Moodhata. Can you explain how it differs from Loka Moodhata?"*
-4. The reader types an answer (optional), taps **Show what the book says** and sees the
-   book's own passages, word for word, each with a chip that opens it in the book.
-5. **I got it ✓** removes the question and it is not asked again. **Review later ↻** keeps
-   it in a "To review" list at the bottom of the panel, to **Practise again**.
+4. The reader types an answer (optional), taps **Show what the FAQs say** and sees the
+   FAQs' own passages, word for word, each with a chip that opens it in the FAQs. (Until then a
+   line under the answer box says to compare with the FAQs to finish.)
+5. **I got it** (the one green button now) removes the question and it is not asked again. **Review later**
+   keeps it in a "To review" list at the bottom of the panel, to **Practise again**. **Hide what the FAQs say**
+   is a quiet link under the buttons.
 
 Nothing is marked, scored or sent anywhere by the reader's own answer: it is for them to compare
 with the passages. (With AI on, see below.)
@@ -85,8 +89,17 @@ key by design; this report is the same kind of step, and could be added to its P
 
 * **Two questions at a time.** More wait behind "N more waiting \u2014 show" (up to 6 queued); answering one
   brings the next up.
+* **Push or overlay.** In the **scroll view** on a window at least 1000px wide, the open panel pushes the page left
+  by its own width (`body.study-push`, a right margin), so the ticks, share icons and video thumbnails stay in
+  view; the card at the top of the screen is kept where it was. It stays an **overlay** in the **book view** (that
+  view paginates against the width, and pushing would re-flow the pages), on narrower windows and phones, and when
+  the panel is dragged so wide that less than 560px would be left for the page. It follows the panel's width, the
+  window size and the view while open. The Ask panel is still always an overlay.
 * **Width like the Ask panel:** drag the panel's left edge (arrow keys too, double-click or Home resets) or use
-  the \u2922 button (wider / narrower, hidden on phones). The width is the same saved setting as the Ask panel's.
+  the width button (wider / narrower, hidden on phones). The width is the same saved setting as the Ask panel's.
+* **Touch:** on phones and touch screens the buttons, the close button and the chip's dismiss button are at least 44px tall.
+* **Focus:** closing the panel puts focus back on the Study button (on a phone, the progress ring, where Study lives).
+  Opening the Ask panel closes Study without taking focus.
 * **Language:** the wording of each question follows the languages selected in Settings (`WORDING` in
   `study-questions.js`, Kannada and English). Kannada only gives a Kannada question; both give one whole sentence
   per language, in the selected order (never a Kannada quote inside an English sentence). Topic names are shown
@@ -128,16 +141,16 @@ tag sibling) and the questions follow. Multi-word tags that end in a shared word
 
 Only when a **hosted** engine is usable (this site's Cloud assistant or the reader's own service):
 
-* **✨ Another question from the AI**: writes one question from the passage just read and its related
+* **Another question from the AI** (sparkles icon): writes one question from the passage just read and its related
   passages. Shown only if its model answer cites a real passage.
-* **Check my answer (AI)**: short feedback on the reader's answer. Shown only if it cites a real passage;
+* **Check my answer** (sparkles icon; it is AI): short feedback on the reader's answer. Shown only if it cites a real passage;
   otherwise the passages are shown instead.
 
 Language: **Check my answer** replies in the language you answered in; a new question is in English whenever
 English is among your selected languages (otherwise your first language). The book's own passages are always
 shown in your selected languages.
 
-Each **✨ Another question** uses a different part of what you have read (the section you marked most recently
+Each **Another question from the AI** uses a different part of what you have read (the section you marked most recently
 first, then the rest in book order), remembers the questions it has already asked and tells the AI not to
 repeat them, and does not add a question that is the same (or nearly) as an earlier one: it tries up to
 three times, then says so.
@@ -156,14 +169,15 @@ What is sent: the reader's answer (for a check) and the passages. The buttons' t
 | `src/study/study-ai.js` | Prompts and validation for the optional AI parts |
 | `src/study/study-config.js` | Reads and checks the book's settings; `loadStudyConfig()` |
 | `assets/study-config.json` | The book's topic names, aliases and title words (edit this, not code) |
-| `src/study/study-panel.js` / `.css` | Button, nudge, panel, setting; reuses the assistant drawer's look |
+| `src/study/study-panel.js` / `.css` | Button, nudge, panel, push layout, setting; reuses the assistant drawer's look |
+| `src/core/icons.js` | The SVG icons the panel uses (school, sparkles, check, refresh, eye, eye-off, x, arrows-diagonal) |
 | `src/core/read-tick.js` | Fires `pooja:block-read` (`{blockId, read}`) on every tick click |
 | `src/core/settings.js` | `studyCompanion` (boolean, default false) |
 
 Panel state (open, pending questions) survives a reload in `sessionStorage` (this tab only).
-The panel is an overlay and is never printed.
+The panel is an overlay (a push in the scroll view on wide windows, see above) and is never printed.
 
 ## Tests
 
 * Unit: `src/study/*.test.js`, `src/core/read-tick.test.js` (event)
-* e2e: `test/e2e/core/study-companion.test.js` (both views, reload, phone width, print)
+* e2e: `test/e2e/core/study-companion.test.js` (both views, reload, phone width, push layout, print)

@@ -362,3 +362,104 @@ describe('with a hosted AI engine', () => {
         expect($('study-body').querySelector('.ai-passage')).not.toBeNull();   // the book's words are shown instead
     });
 });
+
+describe('layout, buttons and icons', () => {
+    const realWidth = window.innerWidth;
+    const settle = () => new Promise(r => setTimeout(r, 0));   // lets MutationObserver callbacks run
+    const showView = (id, other) => { $(id).style.display = 'block'; $(other).style.display = 'none'; };
+    const pushing = () => document.body.classList.contains('study-push');
+    afterEach(() => { window.innerWidth = realWidth; });
+
+    test('scroll view on a wide window: the open panel pushes the page left by its width; closing gives the room back', () => {
+        boot();
+        window.innerWidth = 1400;
+        showView('scroll-container', 'book-container');
+        panel.openStudy();
+        expect(pushing()).toBe(true);
+        expect(document.body.style.getPropertyValue('--study-push')).toBe('420px');
+        panel.closeStudy();
+        expect(pushing()).toBe(false);
+        expect(document.body.style.getPropertyValue('--study-push')).toBe('');
+    });
+
+    test('book view and narrow windows keep the overlay (the book view paginates against the width)', () => {
+        boot();
+        window.innerWidth = 1400;
+        showView('book-container', 'scroll-container');
+        panel.openStudy();
+        expect(pushing()).toBe(false);
+        panel.closeStudy();
+        showView('scroll-container', 'book-container');
+        window.innerWidth = 900;                                  // too narrow to share
+        panel.openStudy();
+        expect(pushing()).toBe(false);
+    });
+
+    test('it follows the panel width and the view while the panel stays open', async () => {
+        boot();
+        window.innerWidth = 1400;
+        showView('scroll-container', 'book-container');
+        panel.openStudy();
+        $('study-drawer').querySelector('.ai-expand').click();     // wide: 900 would leave 500px for the page: overlay
+        await settle();
+        expect(pushing()).toBe(false);
+        $('study-resize').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));   // back to 420
+        await settle();
+        expect(pushing()).toBe(true);
+        showView('book-container', 'scroll-container');            // the reader switches to the book view
+        await settle();
+        expect(pushing()).toBe(false);
+    });
+
+    test('there is one primary button: Show before the passages are open, I got it after (and Hide is a quiet link)', () => {
+        boot();
+        tickBlock(devaBlock().id);
+        panel.openStudy();
+        const body = $('study-body');
+        expect([...body.querySelectorAll('.study-primary')].map(b => b.textContent)).toEqual(['Show what the FAQs say']);
+        expect(body.querySelector('.study-link')).toBeNull();
+        expect(body.textContent).toMatch(/compare with what the FAQs say/i);
+        body.querySelector('.study-primary').click();
+        expect([...body.querySelectorAll('.study-primary')].map(b => b.textContent)).toEqual(['I got it']);
+        expect(body.querySelector('.study-link').textContent).toBe('Hide what the FAQs say');
+        body.querySelector('.study-link').click();                 // hiding brings Show back
+        expect(body.querySelector('.study-primary').textContent).toBe('Show what the FAQs say');
+    });
+
+    test('icons are SVG, not emoji or text glyphs', () => {
+        boot();
+        tickBlock(devaBlock().id);
+        expect($('study-nudge').querySelector('svg')).not.toBeNull();
+        panel.openStudy();
+        $('study-body').querySelector('.study-primary').click();
+        const glyphs = /[\u2715\u2922\u2713\u21BB\u2728\u{1F393}]/u;
+        expect($('study-drawer').textContent).not.toMatch(glyphs);
+        expect($('study-nudge').textContent).not.toMatch(glyphs);
+        expect($('study-drawer').querySelector('.ai-close svg')).not.toBeNull();
+        expect($('study-drawer').querySelector('.ai-expand svg')).not.toBeNull();
+        expect($('study-body').querySelectorAll('.study-actions svg').length).toBeGreaterThanOrEqual(2);
+    });
+
+    test('the nudge stands above the Prev / Next bar in the book view only', () => {
+        boot();
+        showView('book-container', 'scroll-container');
+        tickBlock(devaBlock().id);
+        expect($('study-nudge').classList.contains('study-nudge--above-bar')).toBe(true);
+        boot();
+        showView('scroll-container', 'book-container');
+        tickBlock(devaBlock().id);
+        expect($('study-nudge').classList.contains('study-nudge--above-bar')).toBe(false);
+    });
+
+    test('closing the panel returns focus to the Study button, but not when the Ask panel takes over', () => {
+        boot();
+        panel.openStudy();
+        expect(document.activeElement).toBe($('study-drawer').querySelector('.ai-close'));
+        panel.closeStudy();
+        expect(document.activeElement).toBe($('study-btn'));
+        panel.openStudy();
+        $('ai-btn').focus();
+        $('ai-btn').click();                                       // opening Ask closes Study without taking focus back
+        expect(document.activeElement).toBe($('ai-btn'));
+    });
+});

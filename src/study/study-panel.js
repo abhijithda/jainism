@@ -4,9 +4,12 @@
 // It reacts to the `pooja:block-read` event that the read tick (core/read-tick.js)
 // fires; it never watches scrolling, so nothing appears until the reader says "I read this".
 // The nudge only offers; it never opens the panel by itself, so reading is not interrupted.
+// In the scroll view on a wide window the open panel pushes the page left instead of covering it, so the ticks, share
+// and video thumbnails stay visible; in the book view (which paginates against the width) and on narrow windows it overlays.
 // Everything from the book or a model goes on the page as text nodes, never innerHTML.
 
 import { loadSettings, saveSettings } from '../core/settings.js';
+import { icon } from '../core/icons.js';
 import { getReadBlocks } from '../core/read-tracking.js';
 import { createIndex } from '../ai/retrieval.js';
 import { getEngine } from '../ai/engines/index.js';
@@ -22,8 +25,11 @@ const SESSION_KEY = 'studySession';
 const NUDGE_MS = 15000;
 const MAX_PENDING = 6;      // waiting in the queue
 const VISIBLE_CARDS = 2;    // shown at once: more than that is too much to take in
+const PUSH_MIN_VIEWPORT = 1000;   // narrower windows keep the overlay: pushing would leave the page too little room
+const PUSH_MIN_CONTENT = 560;     // ...and so does a panel dragged so wide that less than this would be left for the page
 
 const $ = id => document.getElementById(id);
+const isShown = id => { const c = $(id); return !!c && getComputedStyle(c).display !== 'none'; };
 const state = { data: null, config: null, onCite: null, model: null, pending: [], log: {}, lastBlockId: null, nudgeTimer: null, aiBusy: false, aiQuestions: [], aiAsked: [], aiFocusUsed: new Set(), sessionReads: [], showAll: false };
 
 // ── Model, log and session ───────────────────────────────────────────────
@@ -76,7 +82,8 @@ function hideNudge() {
 function showNudge(sug) {
     const n = $('study-nudge');
     if (!n) return;
-    n.querySelector('.study-nudge-open').textContent = `\u{1F393} Test yourself: ${sug.title}`;
+    n.querySelector('.study-nudge-open').replaceChildren(icon(document, 'school'), el('span', 'study-nudge-text', `Test yourself: ${sug.title}`));
+    n.classList.toggle('study-nudge--above-bar', isShown('book-container'));   // keeps clear of the Prev / Next bar
     n.hidden = false;
     clearTimeout(state.nudgeTimer);
     state.nudgeTimer = setTimeout(hideNudge, NUDGE_MS);
@@ -97,14 +104,56 @@ export function openStudy() {
     hideNudge();
     d.style.setProperty('--ai-width', `${loadSettings().aiPanelWidth}px`);   // the width shared with the Ask panel
     d.hidden = false;
+    syncPush();
     render();
     d.querySelector('.ai-close')?.focus();
     saveSession();
 }
-export function closeStudy() {
+/** Closes the panel. Focus goes back to the Study button (or, on a phone where it lives in the progress card, the ring), unless asked not to. */
+export function closeStudy({ returnFocus = true } = {}) {
     const d = $('study-drawer');
+    const wasOpen = !!d && !d.hidden;
     if (d) d.hidden = true;
+    syncPush();
     saveSession();
+    if (wasOpen && returnFocus) {
+        const target = [$('study-btn'), $('progress-btn')].find(b => b && !b.hidden && getComputedStyle(b).display !== 'none');
+        target?.focus();
+    }
+}
+
+// ── Push or overlay ──────────────────────────────────────────────────────
+/** True when the open panel should push the scroll view left instead of covering it. */
+function pushWanted() {
+    if (!drawerOpen() || !isShown('scroll-container')) return false;   // the book view paginates against the width: always an overlay
+    const w = currentPanelWidth();
+    return window.innerWidth >= PUSH_MIN_VIEWPORT && window.innerWidth - w >= PUSH_MIN_CONTENT;
+}
+/** The card at the top of the screen and where it is, so the page can be put back after it reflows. */
+function readingAnchor() {
+    const c = $('scroll-container');
+    if (!c || typeof document.elementFromPoint !== 'function') return null;
+    const r = c.getBoundingClientRect();
+    const header = document.querySelector('.app-header');
+    const y = (header ? header.getBoundingClientRect().bottom : 0) + 6;
+    const card = document.elementFromPoint(Math.round(r.left + r.width / 2), y)?.closest?.('.card');
+    return card ? { card, top: card.getBoundingClientRect().top } : null;
+}
+function restoreAnchor(a) {
+    if (!a || !a.card.isConnected) return;
+    const d = a.card.getBoundingClientRect().top - a.top;
+    if (d) window.scrollBy(0, d);
+}
+/** Sets (or clears) the page's right margin to the panel width. Safe to call any time: it only acts when something changed. */
+function syncPush() {
+    const body = document.body;
+    const want = pushWanted();
+    const px = want ? `${currentPanelWidth()}px` : '';
+    if (want === body.classList.contains('study-push') && body.style.getPropertyValue('--study-push') === px) return;
+    const anchor = readingAnchor();
+    body.classList.toggle('study-push', want);
+    if (want) body.style.setProperty('--study-push', px); else body.style.removeProperty('--study-push');
+    restoreAnchor(anchor);
 }
 
 function el(tag, className, text) {
@@ -112,6 +161,14 @@ function el(tag, className, text) {
     if (className) e.className = className;
     if (text !== undefined) e.textContent = text;
     return e;
+}
+
+/** A button with an SVG icon before its text (the same icon set as the header and the Ask panel). */
+function iconButton(className, iconName, text) {
+    const b = el('button', className);
+    b.type = 'button';
+    b.append(icon(document, iconName), document.createTextNode(text));
+    return b;
 }
 
 function cite(label, blockId) {
@@ -178,32 +235,36 @@ function cardNode(entry) {
     box.addEventListener('input', () => { entry.text = box.value; saveSession(); if (check) check.disabled = entry.busy || !box.value.trim(); });
     card.appendChild(box);
 
-    const actions = el('div', 'study-actions');
-    const show = el('button', 'study-primary', entry.revealed ? 'Hide what the FAQs say' : 'Show what the FAQs say');
-    show.type = 'button';
-    show.addEventListener('click', () => { entry.revealed = !entry.revealed; render(); });
-    actions.appendChild(show);
+    if (!entry.revealed) card.appendChild(el('div', 'study-hint', 'Then compare with what the FAQs say to finish.'));
 
+    // One primary button at a time: "Show" before the passages are open, "I got it" after.
+    const actions = el('div', 'study-actions');
     let check = null;
     const engine = getEngine(loadSettings().aiEngine);
     if (aiAvailable(engine)) {
-        check = el('button', '', entry.busy ? 'Checking\u2026' : 'Check my answer (AI)');
-        check.type = 'button';
+        check = iconButton('', 'sparkles', entry.busy ? 'Checking\u2026' : 'Check my answer');
         check.disabled = entry.busy || !entry.text.trim();
         check.title = 'Sends your answer and these passages to the AI assistant you chose in Settings';
         check.addEventListener('click', () => runCheck(entry, engine));
-        actions.appendChild(check);
     }
     if (entry.revealed) {
-        const got = el('button', '', 'I got it \u2713');
-        got.type = 'button';
+        const got = iconButton('study-primary', 'check', 'I got it');
         got.addEventListener('click', () => finish(entry, 'got'));
-        const again = el('button', '', 'Review later \u21BB');
-        again.type = 'button';
+        const again = iconButton('', 'refresh', 'Review later');
         again.addEventListener('click', () => finish(entry, 'again'));
         actions.append(got, again);
+    } else {
+        const show = iconButton('study-primary', 'eye', 'Show what the FAQs say');
+        show.addEventListener('click', () => { entry.revealed = true; render(); });
+        actions.appendChild(show);
     }
+    if (check) actions.appendChild(check);
     card.appendChild(actions);
+    if (entry.revealed) {
+        const hide = iconButton('study-link', 'eye-off', 'Hide what the FAQs say');
+        hide.addEventListener('click', () => { entry.revealed = false; render(); });
+        card.appendChild(hide);
+    }
 
     if (entry.feedback) {
         const fb = el('div', 'study-feedback');
@@ -333,8 +394,7 @@ function render() {
 
     const engine = getEngine(loadSettings().aiEngine);
     if (aiAvailable(engine) && focusCandidates().length) {
-        const more = el('button', 'study-more', state.aiBusy ? 'Writing a question\u2026' : '\u2728 Another question from the AI');
-        more.type = 'button';
+        const more = iconButton('study-more', 'sparkles', state.aiBusy ? 'Writing a question\u2026' : 'Another question from the AI');
         more.disabled = state.aiBusy;
         more.title = 'Sends a passage you have marked as read (a different one each time), and related read passages, to the AI assistant you chose in Settings';
         more.addEventListener('click', askAiForQuestion);
@@ -368,17 +428,23 @@ function buildDrawer() {
     drawer.hidden = true;
     drawer.setAttribute('aria-label', 'Study questions');
     const head = el('div', 'ai-head');
-    const close = el('button', 'ai-close', '\u2715');
+    const close = el('button', 'ai-close');
     close.type = 'button';
+    close.appendChild(icon(document, 'x'));
     close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', closeStudy);
-    // Same width controls as the Ask panel (and the same saved width): drag the left edge, or the \u2922 button.
-    const expand = el('button', 'ai-expand', '\u2922');
+    // Same width controls as the Ask panel (and the same saved width): drag the left edge, or the width button.
+    const expand = el('button', 'ai-expand');
     expand.type = 'button';
+    expand.appendChild(icon(document, 'arrows-diagonal'));   // the same icon as the Ask panel's width button
     expand.title = 'Wider / narrower';
     expand.setAttribute('aria-label', 'Make the panel wider or narrower');
     expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
-    head.append(el('strong', '', 'Study companion'), expand, close);
+    const title = el('strong');
+    const cap = el('span', 'ic');
+    cap.appendChild(icon(document, 'school'));
+    title.append(cap, 'Study companion');
+    head.append(title, expand, close);
     const body = el('div', 'study-body');
     body.id = 'study-body';
     body.setAttribute('aria-live', 'polite');
@@ -387,6 +453,14 @@ function buildDrawer() {
     document.body.appendChild(drawer);
     drawer.style.setProperty('--ai-width', `${loadSettings().aiPanelWidth}px`);
 
+    // The page follows the panel: its width (dragged or buttoned), the window's size, and which view is showing.
+    window.addEventListener('resize', syncPush);
+    if (typeof MutationObserver !== 'undefined') {
+        const watcher = new MutationObserver(syncPush);
+        watcher.observe(drawer, { attributes: true, attributeFilter: ['style'] });
+        ['scroll-container', 'book-container'].forEach(id => { const c = $(id); if (c) watcher.observe(c, { attributes: true, attributeFilter: ['style'] }); });
+    }
+
     const nudge = el('div', 'study-nudge');
     nudge.id = 'study-nudge';
     nudge.hidden = true;
@@ -394,8 +468,9 @@ function buildDrawer() {
     const open = el('button', 'study-nudge-open');
     open.type = 'button';
     open.addEventListener('click', openStudy);
-    const dismiss = el('button', 'study-nudge-dismiss', '\u2715');
+    const dismiss = el('button', 'study-nudge-dismiss');
     dismiss.type = 'button';
+    dismiss.appendChild(icon(document, 'x'));
     dismiss.setAttribute('aria-label', 'Dismiss');
     dismiss.addEventListener('click', hideNudge);
     nudge.append(open, dismiss);
@@ -443,7 +518,7 @@ export function applyStudySetting() {
         c.title = on ? LOCK_TEXT : '';
     });
     LOCK_NOTES.forEach(id => { const n = $(id); if (n) { n.textContent = LOCK_TEXT; n.hidden = !on; } });
-    if (!on) { closeStudy(); hideNudge(); }
+    if (!on) { closeStudy({ returnFocus: false }); hideNudge(); }
 }
 
 /** Reloads the saved log after sync stored another device's answers (so the next answer does not overwrite them). */
@@ -469,7 +544,7 @@ export function initStudy({ data, onCite, config }) {
         if (t?.dataset?.locked === '1' && RT_SWITCHES.includes(t.id)) { e.preventDefault(); flashLockNote(); }
     }, true);
     $('study-btn')?.addEventListener('click', () => (drawerOpen() ? closeStudy() : openStudy()));
-    $('ai-btn')?.addEventListener('click', () => closeStudy());
+    $('ai-btn')?.addEventListener('click', () => closeStudy({ returnFocus: false }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStudy(); });
 
     $('toggle-study')?.addEventListener('change', e => {
