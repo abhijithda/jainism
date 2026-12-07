@@ -269,6 +269,13 @@ test('scroll view on a wide window: the open panel pushes the page, so nothing i
     await startStudy(page, 'scroll');
     await page.locator('#study-btn').click();
     const drawer = await page.locator('#study-drawer').boundingBox();
+    // The header keeps the full window width and the panel starts under it: Study, Settings and Full screen stay reachable.
+    const header = await page.locator('.app-header').boundingBox();
+    expect(header.x + header.width).toBeGreaterThan(1500);
+    expect(drawer.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    const settings = await page.locator('#settings-btn').boundingBox();
+    const topmost = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('#settings-btn') !== null, { x: settings.x + settings.width / 2, y: settings.y + settings.height / 2 });
+    expect(topmost).toBe(true);
     // Every card's right edge (where the tick and share icons are) is left of the panel.
     const overlap = await page.evaluate(left => [...document.querySelectorAll('#scroll-container .card')].some(c => c.getBoundingClientRect().right > left + 1), drawer.x);
     expect(overlap).toBe(false);

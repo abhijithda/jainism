@@ -2,10 +2,14 @@
    panel. An overlay (like the assistant's drawer): it must never change the width
    the book view paginates against. The one exception is the scroll view on a wide
    window, where study-panel.js adds body.study-push and the page makes room for the
-   panel so the ticks, share icons and thumbnails stay in view. Never printed.
+   panel (header at full width, panel under it) so the ticks, share icons and
+   thumbnails stay in view. Never printed.
    The panel reuses .ai-drawer / .ai-head / .ai-cite / .ai-passage styles. */
 
 body.study-push { margin-right: var(--study-push, 0px); }
+/* The header keeps the full window width and the panel starts under it, so Study, Settings and Full screen stay reachable. */
+body.study-push .app-header { margin-right: calc(-1 * var(--study-push, 0px)); }
+body.study-push .study-drawer { top: var(--study-top, 0px); padding-top: 0; }
 
 /* Read tracking while Study is on: looks locked, and a click on it explains why (study-panel.js). */
 input[data-locked="1"] + .slider { opacity: .55; cursor: not-allowed; }
@@ -77,4 +81,4 @@ input[data-locked="1"] + .slider { opacity: .55; cursor: not-allowed; }
     .study-nudge-open::after { content: "Open"; flex: none; margin-left: auto; padding: 0 14px; line-height: 36px; border-radius: 6px; background: #2e7d32; color: #fff; }
 }
 
-@media print { body.study-push { margin-right: 0 !important; } .study-drawer, .study-nudge, #study-btn { display: none !important; } }
+@media print { body.study-push, body.study-push .app-header { margin-right: 0 !important; } .study-drawer, .study-nudge, #study-btn { display: none !important; } }

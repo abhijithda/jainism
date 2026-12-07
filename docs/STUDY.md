@@ -91,7 +91,8 @@ key by design; this report is the same kind of step, and could be added to its P
   brings the next up.
 * **Push or overlay.** In the **scroll view** on a window at least 1000px wide, the open panel pushes the page left
   by its own width (`body.study-push`, a right margin), so the ticks, share icons and video thumbnails stay in
-  view; the card at the top of the screen is kept where it was. It stays an **overlay** in the **book view** (that
+  view; the card at the top of the screen is kept where it was. The header keeps the full window width and the
+  panel starts under it, so Study, Settings and Full screen stay usable. It stays an **overlay** in the **book view** (that
   view paginates against the width, and pushing would re-flow the pages), on narrower windows and phones, and when
   the panel is dragged so wide that less than 560px would be left for the page. It follows the panel's width, the
   window size and the view while open. The Ask panel is still always an overlay.

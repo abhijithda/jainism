@@ -377,9 +377,11 @@ describe('layout, buttons and icons', () => {
         panel.openStudy();
         expect(pushing()).toBe(true);
         expect(document.body.style.getPropertyValue('--study-push')).toBe('420px');
+        expect(document.body.style.getPropertyValue('--study-top')).not.toBe('');   // where the panel starts: under the header
         panel.closeStudy();
         expect(pushing()).toBe(false);
         expect(document.body.style.getPropertyValue('--study-push')).toBe('');
+        expect(document.body.style.getPropertyValue('--study-top')).toBe('');
     });
 
     test('book view and narrow windows keep the overlay (the book view paginates against the width)', () => {

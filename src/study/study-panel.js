@@ -4,8 +4,8 @@
 // It reacts to the `pooja:block-read` event that the read tick (core/read-tick.js)
 // fires; it never watches scrolling, so nothing appears until the reader says "I read this".
 // The nudge only offers; it never opens the panel by itself, so reading is not interrupted.
-// In the scroll view on a wide window the open panel pushes the page left instead of covering it, so the ticks, share
-// and video thumbnails stay visible; in the book view (which paginates against the width) and on narrow windows it overlays.
+// In the scroll view on a wide window the open panel pushes the page left instead of covering it (the header keeps the
+// full width and the panel starts under it), so the ticks, share and video thumbnails stay visible; in the book view (which paginates against the width) and on narrow windows it overlays.
 // Everything from the book or a model goes on the page as text nodes, never innerHTML.
 
 import { loadSettings, saveSettings } from '../core/settings.js';
@@ -144,15 +144,26 @@ function restoreAnchor(a) {
     const d = a.card.getBoundingClientRect().top - a.top;
     if (d) window.scrollBy(0, d);
 }
-/** Sets (or clears) the page's right margin to the panel width. Safe to call any time: it only acts when something changed. */
+/** How tall the sticky header is right now (0 when it is hidden, e.g. in full screen): the panel starts under it. */
+function headerHeight() {
+    const h = document.querySelector('.app-header');
+    if (!h) return 0;
+    const cs = getComputedStyle(h);
+    return cs.display === 'none' || cs.position !== 'sticky' ? 0 : Math.max(0, Math.round(h.getBoundingClientRect().bottom));
+}
+/**
+ * Sets (or clears) the page's right margin to the panel width (--study-push) and where the panel starts (--study-top,
+ * under the header, which keeps the full window width). Safe to call any time: it only acts when something changed.
+ */
 function syncPush() {
     const body = document.body;
     const want = pushWanted();
     const px = want ? `${currentPanelWidth()}px` : '';
-    if (want === body.classList.contains('study-push') && body.style.getPropertyValue('--study-push') === px) return;
+    const top = want ? `${headerHeight()}px` : '';
+    if (want === body.classList.contains('study-push') && body.style.getPropertyValue('--study-push') === px && body.style.getPropertyValue('--study-top') === top) return;
     const anchor = readingAnchor();
     body.classList.toggle('study-push', want);
-    if (want) body.style.setProperty('--study-push', px); else body.style.removeProperty('--study-push');
+    [['--study-push', px], ['--study-top', top]].forEach(([k, v]) => (want ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
     restoreAnchor(anchor);
 }
 
