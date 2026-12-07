@@ -27,6 +27,8 @@ jainism/
 │   ├── core/                     ← shared by every view
 │   │   ├── blocks.js                 (ID formatting, reference resolution, block indexing)
 │   │   ├── langs.js                  (KNOWN_LANGS — supported languages)
+│   │   ├── fold.js                   (search folding: ṇ/ḷ dots and doubled vowels; findFolded)
+│   │   ├── title-text.js             (the text of a title-style insert page, shared by both views)
 │   │   ├── media.js / media.css      (video/QR utilities + styles)
 │   │   ├── video-modal.js / .css     (the player dialog; thumbnails open it)
 │   │   ├── video-time.js             (start times in links, m:ss, the embed/watch addresses)
@@ -159,6 +161,8 @@ to a real file) as part of building this structure.
 | `src/views/scroll/scroll-view.js` | Scroll view rendering (verbatim from original `script.js`) | ✅ Current |
 | `src/views/book/book-view.js` | Book spread view: pagination (CSS columns), card creation, navigation | ✅ Current |
 | `src/core/blocks.js` | Pure data-model helpers shared by both views: `formatIdForDisplay`, `buildBlockIndex`, `resolveReference`, the content helpers (`hasLangText`, `langsWithText`, `hasAnyText`, `imageUrl`) and `classifyInsert()` | ✅ Current |
+| `src/core/fold.js` | Search folding, applied to what the reader typed and to the text: lower-case, drop the dots/marks of Latin letters (`ṇ`→`n`, `ḷ`→`l`), write a doubled vowel as one (`aa`→`a`, `ee`/`ii`→`i`, `oo`/`uu`→`u`). Kannada is untouched. `findFolded(text, foldedQuery)` maps a hit back to the original characters (folding shortens text), which `core/search.js` needs for its excerpt. Used by `core/search.js` and both views' search | ✅ Current |
+| `src/core/title-text.js` | `titleTextGroups` and `buildTitleTextWrap`: the text of a title-style insert page — dash, lines per language, a short dash **between** languages (only on a page without a picture), dash. Both views use it; it sets `.many-lines` (3+ lines) for the font step-down in `book-view.css` | ✅ Current |
 | `src/core/langs.js` | `KNOWN_LANGS` / `LANG_CODES` — single source of truth for supported languages; `activeLangCodes()` turns scroll view's `'kn'\|'en'\|'all'` into a list | ✅ Current |
 | `src/core/media.js` | Video/QR utilities (`createVideoCard` — THE video markup both views use — `extractYouTubeId`, `escapeHtml`, `linkify`, etc.) and the global photo-size hook (`--ar`/`--nw`) | ✅ Current |
 | `src/core/video-modal.js` / `.css` | The player dialog: `openVideoModal({videoId, start, label})`; `installVideoModal()` makes a plain click on any video thumbnail open it (modified clicks still open YouTube) | ✅ Current |
@@ -377,10 +381,24 @@ to a real file) as part of building this structure.
     `flex: 1 1 0` fill *grew* the image wrap to the leftover height, which
     left a tall empty band above and below any image that doesn't fill it
     (a landscape cover looked like a small image floating between big
-    gaps). Print is unchanged (fixed paper size, mm-based caps). Only if
-    the text block alone is taller than a page (tiny viewport + large font
-    scale) can it still overflow — nothing can keep that on one page. An
-    e2e test checks the bounds at four viewport sizes.
+    gaps). Print is unchanged (fixed paper size, mm-based caps). A
+    text-only title page (front matter such as the Namokara list, a section
+    divider) has no image to shrink, so it is fitted by measuring instead:
+    `fitTextInserts()` in `book-view.js` rebuilds each one after layout
+    (and again when the page size, text size or languages change) —
+    **if both languages don't fit together, each gets its own page** (the
+    first keeps `book-<item id>`, the next is `book-<item id>-<lang>`); if
+    one language alone is still too tall, its text is shrunk with
+    `--ts-scale` (down to `MIN_TEXT_SCALE`, 0.6) rather than cut off. It
+    never runs on the cover (an image plus text) and never before layout
+    (a hidden book has no size). Print ignores the shrink (`--ts-scale: 1`
+    in the print block). A text-only page also gets a short dash between
+    its languages; the dash above and below is the page's frame and is
+    always drawn. Only if the text block alone is taller than a page at the
+    smallest scale (tiny viewport + large font scale) can it still
+    overflow — nothing can keep that on one page. e2e tests check the
+    bounds at four viewport sizes and the text-only pages
+    (`book-view-insert-fit.test.js`).
 - **Multi-language captions/titles are always one line per language, never
   joined onto a single line with "/".** This applies everywhere a caption
   or title can show more than one language at once — the per-image caption

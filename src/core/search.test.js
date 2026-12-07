@@ -61,3 +61,26 @@ describe('searchBlocks', () => {
         expect(searchBlocks(null, 'devata', ['en'])).toEqual({ total: 0, results: [] });
     });
 });
+
+describe('searchBlocks — letters with a dot under them', () => {
+    const dotted = [{ id: 'q_9', type: 'qa', blocks: [{ id: 'q_9_b_1', type: 'mantra', content: { en: ['Ṇamo Ḷoe Savva Saahooṇam'] } }] }];
+
+    test('typing the plain letters finds the dotted spelling', () => {
+        expect(searchBlocks(dotted, 'namo', ['en']).total).toBe(1);
+        expect(searchBlocks(dotted, 'loe savva', ['en']).total).toBe(1);
+        expect(searchBlocks(dotted, 'saahoonam', ['en']).total).toBe(1);
+    });
+
+    test('so does typing a long vowel once, which is how nobody writes it with two', () => {
+        expect(searchBlocks(dotted, 'sahunam', ['en']).total).toBe(1);
+        expect(searchBlocks(dotted, 'savva sahunam', ['en']).total).toBe(1);
+        const r = searchBlocks(dotted, 'sahunam', ['en']).results[0];
+        expect(r.hit).toBe('Saahooṇam');
+    });
+
+    test('the excerpt shows the original spelling around the hit', () => {
+        const r = searchBlocks(dotted, 'loe', ['en']).results[0];
+        expect(r.before + r.hit + r.after).toBe('Ṇamo Ḷoe Savva Saahooṇam');
+        expect(r.hit).toBe('Ḷoe');
+    });
+});
