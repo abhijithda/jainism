@@ -298,3 +298,27 @@ test('on a phone the nudge drops from the header (clear of the Prev button) and 
         for (const b of await page.locator(sel).all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(43);
     }
 });
+
+test('History: a finished question is listed with the typed answer, and Try again brings it back', async ({ page }) => {
+    await startStudy(page, 'scroll');
+    const tick = page.locator(`#${devaBlock.id} .read-tick`);
+    await tick.scrollIntoViewIfNeeded();
+    await tick.click();
+    await page.locator('#study-nudge .study-nudge-open').click();
+    await page.locator('#study-body .study-answer').first().fill('worshipping devas as equal to Tirthankar');
+    await page.getByRole('button', { name: /Show what the FAQs say/ }).first().click();
+    await page.getByRole('button', { name: /I got it/ }).first().click();
+    await page.locator('#study-tabs [data-tab="history"]').click();
+    const row = page.locator('#study-body .study-hrow').first();
+    await expect(row.locator('.study-chip')).toHaveText('Got it');
+    await row.locator('.study-hrow-head').click();
+    await expect(row).toContainText('worshipping devas as equal to Tirthankar');
+    await row.getByRole('button', { name: /Try again/ }).click();
+    await expect(page.locator('#study-body .study-answer').first()).toHaveValue('');
+    // a reload keeps History (typed answers are on this device)
+    await page.reload();
+    await expect(page.locator('#study-drawer')).toBeVisible();      // the open panel survives a reload (this tab)
+    await page.locator('#study-tabs [data-tab="history"]').click();
+    await page.locator('#study-body .study-hrow-head').first().click();
+    await expect(page.locator('#study-body')).toContainText('worshipping devas as equal to Tirthankar');
+});

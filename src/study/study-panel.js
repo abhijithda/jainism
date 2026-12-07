@@ -19,6 +19,7 @@ import { buildStudyModel, buildSuggestion, suggestionsForRead, blockText } from 
 import { createStudyConfig } from './study-config.js';
 import { loadStudyLog, saveStudyLog, recordResult, reviewList } from './study-log.js';
 import { aiAvailable, generateQuestion, checkAnswer } from './study-ai.js';
+import { loadAnswers, saveAnswers, recordTry, clearText, hasText, keepAnswers, setKeepAnswers } from './study-answers.js';
 
 export const READ_EVENT = 'pooja:block-read';
 const SESSION_KEY = 'studySession';
@@ -30,7 +31,7 @@ const PUSH_MIN_CONTENT = 560;     // ...and so does a panel dragged so wide that
 
 const $ = id => document.getElementById(id);
 const isShown = id => { const c = $(id); return !!c && getComputedStyle(c).display !== 'none'; };
-const state = { data: null, config: null, onCite: null, model: null, pending: [], log: {}, lastBlockId: null, nudgeTimer: null, aiBusy: false, aiQuestions: [], aiAsked: [], aiFocusUsed: new Set(), sessionReads: [], showAll: false };
+const state = { data: null, config: null, onCite: null, model: null, pending: [], log: {}, lastBlockId: null, nudgeTimer: null, aiBusy: false, aiQuestions: [], aiAsked: [], aiFocusUsed: new Set(), sessionReads: [], showAll: false, tab: 'questions', answers: {}, histOpen: null, histConfirm: null, reviewOnly: false };
 
 // ── Model, log and session ───────────────────────────────────────────────
 function model() {
@@ -213,7 +214,17 @@ function passagesNode(passages) {
     return wrap;
 }
 
+/** One more try in History: when, what was typed (if the reader keeps answers) and how it went. Kept on this device only. */
+function recordAttempt(entry, status) {
+    const { sug } = entry;
+    const meta = sug.desc ? { kind: sug.kind, title: sug.title || sug.prompt, desc: sug.desc } : { kind: 'ai', title: sug.prompt, focus: entry.blockId };
+    const text = keepAnswers(localStorage) ? entry.text.trim() : '';
+    state.answers = recordTry(state.answers, sug.id, meta, { at: Date.now(), text, status });
+    saveAnswers(state.answers, localStorage);
+}
+
 function finish(entry, status) {
+    recordAttempt(entry, status);
     if (entry.sug.desc) {
         state.log = recordResult(state.log, entry.sug.id, entry.sug.desc, status);
         saveStudyLog(state.log, localStorage);
@@ -386,10 +397,150 @@ async function askAiForQuestion() {
     }
 }
 
+// ── History: every question finished, with the reader's own answers ──────
+const fmtDate = at => (at ? new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : 'earlier');
+
+/** Finished questions, newest first: those with saved tries, plus older ones that only have a status in the study log. */
+function historyRows() {
+    const rows = Object.entries(state.answers).map(([id, a]) => ({ id, title: a.title, tries: a.tries, status: a.tries.at(-1)?.status, at: a.tries.at(-1)?.at || 0 }));
+    Object.entries(state.log).forEach(([id, v]) => {
+        if (state.answers[id]) return;
+        const sug = buildSuggestion(model(), v.desc, { langs: langs() });
+        if (sug) rows.push({ id, title: sug.title || sug.prompt, tries: [], status: v.status, at: 0 });
+    });
+    return rows.sort((a, b) => b.at - a.at);
+}
+
+/** Starts another try of a finished question (the old tries stay in History). */
+function retry(row) {
+    const a = state.answers[row.id];
+    let sug = null;
+    if (a?.kind === 'ai') {
+        const passages = passagesAround(a.focus);
+        if (passages.length) sug = { id: row.id, kind: 'ai', prompt: a.title, passages, focusLabel: model().chunkById.get(a.focus)?.label, modelAnswer: null };
+    } else {
+        const desc = a?.desc || state.log[row.id]?.desc;
+        sug = desc ? buildSuggestion(model(), desc, { langs: langs() }) : null;
+    }
+    if (!sug) return;
+    if (!state.pending.some(e => e.sug.id === sug.id)) state.pending = [makeEntry(sug, a?.focus ?? null), ...state.pending].slice(0, MAX_PENDING);
+    state.tab = 'questions';
+    updateBadge();
+    saveSession();
+    render();
+}
+
+function chip(status) {
+    return el('span', `study-chip study-chip--${status === 'got' ? 'got' : 'again'}`, status === 'got' ? 'Got it' : 'Review');
+}
+
+function confirmRow(message, onYes) {
+    const box = el('div', 'study-confirm');
+    box.appendChild(el('div', '', message));
+    const actions = el('div', 'study-actions');
+    const yes = el('button', 'study-danger', 'Delete');
+    yes.type = 'button';
+    yes.addEventListener('click', () => { state.histConfirm = null; onYes(); render(); });
+    const no = el('button', '', 'Cancel');
+    no.type = 'button';
+    no.addEventListener('click', () => { state.histConfirm = null; render(); });
+    actions.append(yes, no);
+    box.appendChild(actions);
+    return box;
+}
+
+function renderHistory(body, rows) {
+    const top = el('div', 'study-hist-top');
+    const keepLabel = el('label', 'study-check');
+    const keep = el('input');
+    keep.type = 'checkbox';
+    keep.checked = keepAnswers(localStorage);
+    keep.addEventListener('change', () => setKeepAnswers(localStorage, keep.checked));
+    keepLabel.append(keep, document.createTextNode('Keep my typed answers on this device'));
+    const onlyLabel = el('label', 'study-check');
+    const only = el('input');
+    only.type = 'checkbox';
+    only.checked = state.reviewOnly;
+    only.addEventListener('change', () => { state.reviewOnly = only.checked; render(); });
+    onlyLabel.append(only, document.createTextNode('Show only \u201CReview\u201D'));
+    top.append(keepLabel, onlyLabel);
+    if (Object.values(state.answers).some(hasText)) {
+        const all = iconButton('study-danger', 'trash', 'Delete all answers');
+        all.addEventListener('click', () => { state.histConfirm = 'all'; render(); });
+        top.appendChild(all);
+    }
+    body.appendChild(top);
+    if (state.histConfirm === 'all') {
+        body.appendChild(confirmRow('Delete every typed answer? Your tries stay in History with their date and Got it / Review status.', () => {
+            Object.keys(state.answers).forEach(id => { state.answers = clearText(state.answers, id); });
+            saveAnswers(state.answers, localStorage);
+        }));
+    }
+
+    const shown = rows.filter(r => !state.reviewOnly || r.status === 'again');
+    if (!shown.length) body.appendChild(el('p', 'study-empty', rows.length ? 'Nothing marked \u201CReview\u201D.' : 'Questions you finish are listed here with your answers.'));
+    shown.forEach(r => {
+        const open = state.histOpen === r.id;
+        const card = el('div', 'study-card study-hrow');
+        const head = el('button', 'study-hrow-head');
+        head.type = 'button';
+        head.setAttribute('aria-expanded', String(open));
+        head.appendChild(el('span', 'study-hrow-title', r.title));
+        const meta = el('span', 'study-hrow-meta');
+        meta.append(chip(r.status), el('span', '', `${fmtDate(r.at)}${r.tries.length ? ` \u00B7 ${r.tries.length} ${r.tries.length === 1 ? 'try' : 'tries'}` : ''}`));
+        head.appendChild(meta);
+        head.addEventListener('click', () => { state.histOpen = open ? null : r.id; state.histConfirm = null; render(); });
+        card.appendChild(head);
+        if (open) {
+            if (!r.tries.length) card.appendChild(el('div', 'study-muted', 'Finished before answers were kept.'));
+            [...r.tries].reverse().forEach(t => {
+                const row = el('div', 'study-try');
+                const when = el('div', 'study-try-when');
+                when.append(el('span', '', fmtDate(t.at)), chip(t.status));
+                row.appendChild(when);
+                row.appendChild(el('div', t.text ? 'study-try-text' : 'study-muted', t.text || 'No answer typed.'));
+                card.appendChild(row);
+            });
+            const actions = el('div', 'study-actions');
+            const again = iconButton('study-primary', 'refresh', 'Try again');
+            again.addEventListener('click', () => retry(r));
+            actions.appendChild(again);
+            if (hasText(state.answers[r.id])) {
+                const del = iconButton('study-danger', 'trash', 'Delete answers');
+                del.addEventListener('click', () => { state.histConfirm = r.id; render(); });
+                actions.appendChild(del);
+            }
+            card.appendChild(actions);
+            if (state.histConfirm === r.id) {
+                card.appendChild(confirmRow('Delete your typed answers for this question? The tries and their Got it / Review status stay.', () => {
+                    state.answers = clearText(state.answers, r.id);
+                    saveAnswers(state.answers, localStorage);
+                }));
+            }
+        }
+        body.appendChild(card);
+    });
+}
+
+function renderTabs(rowCount) {
+    const bar = $('study-tabs');
+    if (!bar) return;
+    const labels = { questions: state.pending.length ? `Questions (${state.pending.length})` : 'Questions', history: rowCount ? `History (${rowCount})` : 'History' };
+    bar.querySelectorAll('[role="tab"]').forEach(b => {
+        const on = b.dataset.tab === state.tab;
+        b.textContent = labels[b.dataset.tab];
+        b.setAttribute('aria-selected', String(on));
+        b.classList.toggle('on', on);
+    });
+}
+
 function render() {
     const body = $('study-body');
     if (!body) return;
+    const rows = historyRows();
+    renderTabs(rows.length);
     body.replaceChildren();
+    if (state.tab === 'history') { renderHistory(body, rows); return; }
     if (!state.pending.length) {
         body.appendChild(el('p', 'study-empty', 'Mark a section as read (the \u2713 at its corner) and questions about it will appear here. They come from the FAQs themselves, so they work without any AI.'));
     }
@@ -456,11 +607,22 @@ function buildDrawer() {
     cap.appendChild(icon(document, 'school'));
     title.append(cap, 'Study companion');
     head.append(title, expand, close);
+    const tabs = el('div', 'study-tabs');
+    tabs.id = 'study-tabs';
+    tabs.setAttribute('role', 'tablist');
+    [['questions', 'Questions'], ['history', 'History']].forEach(([key, label]) => {
+        const t = el('button', 'study-tab', label);
+        t.type = 'button';
+        t.setAttribute('role', 'tab');
+        t.dataset.tab = key;
+        t.addEventListener('click', () => { state.tab = key; state.histConfirm = null; render(); });
+        tabs.appendChild(t);
+    });
     const body = el('div', 'study-body');
     body.id = 'study-body';
     body.setAttribute('aria-live', 'polite');
     const note = el('div', 'ai-disclaimer', 'Questions come from the FAQs themselves. Check your answers against the passages, shlokas and videos.');
-    drawer.append(buildResizeHandle('study-resize', 'Resize the study panel (drag, or use the arrow keys)'), head, body, note);
+    drawer.append(buildResizeHandle('study-resize', 'Resize the study panel (drag, or use the arrow keys)'), head, tabs, body, note);
     document.body.appendChild(drawer);
     drawer.style.setProperty('--ai-width', `${loadSettings().aiPanelWidth}px`);
 
@@ -478,7 +640,7 @@ function buildDrawer() {
     nudge.setAttribute('role', 'status');
     const open = el('button', 'study-nudge-open');
     open.type = 'button';
-    open.addEventListener('click', openStudy);
+    open.addEventListener('click', () => { state.tab = 'questions'; openStudy(); });   // the nudge is about a question
     const dismiss = el('button', 'study-nudge-dismiss');
     dismiss.type = 'button';
     dismiss.appendChild(icon(document, 'x'));
@@ -548,6 +710,7 @@ export function initStudy({ data, onCite, config }) {
     state.onCite = onCite;
     buildDrawer();
     state.log = loadStudyLog(localStorage);
+    state.answers = loadAnswers(localStorage);
 
     document.addEventListener(READ_EVENT, e => onBlockRead(e.detail || {}));
     document.addEventListener('click', e => {

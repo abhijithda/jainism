@@ -109,7 +109,18 @@ key by design; this report is the same kind of step, and could be added to its P
   file to get a Kannada name. The panel's buttons stay English like the rest of the app.
 * **What is kept:** the pending questions, the open panel and any typed (unfinished) answers survive a reload in
   `sessionStorage` (this tab only; AI-written questions are not kept). "I got it" / "Review later" are kept on
-  this device (`localStorage`, `studyLog`). Typed answers are not stored after the question is finished.
+  this device (`localStorage`, `studyLog`; this is what sync carries). When a question is finished, the try (date,
+  what was typed, and how it went) is also added to History, below.
+* **History tab.** The panel has two tabs, **Questions** and **History**. History lists every question the reader
+  finished, newest first, each with its status (Got it / Review), date and number of tries. Opening one shows each
+  try, newest first, with the typed answer. **Try again** starts a new try and keeps the old ones (nothing has to be
+  deleted to retake a question). **Delete answers** (with a confirmation) removes the typed text of one question;
+  **Delete all answers** does it for every question; the tries and their status stay. A checkbox, **Keep my typed
+  answers on this device** (on by default), turns saving the text off; the status is still recorded. **Show only
+  \u201CReview\u201D** filters the list. Questions finished before this existed show with their status and no tries.
+  Typed answers live in `localStorage` `studyAnswers` (at most 5 tries per question, 300 questions, 2000 characters per
+  answer) and are **not synced**: they stay on the device. Only the Got it / Review status goes through sync. A reset of
+  the statuses is not offered, because sync cannot carry a deletion (the other device would send it back).
 * **Which reading counts:** a question is *triggered* by ticking a block now, but it may draw on anything marked
   read on this device, from earlier sessions too (read ticks live in `localStorage`). Nothing is synced between
   devices: that would need accounts (see the to-do board).
@@ -166,6 +177,7 @@ What is sent: the reader's answer (for a check) and the passages. The buttons' t
 | File | Role |
 | --- | --- |
 | `src/study/study-questions.js` | Pure: topic model, comparisons, question building |
+| `src/study/study-answers.js` | The reader's typed answers and tries for History (localStorage `studyAnswers`; this device only, not synced) |
 | `src/study/study-log.js` | What the reader answered (localStorage `studyLog`: ids and "got"/"again" only, no book text) |
 | `src/study/study-ai.js` | Prompts and validation for the optional AI parts |
 | `src/study/study-config.js` | Reads and checks the book's settings; `loadStudyConfig()` |
@@ -181,4 +193,7 @@ The panel is an overlay (a push in the scroll view on wide windows, see above) a
 ## Tests
 
 * Unit: `src/study/*.test.js`, `src/core/read-tick.test.js` (event)
+* screenshots: `npm run test:study-screens` (`test/e2e/core/study-companion-screenshots.test.js`) saves a picture of each state
+  (nudge, panel, push layout, History, phone, book view) to `test-results/study-screens/` and attaches them to the HTML report;
+  they are for looking at, not baselines.
 * e2e: `test/e2e/core/study-companion.test.js` (both views, reload, phone width, push layout, print)

@@ -465,3 +465,137 @@ describe('layout, buttons and icons', () => {
         expect(document.activeElement).toBe($('ai-btn'));
     });
 });
+
+describe('History: finished questions with the reader\u2019s own answers', () => {
+    const tab = name => document.querySelector(`#study-tabs [data-tab="${name}"]`);
+    const body = () => $('study-body');
+    const click = re => [...body().querySelectorAll('button')].find(b => re.test(b.textContent)).click();
+    const type = text => { const box = body().querySelector('.study-answer'); box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); };
+    const finishFirst = (text, label = /I got it/) => { type(text); click(/Show what the FAQs say/); click(label); };
+    const start = () => { boot(); tickBlock(devaBlock().id); panel.openStudy(); };
+    const stored = () => JSON.parse(localStorage.getItem('studyAnswers') || '{}');
+    const openRow = () => { const h = body().querySelector('.study-hrow-head'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); };
+    // A fresh page load: new DOM and new module state, same saved data.
+    const reboot = () => {
+        document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, '');
+        jest.isolateModules(() => { panel = require('./study-panel.js'); });
+        panel.initStudy({ data, onCite() {}, config });
+        panel.openStudy();
+    };
+
+    test('finishing a question records the try with the typed answer, and History lists it with its status', () => {
+        start();
+        finishFirst('  adho gaami  ');
+        const [id, entry] = Object.entries(stored())[0];
+        expect(entry.tries).toHaveLength(1);
+        expect(entry.tries[0]).toMatchObject({ text: 'adho gaami', status: 'got' });
+        expect(entry.title).toBeTruthy();
+        tab('history').click();
+        expect(tab('history').textContent).toBe('History (1)');
+        const row = body().querySelector('.study-hrow');
+        expect(row.querySelector('.study-hrow-title').textContent).toBe(entry.title);
+        expect(row.querySelector('.study-chip').textContent).toBe('Got it');
+        expect(body().textContent).not.toContain('adho gaami');       // collapsed until opened
+        row.querySelector('.study-hrow-head').click();
+        expect(body().querySelector('.study-try-text').textContent).toBe('adho gaami');
+        expect(JSON.parse(localStorage.getItem('studyLog'))[id].status).toBe('got');   // the synced log is unchanged in shape
+    });
+
+    test('Try again starts a new try and keeps the old one; the second finish adds to the list', () => {
+        start();
+        finishFirst('first answer', /Review later/);
+        tab('history').click();
+        body().querySelector('.study-hrow-head').click();
+        click(/Try again/);
+        expect(tab('questions').classList.contains('on')).toBe(true);          // back on the question
+        expect(body().querySelector('.study-answer').value).toBe('');
+        finishFirst('second answer');
+        const entry = Object.values(stored())[0];
+        expect(entry.tries.map(t => [t.text, t.status])).toEqual([['first answer', 'again'], ['second answer', 'got']]);
+        tab('history').click();
+        expect(body().querySelector('.study-hrow-meta').textContent).toMatch(/2 tries/);
+        openRow();
+        const texts = [...body().querySelectorAll('.study-try-text')].map(n => n.textContent);
+        expect(texts).toEqual(['second answer', 'first answer']);               // newest first
+    });
+
+    test('Delete answers asks first, then removes the typed text but keeps the tries and their status', () => {
+        start();
+        finishFirst('my private answer');
+        tab('history').click();
+        body().querySelector('.study-hrow-head').click();
+        click(/Delete answers/);
+        expect(body().querySelector('.study-confirm')).not.toBeNull();
+        expect(stored()[Object.keys(stored())[0]].tries[0].text).toBe('my private answer');   // nothing deleted yet
+        click(/^Cancel$/);
+        expect(body().querySelector('.study-confirm')).toBeNull();
+        click(/Delete answers/);
+        click(/^Delete$/);
+        const entry = Object.values(stored())[0];
+        expect(entry.tries[0]).toMatchObject({ text: '', status: 'got' });
+        expect(body().textContent).not.toContain('my private answer');
+        expect(body().textContent).toMatch(/No answer typed/);
+    });
+
+    test('Delete all answers clears every typed answer after a confirmation', () => {
+        start();
+        finishFirst('answer one');
+        tab('history').click();
+        click(/Delete all answers/);
+        expect(body().querySelector('.study-confirm')).not.toBeNull();
+        click(/^Delete$/);
+        expect(Object.values(stored()).every(a => a.tries.every(t => !t.text))).toBe(true);
+        expect([...body().querySelectorAll('button')].some(b => /Delete all answers/.test(b.textContent))).toBe(false);
+    });
+
+    test('with \u201CKeep my typed answers\u201D off, the try is recorded without the text', () => {
+        start();
+        tab('history').click();
+        const keep = body().querySelector('.study-hist-top input');
+        keep.checked = false;
+        keep.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(localStorage.getItem('studyKeepAnswers')).toBe('0');
+        tab('questions').click();
+        finishFirst('should not be kept');
+        const entry = Object.values(stored())[0];
+        expect(entry.tries[0]).toMatchObject({ text: '', status: 'got' });
+    });
+
+    test('questions finished before answers were kept still show, with a status and no tries; \u201CReview\u201D filter works', () => {
+        start();
+        finishFirst('', /Review later/);                                         // one question marked Review
+        const log = JSON.parse(localStorage.getItem('studyLog'));
+        localStorage.removeItem('studyAnswers');                                 // as if it was finished by an older version
+        reboot();
+        tab('history').click();
+        expect(Object.keys(log)).toHaveLength(1);
+        expect(body().querySelectorAll('.study-hrow')).toHaveLength(1);
+        expect(body().querySelector('.study-chip').textContent).toBe('Review');
+        openRow();
+        expect(body().textContent).toMatch(/before answers were kept/);
+        const only = body().querySelectorAll('.study-hist-top input')[1];
+        only.checked = true;
+        only.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(body().querySelectorAll('.study-hrow')).toHaveLength(1);        // it is a Review one
+    });
+
+    test('an AI-written question can be tried again from History (its text and block are kept)', () => {
+        start();
+        localStorage.setItem('studyAnswers', JSON.stringify({ 'ai:1': { kind: 'ai', title: 'What happens to a Deva Moodhata follower?', focus: devaBlock().id, tries: [{ at: 1, text: 'adhogati', status: 'again' }] } }));
+        reboot();
+        tab('history').click();
+        openRow();
+        click(/Try again/);
+        expect(body().querySelector('.study-prompt').textContent).toBe('What happens to a Deva Moodhata follower?');
+        expect(body().querySelector('.study-kind').textContent).toMatch(/Question from the AI/);
+    });
+
+    test('the Questions tab shows how many are waiting; History starts empty with a hint', () => {
+        boot();
+        panel.openStudy();
+        tab('history').click();
+        expect(body().textContent).toMatch(/Questions you finish are listed here/);
+        tickBlock(devaBlock().id);
+        expect(tab('questions').textContent).toMatch(/^Questions \(\d+\)$/);
+    });
+});
