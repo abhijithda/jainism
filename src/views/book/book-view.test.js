@@ -6,6 +6,8 @@ const {
     jumpToPage,
     jumpToBlock,
     onBookLangChange,
+    fitTextInserts,
+    MIN_TEXT_SCALE,
 } = require('./book-view');
 
 // jsdom does not compute real layout — clientWidth/scrollWidth are always 0
@@ -632,6 +634,129 @@ describe('jumpToBlock (used by the AI assistant\u2019s citations)', () => {
     test('returns false and stays put for a block the book has no card for', () => {
         expect(jumpToBlock('does_not_exist')).toBe(false);
         expect(document.getElementById('book-columns').style.transform).toBe('translateX(-0px)');
+    });
+});
+
+// ── Text-only insert pages: dash between languages, and fitting them to the page ──────────────────────────
+describe('text-only insert pages (front matter, dividers)', () => {
+    const lines = (n, w) => Array.from({ length: n }, (_, i) => `${w}${i + 1}`);
+    const page = (id, kn, en) => ({ id, type: 'insert', hideId: true, blocks: [{ id: `${id}_b_1`, type: 'mantra', content: { kn, en } }] });
+    const cover = { id: 'ins_cover', type: 'insert', hideId: true, blocks: [{ id: 'ins_cover_b_1', type: 'images', images: [{ src: 'x.jpg' }], content: { kn: ['ಶೀ'], en: ['Title'] } }] };
+
+    // jsdom has no layout. Stand in for it: a title page is PAGE_H tall, and its text block is 30px a line,
+    // scaled by --ts-scale like the real CSS scales it.
+    let PAGE_H;
+    const realClient = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
+    const realOffset = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+    beforeEach(() => {
+        PAGE_H = 600;
+        Object.defineProperty(Element.prototype, 'clientHeight', { configurable: true, get() { return this.classList && this.classList.contains('title-style-page') ? PAGE_H : 0; } });
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: true, get() {
+            if (!this.classList || !this.classList.contains('title-style-text-wrap')) return 0;
+            const scale = parseFloat(this.style.getPropertyValue('--ts-scale')) || 1;
+            return this.querySelectorAll('.title-style-text-line').length * 30 * scale;
+        } });
+    });
+    afterEach(() => {
+        Object.defineProperty(Element.prototype, 'clientHeight', realClient);
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', realOffset);
+    });
+
+    const cards = id => [...document.querySelectorAll(`#book-columns [id^="book-${id}"]`)];
+    const langsOf = card => [...new Set([...card.querySelectorAll('.title-style-text-line')].map(l => l.dataset.lang || l.className.match(/lang-(\w+)/)[1]))];
+
+    test('draws a short dash between the languages, but not on the cover and not for one language', () => {
+        initBookView([cover, page('ins_a', ['ಒಂದು'], ['One'])], ['kn', 'en']);
+        expect(document.getElementById('book-ins_a').querySelectorAll('.title-style-lang-sep').length).toBe(1);
+        expect(document.getElementById('book-ins_cover').querySelector('.title-style-lang-sep')).toBeNull();
+
+        initBookView([cover, page('ins_a', ['ಒಂದು'], ['One'])], ['kn']);
+        expect(document.getElementById('book-ins_a').querySelector('.title-style-lang-sep')).toBeNull();
+        expect(document.querySelectorAll('#book-ins_a .title-style-text-rule').length).toBe(2);   // the frame stays
+    });
+
+    test('a page whose languages fit together stays one page', () => {
+        initBookView([cover, page('ins_a', lines(4, 'k'), lines(4, 'e'))], ['kn', 'en']);
+        fitTextInserts();
+        expect(cards('ins_a').length).toBe(1);
+        expect(langsOf(cards('ins_a')[0])).toEqual(['kn', 'en']);
+    });
+
+    test('a page whose languages do not fit together is split: one language per page, in the reader\'s order', () => {
+        initBookView([cover, page('ins_a', lines(17, 'k'), lines(17, 'e'))], ['kn', 'en']);   // 34 lines x 30px > 600px
+        fitTextInserts();
+        const pages = cards('ins_a');
+        expect(pages.length).toBe(2);
+        expect(pages.map(c => c.id)).toEqual(['book-ins_a', 'book-ins_a-en']);   // the first keeps the id jumps and shares use
+        expect(langsOf(pages[0])).toEqual(['kn']);
+        expect(langsOf(pages[1])).toEqual(['en']);
+        expect(pages[0].querySelectorAll('.title-style-text-line').length).toBe(17);
+        expect(pages.every(c => c.querySelector('.title-style-lang-sep') === null)).toBe(true);
+        expect(pages.every(c => c.querySelectorAll('.title-style-text-rule').length === 2)).toBe(true);
+        // Each half fits (17 x 30 = 510 <= 600), so it is not shrunk.
+        expect(pages.every(c => !c.querySelector('.title-style-text-wrap').style.getPropertyValue('--ts-scale'))).toBe(true);
+
+        // English first when the reader put English first.
+        initBookView([cover, page('ins_a', lines(17, 'k'), lines(17, 'e'))], ['en', 'kn']);
+        fitTextInserts();
+        expect(cards('ins_a').map(langsOf)).toEqual([['en'], ['kn']]);
+    });
+
+    test('splitting changes nothing else: the pages around it are untouched and in order', () => {
+        const after = { id: 'a_1', type: 'answer', references: null, blocks: [baseBlock({ id: 'a_1_b_1' })] };
+        initBookView([cover, page('ins_a', lines(17, 'k'), lines(17, 'e')), after], ['kn', 'en']);
+        fitTextInserts();
+        expect([...document.querySelectorAll('#book-columns > .book-card')].map(c => c.id))
+            .toEqual(['book-ins_cover', 'book-ins_a', 'book-ins_a-en', 'book-a_1_b_1']);
+    });
+
+    test('a split is merged back when the page becomes tall enough', () => {
+        initBookView([cover, page('ins_a', lines(17, 'k'), lines(17, 'e'))], ['kn', 'en']);
+        fitTextInserts();
+        expect(cards('ins_a').length).toBe(2);
+        PAGE_H = 2000;
+        fitTextInserts();
+        expect(cards('ins_a').length).toBe(1);
+        expect(langsOf(cards('ins_a')[0])).toEqual(['kn', 'en']);
+    });
+
+    test('one language that is still too tall is shrunk to fit, not cut off', () => {
+        initBookView([cover, page('ins_a', lines(25, 'k'), lines(25, 'e'))], ['kn']);   // 25 x 30 = 750 > 600
+        fitTextInserts();
+        expect(cards('ins_a').length).toBe(1);
+        const wrap = cards('ins_a')[0].querySelector('.title-style-text-wrap');
+        const scale = parseFloat(wrap.style.getPropertyValue('--ts-scale'));
+        expect(scale).toBeLessThan(1);
+        expect(wrap.offsetHeight).toBeLessThanOrEqual(PAGE_H + 1);
+    });
+
+    test('shrinking stops at MIN_TEXT_SCALE: text is never made unreadably small', () => {
+        initBookView([cover, page('ins_a', lines(100, 'k'), lines(100, 'e'))], ['kn']);   // would need a scale of 0.2
+        fitTextInserts();
+        const wrap = cards('ins_a')[0].querySelector('.title-style-text-wrap');
+        expect(parseFloat(wrap.style.getPropertyValue('--ts-scale'))).toBeCloseTo(MIN_TEXT_SCALE, 2);
+    });
+
+    test('with no layout at all (a hidden book) nothing is split or shrunk', () => {
+        PAGE_H = 0;
+        initBookView([cover, page('ins_a', lines(17, 'k'), lines(17, 'e'))], ['kn', 'en']);
+        fitTextInserts();
+        expect(cards('ins_a').length).toBe(1);
+        expect(cards('ins_a')[0].querySelector('.title-style-text-wrap').style.getPropertyValue('--ts-scale')).toBe('');
+    });
+
+    test('the cover (a picture plus text) is never split', () => {
+        initBookView([page('ins_x', lines(2, 'k'), lines(2, 'e'))], ['kn', 'en']);
+        PAGE_H = 10;
+        initBookView([cover], ['kn', 'en']);
+        fitTextInserts();
+        expect(cards('ins_cover').length).toBe(1);
+    });
+
+    test('changing the languages rebuilds the text pages for the new languages', () => {
+        initBookView([cover, page('ins_a', lines(4, 'k'), lines(4, 'e'))], ['kn', 'en']);
+        onBookLangChange(['en']);
+        expect(langsOf(document.getElementById('book-ins_a'))).toEqual(['en']);
     });
 });
 

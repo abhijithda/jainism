@@ -3,6 +3,7 @@
 
 import { buildBlockIndex, formatIdForDisplay } from './blocks.js';
 import { LANG_CODES } from './langs.js';
+import { foldForSearch, findFolded } from './fold.js';
 
 /** The shortest search that lists matches (one letter would match almost everything). */
 export const MIN_QUERY_LENGTH = 2;
@@ -31,7 +32,7 @@ export function excerptAround(line, index, length, before = 24, after = 48) {
  * @returns {{total: number, results: Array<{blockId: string, label: string, before: string, hit: string, after: string}>}}
  */
 export function searchBlocks(data, query, langs = [], limit = 5) {
-    const q = (query || '').trim().toLowerCase();
+    const q = foldForSearch((query || '').trim());
     if ([...q].length < MIN_QUERY_LENGTH || !Array.isArray(data)) return { total: 0, results: [] };
 
     buildBlockIndex(data);   // computes the display labels (A-3.1 …)
@@ -45,15 +46,15 @@ export function searchBlocks(data, query, langs = [], limit = 5) {
             let found = null;
             for (const lang of order) {
                 for (const line of (block.content && block.content[lang]) || []) {
-                    const at = typeof line === 'string' ? line.toLowerCase().indexOf(q) : -1;
-                    if (at >= 0) { found = { line, at }; break; }
+                    const where = typeof line === 'string' ? findFolded(line, q) : null;
+                    if (where) { found = { line, where }; break; }
                 }
                 if (found) break;
             }
             if (!found) continue;
             total += 1;
             if (results.length < limit) {
-                results.push({ blockId: block.id, label: formatIdForDisplay(block), ...excerptAround(found.line, found.at, q.length) });
+                results.push({ blockId: block.id, label: formatIdForDisplay(block), ...excerptAround(found.line, found.where.index, found.where.length) });
             }
         }
     }

@@ -381,10 +381,7 @@ to a real file) as part of building this structure.
     `flex: 1 1 0` fill *grew* the image wrap to the leftover height, which
     left a tall empty band above and below any image that doesn't fill it
     (a landscape cover looked like a small image floating between big
-    gaps). Print is unchanged (fixed paper size, mm-based caps). Only if
-    the text block alone is taller than a page (tiny viewport + large font
-    scale) can it still overflow — nothing can keep that on one page. An
-    e2e test checks the bounds at four viewport sizes. A
+    gaps). Print is unchanged (fixed paper size, mm-based caps). A
     text-only title page (front matter such as the Namokara list, a section
     divider) has no image to shrink, so it is fitted by measuring instead:
     `fitTextInserts()` in `book-view.js` rebuilds each one after layout

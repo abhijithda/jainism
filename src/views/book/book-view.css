@@ -639,7 +639,8 @@ body.show-qrs .book-card .qr-code {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    /* --ts-scale (1 = normal) is set by book-view.js's shrinkToFit on a page whose text is too tall for it. */
+    gap: calc(8px * var(--ts-scale, 1));
     width: 100%;
 }
 
@@ -655,25 +656,26 @@ body.show-qrs .book-card .qr-code {
 }
 
 .title-style-text-line.lang-kn {
-    font-size: clamp(calc(18px * var(--font-scale)), calc(3.2cqi * var(--font-scale)), calc(28px * var(--font-scale)));
+    font-size: calc(clamp(calc(18px * var(--font-scale)), calc(3.2cqi * var(--font-scale)), calc(28px * var(--font-scale))) * var(--ts-scale, 1));
     color: #111;
 }
 
 .title-style-text-line.lang-en {
-    font-size: clamp(calc(13px * var(--font-scale)), calc(2.2cqi * var(--font-scale)), calc(19px * var(--font-scale)));
+    font-size: calc(clamp(calc(13px * var(--font-scale)), calc(2.2cqi * var(--font-scale)), calc(19px * var(--font-scale))) * var(--ts-scale, 1));
     color: #555;
 }
 
 .title-style-text-line.lang-hi {
-    font-size: clamp(calc(15px * var(--font-scale)), calc(2.6cqi * var(--font-scale)), calc(22px * var(--font-scale)));
+    font-size: calc(clamp(calc(15px * var(--font-scale)), calc(2.6cqi * var(--font-scale)), calc(22px * var(--font-scale))) * var(--ts-scale, 1));
     color: #555;
 }
 
 /* Same font step-down as any additional stacked line elsewhere in the
-   book — keeps 3+ active languages, or multi-line content, fitting the
-   page. */
-.title-style-text-wrap:has(.title-style-text-line:nth-child(4)) .title-style-text-line {
-    font-size: clamp(calc(11px * var(--font-scale)), calc(1.8cqi * var(--font-scale)), calc(15px * var(--font-scale)));
+   book — keeps 3+ lines (several languages, or multi-line content) fitting the
+   page. .many-lines is set by core/title-text.js; counting lines there, not
+   siblings here, because the dash between languages is a sibling too. */
+.title-style-text-wrap.many-lines .title-style-text-line {
+    font-size: calc(clamp(calc(11px * var(--font-scale)), calc(1.8cqi * var(--font-scale)), calc(15px * var(--font-scale))) * var(--ts-scale, 1));
 }
 
 /* The cover spread (the very first item, when it's an "insert") is a
@@ -1132,6 +1134,11 @@ body[data-paper-size="a3"] .book-progress { display: none; }
     .standalone-image:not(:first-child) {
         break-before: page;
     }
+
+    /* The shrink-to-fit of a title page measures the on-screen page; paper has its own size. */
+    .title-style-text-wrap {
+        --ts-scale: 1 !important;
+    }
 }
 
 /* ── Phones: one page at a time ───────────────────────────────────────────
@@ -1240,12 +1247,13 @@ body[data-paper-size="a3"] .book-progress { display: none; }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-go { height: 34px; padding: 0 12px; font-size: 13px; }
 }
 
-/* ── One page beside the Study companion ────────────────────────────────────
+/* ── One page beside the Study companion ────────────────────────────────
    When the Study panel is open and leaves too little room for two pages, Dynamic paper size shows ONE page, laid
    out exactly like the phone block above (study-panel.js sets body.study-single, book-view.js pagesPerSpread()
    shows one page for it). This block is that one, selector by selector, with `body.study-single` in place of
-   `body`: it is generated from it and a unit test (book-view-study-css.test.js) fails if the two drift apart,
-   so change the phone block and then copy it here. A4 / A3 never get it: they keep the real-paper two-page spread. */
+   `body`: it is generated from it (node scripts/sync-study-single-css.js) and a unit test
+   (book-view-study-css.test.js) fails if the two drift apart. A4 / A3 never get it: they keep the real-paper
+   two-page spread. */
 @media screen {
     body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) #book-container {
         padding: 10px 8px 24px;
