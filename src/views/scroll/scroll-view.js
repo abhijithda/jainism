@@ -6,8 +6,6 @@ import { createVideoCard, appendLinkedText } from '../../core/media.js';
 import { getReadBlocks, isBlockTrackable, countTrackableBlocks, updateProgressDisplay } from '../../core/read-tracking.js';
 import { buildReadTick } from '../../core/read-tick.js';
 import { formatIdForDisplay, buildBlockIndex, resolveReference, classifyInsert, hasAnyText, langsWithText, imageUrl } from '../../core/blocks.js';
-import { buildTitleTextWrap } from '../../core/title-text.js';
-import { foldForSearch } from '../../core/fold.js';
 import { activeLangCodes } from '../../core/langs.js';
 import { buildShareButton } from '../../core/share-ui.js';
 
@@ -33,9 +31,9 @@ export function goBackToMessage() {
 }
 
 export function filterScroll(query) {
-    const q = foldForSearch(query);
+    const q = (query || '').toLowerCase();
     document.querySelectorAll('#scroll-container .card').forEach(card => {
-        card.style.display = foldForSearch(card.textContent).includes(q) ? '' : 'none';
+        card.style.display = card.textContent.toLowerCase().includes(q) ? '' : 'none';
     });
 }
 
@@ -128,10 +126,25 @@ export function renderScrollView(data, container, lang = 'all', opts = {}) {
 
                 if (hasContent) {
                     // block.content.<lang> is an array of lines/paragraphs,
-                    // so title-style text can span multiple lines. A page
-                    // without a picture gets a short dash between its
-                    // languages, as in book view (core/title-text.js).
-                    card.appendChild(buildTitleTextWrap(block, langs, { separate: !imgData }));
+                    // so title-style text can span multiple lines.
+                    const textWrap = document.createElement('div');
+                    textWrap.className = 'title-style-text-wrap';
+                    const ruleTop = document.createElement('div');
+                    ruleTop.className = 'title-style-text-rule';
+                    textWrap.appendChild(ruleTop);
+                    langs.forEach(l => {
+                        (block.content?.[l] || []).forEach(line => {
+                            if (!line.trim()) return;
+                            const lineEl = document.createElement('div');
+                            lineEl.className = `title-style-text-line lang-${l}`;
+                            lineEl.textContent = line;
+                            textWrap.appendChild(lineEl);
+                        });
+                    });
+                    const ruleBottom = document.createElement('div');
+                    ruleBottom.className = 'title-style-text-rule';
+                    textWrap.appendChild(ruleBottom);
+                    card.appendChild(textWrap);
                 }
 
                 card.classList.add('title-style');

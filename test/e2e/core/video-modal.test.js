@@ -111,7 +111,7 @@ test.describe('the assistant\u2019s Watch button', () => {
         await page.route('**/assets/transcripts/index.json', route => route.fulfill({ status: 404, body: '' }));
         await page.reload();
         await expect(page.locator('#ai-drawer')).toBeVisible();          // a reload brings an open drawer back
-        await ask(page, 'worshipping shasana devata as equal to tirthankara');
+        await ask(page, 'result of doing pooja of jina shaasana deva devi thinking as bhagawan');
         const watch = page.locator('.ai-videos button.ai-watch').first();
         await expect(watch).toBeVisible();
         await expect(watch).toHaveText('\u25B6 Watch');

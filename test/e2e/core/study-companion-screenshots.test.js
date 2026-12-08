@@ -9,10 +9,13 @@ const { hasClass } = require('../test-utils');
 //   npm run test:update-snapshots     (or the "Update Playwright Snapshots" workflow, which is the one that counts)
 // Each test also checks, in numbers, the thing its pictures are about, so a broken layout fails even before anyone looks.
 //
-// The setup (the data, the block that is ticked, switching Study on) mirrors study-companion.test.js. The clock is fixed
-// so that the dates History shows (today's) do not change the pictures from one day to the next.
+// Like the book and scroll view tests, this runs on the shared fixture test/data.json (its Study items carry the Deva Moodhata /
+// Loka Moodhata comparison the questions are built from) and test/study-config.json (the names they need), not on the
+// real data.json, so editing the real book does not move the baselines. The clock is fixed so that the dates History
+// shows (today's) do not change the pictures from one day to the next.
 
-const DATA = path.join(__dirname, '..', '..', '..', 'assets', 'data.json');
+const DATA = path.join(__dirname, '..', '..', 'data.json');
+const CONFIG = path.join(__dirname, '..', '..', 'study-config.json');
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 const devaBlock = data.flatMap(i => i.blocks || []).find(b => (b.tags || []).includes('Deva Moodhata') && !(b.tags || []).includes('Shasana Devata'));
 const lokaNote = data.flatMap(i => i.blocks || []).find(b => /Loka Moodhata/.test((b.content?.en || []).join(' ')));
@@ -21,6 +24,7 @@ const SHOT = { timeout: 20000 };
 test.beforeEach(async ({ page }) => {
     await page.clock.setFixedTime(new Date('2026-12-06T10:00:00'));
     await page.route('**/data.json', route => route.fulfill({ path: DATA }));
+    await page.route('**/study-config.json', route => route.fulfill({ path: CONFIG }));
     await page.addInitScript(id => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify([id])); sessionStorage.setItem('seededRead', '1'); } }, lokaNote.id);
 });
 

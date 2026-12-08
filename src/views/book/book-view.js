@@ -8,8 +8,6 @@ import { getReadBlocks, isBlockTrackable, countTrackableBlocks, updateProgressDi
 import { buildReadTick } from '../../core/read-tick.js';
 import { buildShareButton } from '../../core/share-ui.js';
 import { formatIdForDisplay, resolveReference, buildBlockIndex, classifyInsert, langsWithText, imageUrl } from '../../core/blocks.js';
-import { buildTitleTextWrap, titleTextGroups } from '../../core/title-text.js';
-import { foldForSearch } from '../../core/fold.js';
 
 const state = {
     data: [],
@@ -149,157 +147,11 @@ function createBookCard(entry, activeLangs, readBlocks) {
 
     return card;
 }
-// ── Insert pages (cover, dividers, front matter, plain photos) ─────────────
-// `langs` is the set of languages to draw: normally the reader's active ones, or a single one when a text page
-// is split by language (see fitTextInserts). `cardId` overrides the DOM id (the extra pages of a split).
-function createInsertCard(item, langs, cardId) {
-    const { block: insertBlock, image: imgData, kind, showId } = classifyInsert(item, langs);
-    const titleStyle = kind === 'title'; // block.content present -> big style
-
-    const card = document.createElement('div');
-    card.className = `book-card ${titleStyle ? 'title-style-page' : 'standalone-image'}`;
-    card.id = cardId || `book-${item.id}`;
-
-    // Same id badge every normal card gets (see createBookCard's
-    // `bid` below) — suppressed only by `hideId: true` (meant for
-    // the front cover), matching scroll view's id-badge rule
-    // exactly. An earlier version never rendered this badge at all
-    // for inserts, in either style, which was a book-view-only
-    // regression once scroll view's badge was restored.
-    if (showId) {
-        const bid = document.createElement('span');
-        bid.className = 'book-bid';
-        bid.textContent = formatIdForDisplay(insertBlock);
-        card.appendChild(bid);
-    }
-
-    if (imgData) {
-        const wrap = document.createElement('div');
-        wrap.className = titleStyle ? 'book-image-wrap title-style-image-wrap' : 'book-image-wrap';
-        const imgEl = document.createElement('img');
-        imgEl.src = imageUrl(imgData.src);
-        imgEl.className = titleStyle ? 'book-image title-style-image' : 'book-image';
-        wrap.appendChild(imgEl);
-
-        if (!titleStyle) {
-            // Small per-image caption — the old plain "images" look.
-            langs.forEach(lang => {
-                const capText = imgData.caption?.[lang];
-                if (capText && capText.trim()) {
-                    const capEl = document.createElement('p');
-                    capEl.className = `book-image-caption lang-${lang}`;
-                    capEl.textContent = capText;
-                    wrap.appendChild(capEl);
-                }
-            });
-        }
-
-        card.appendChild(wrap);
-    }
-
-    // block.content.<lang> is an array of lines/paragraphs, so an
-    // insert's title-style text can span multiple lines just as
-    // easily as a single short title. A page without a picture also
-    // gets a short dash between its languages.
-    if (titleStyle) {
-        card.appendChild(buildTitleTextWrap(insertBlock, langs, { separate: !imgData }));
-        // A text-only page is measured against the page after layout (fitTextInserts): when its languages don't fit
-        // together they are shown one per page, and when one language alone is still too tall it is shrunk to fit.
-        if (!imgData) card.dataset.fitItem = item.id;
-    }
-    return card;
-}
-
-// The height a title-style page can give its text (its own height less padding), or 0 before layout (e.g. jsdom).
-function pageRoom(card) {
-    if (!(card.clientHeight > 0)) return 0;
-    const cs = getComputedStyle(card);
-    return card.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
-}
-
-// Does the text of a title-style page need more room than the page has? (Always false before layout.)
-function insertOverflows(card) {
-    const wrap = card.querySelector('.title-style-text-wrap');
-    const room = pageRoom(card);
-    return !!wrap && room > 0 && wrap.offsetHeight > room + 1;
-}
-
-// The smallest the text of a page is ever shrunk to (a share of its normal size). Below this it would be
-// unreadable, so a page that still doesn't fit is left as it is rather than made tiny.
-export const MIN_TEXT_SCALE = 0.6;
-
-// Shrinks the text of a page that is too tall (font size and the gaps between lines, via --ts-scale in
-// book-view.css) until it fits, down to MIN_TEXT_SCALE. Lines don't shrink in proportion to the font because of
-// the fixed minimum size of the font, so it measures again and corrects a few times.
-function shrinkToFit(card) {
-    const wrap = card.querySelector('.title-style-text-wrap');
-    if (!wrap) return;
-    wrap.style.removeProperty('--ts-scale');
-    for (let i = 0; i < 5; i++) {
-        const room = pageRoom(card);
-        const height = wrap.offsetHeight;
-        if (!(room > 0) || height <= room + 1) return;
-        const now = parseFloat(wrap.style.getPropertyValue('--ts-scale')) || 1;
-        const next = Math.max(MIN_TEXT_SCALE, now * (room / height) * 0.98);
-        if (next >= now) return;
-        wrap.style.setProperty('--ts-scale', next.toFixed(3));
-    }
-}
-
-// A text-only insert (e.g. the Namokara list, 17 lines per language) can be too tall for one page. Cutting it
-// off is never acceptable, and shrinking two languages into one page makes them unreadable, so when the
-// languages don't fit together each gets its own page, in the order of the active languages. When they fit
-// together they stay on one page. A page that is still too tall (one language, or a short window) is shrunk a
-// little (shrinkToFit). Rebuilds each such page from scratch, so it also merges a split back when the page has
-// become big enough (a taller window).
-export function fitTextInserts(columns = document.getElementById('book-columns')) {
-    if (!columns) return;
-    const cards = [...columns.querySelectorAll('.title-style-page[data-fit-item]')];
-    const done = new Set();
-    cards.forEach(first => {
-        const id = first.dataset.fitItem;
-        if (done.has(id)) return;
-        done.add(id);
-        const item = state.itemById[id];
-        if (!item) return;
-        const pieces = cards.filter(c => c.dataset.fitItem === id);
-        let result = [createInsertCard(item, state.activeLangs)];
-        first.before(result[0]);
-        pieces.forEach(c => c.remove());
-        if (insertOverflows(result[0])) {
-            const { block } = classifyInsert(item, state.activeLangs);
-            const groups = titleTextGroups(block, state.activeLangs);
-            if (groups.length > 1) {
-                const parts = groups.map((g, i) =>
-                    createInsertCard(item, [g.lang], i === 0 ? undefined : `book-${item.id}-${g.lang}`));
-                result[0].replaceWith(...parts);
-                result = parts;
-            }
-            result.forEach(shrinkToFit);
-        }
-    });
-}
-
-// Runs the fit when the page size, text size or languages changed since the last time (and the book is on
-// screen at all: a hidden book has no size to measure). Returns true when it ran.
-function refitInserts() {
-    const spread = document.getElementById('book-spread');
-    const columns = document.getElementById('book-columns');
-    if (!spread || !columns || !(spread.clientHeight > 0)) return false;
-    const scale = getComputedStyle(spread).getPropertyValue('--font-scale');
-    const key = `${spread.clientWidth}x${spread.clientHeight}|${scale}|${state.activeLangs.join()}|${pagesPerSpread()}`;
-    if (key === state.fitKey) return false;
-    state.fitKey = key;
-    fitTextInserts(columns);
-    return true;
-}
-
 // ── View population ───────────────────────────────────────────────────────
 function populateBookColumns() {
     const columns = document.getElementById('book-columns');
     if (!columns) return;
     columns.innerHTML = '';
-    state.fitKey = null;   // fresh cards: measure them again
     const readBlocks = getReadBlocks(localStorage);
 
     state.data.forEach(item => {
@@ -308,9 +160,78 @@ function populateBookColumns() {
         // pure blank pages are one item type; core/blocks.js's
         // classifyInsert() tells them apart (title / photo / blank). Each is
         // forced onto its own column, so it never shares a page with
-        // anything else. See createInsertCard.
+        // anything else.
         if (item.type === 'insert') {
-            columns.appendChild(createInsertCard(item, state.activeLangs));
+            const { block: insertBlock, image: imgData, kind, showId } =
+                classifyInsert(item, state.activeLangs);
+            const titleStyle = kind === 'title'; // block.content present -> big style
+
+            const card = document.createElement('div');
+            card.className = `book-card ${titleStyle ? 'title-style-page' : 'standalone-image'}`;
+            card.id = `book-${item.id}`;
+
+            // Same id badge every normal card gets (see createBookCard's
+            // `bid` below) — suppressed only by `hideId: true` (meant for
+            // the front cover), matching scroll view's id-badge rule
+            // exactly. An earlier version never rendered this badge at all
+            // for inserts, in either style, which was a book-view-only
+            // regression once scroll view's badge was restored.
+            if (showId) {
+                const bid = document.createElement('span');
+                bid.className = 'book-bid';
+                bid.textContent = formatIdForDisplay(insertBlock);
+                card.appendChild(bid);
+            }
+
+            if (imgData) {
+                const wrap = document.createElement('div');
+                wrap.className = titleStyle ? 'book-image-wrap title-style-image-wrap' : 'book-image-wrap';
+                const imgEl = document.createElement('img');
+                imgEl.src = imageUrl(imgData.src);
+                imgEl.className = titleStyle ? 'book-image title-style-image' : 'book-image';
+                wrap.appendChild(imgEl);
+
+                if (!titleStyle) {
+                    // Small per-image caption — the old plain "images" look.
+                    state.activeLangs.forEach(lang => {
+                        const capText = imgData.caption?.[lang];
+                        if (capText && capText.trim()) {
+                            const capEl = document.createElement('p');
+                            capEl.className = `book-image-caption lang-${lang}`;
+                            capEl.textContent = capText;
+                            wrap.appendChild(capEl);
+                        }
+                    });
+                }
+
+                card.appendChild(wrap);
+            }
+
+            // block.content.<lang> is an array of lines/paragraphs, so an
+            // insert's title-style text can span multiple lines just as
+            // easily as a single short title.
+            if (titleStyle) {
+                const textWrap = document.createElement('div');
+                textWrap.className = 'title-style-text-wrap';
+                const ruleTop = document.createElement('div');
+                ruleTop.className = 'title-style-text-rule';
+                textWrap.appendChild(ruleTop);
+                state.activeLangs.forEach(lang => {
+                    (insertBlock?.content?.[lang] || []).forEach(line => {
+                        if (!line.trim()) return;
+                        const lineEl = document.createElement('div');
+                        lineEl.className = `title-style-text-line lang-${lang}`;
+                        lineEl.textContent = line;
+                        textWrap.appendChild(lineEl);
+                    });
+                });
+                const ruleBottom = document.createElement('div');
+                ruleBottom.className = 'title-style-text-rule';
+                textWrap.appendChild(ruleBottom);
+                card.appendChild(textWrap);
+            }
+
+            columns.appendChild(card);
             return;
         }
 
@@ -363,8 +284,6 @@ export function renderCurrentSpread() {
     const rightNum = document.getElementById('book-page-num-right');
     
     if (!columns || !spread) return;
-
-    refitInserts();   // may add or remove pages, so before the page count below
 
     const spreadWidth = spread.clientWidth;
     const totalSpreads = Math.max(1, Math.ceil(columns.scrollWidth / spreadWidth));
@@ -467,11 +386,11 @@ export function jumpToBlock(blockId) {
 // ── Search ────────────────────────────────────────────────────────────────
 export function searchBookView(query) {
     if (!query.trim()) return;
-    const q = foldForSearch(query);
+    const q = query.toLowerCase();
     const cards = document.querySelectorAll('#book-columns .book-card');
 
     for (let card of cards) {
-        if (foldForSearch(card.textContent).includes(q)) {
+        if (card.textContent.toLowerCase().includes(q)) {
             // Find which CSS column this card landed in natively
             const spreadWidth = document.getElementById('book-spread').clientWidth;
             const spreadIndex = Math.floor(card.offsetLeft / spreadWidth);
@@ -629,7 +548,6 @@ export function attachSwipe(el) {
 // land on the spread that now holds the card they were reading (state.anchorId,
 // recorded by renderCurrentSpread under the old layout).
 function syncModeAfterResize() {
-    refitInserts();   // a new page size can split or merge text pages; do it before measuring where the reader is
     const ppp = pagesPerSpread();
     const spread = document.getElementById('book-spread');
     const columns = document.getElementById('book-columns');
@@ -697,6 +615,6 @@ if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, {
         initBookView, renderCurrentSpread,
         goToPrevSpread, goToNextSpread, jumpToPage, searchBookView,
-        onBookLangChange, renderPrintBook, attachSwipe, fitTextInserts,
+        onBookLangChange, renderPrintBook, attachSwipe,
     });
 }

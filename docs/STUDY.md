@@ -202,6 +202,8 @@ The panel is an overlay (a push in the scroll view on wide windows, see above) a
 * screenshots: `test/e2e/core/study-companion-screenshots.test.js` compares a picture of each state (nudge, panel,
   push layout, passages, History, delete, book view with two pages, one page and A4, phone, laptop) with committed
   Linux baselines in `study-companion-screenshots.test.js-snapshots/`, like the book and scroll view screenshots (the
-  clock is fixed so History's dates do not change them). **The baselines are not generated yet:** run the Update
+  clock is fixed so History's dates do not change them). Both Study e2e files run on the shared fixtures, not the real book: `test/data.json` (its last 14 items are copied from the
+  real book and carry the Deva Moodhata / Loka Moodhata comparison, without images or videos) and `test/study-config.json`
+  (a static copy of the names), so editing the real `data.json` or `study-config.json` does not move the baselines. **The baselines are not generated yet:** run the Update
   Playwright Snapshots workflow (or `npm run test:update-snapshots`) once, and review the images.
 * e2e: `test/e2e/core/study-companion.test.js` (both views, reload, phone width, push layout, print)

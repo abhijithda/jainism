@@ -639,8 +639,7 @@ body.show-qrs .book-card .qr-code {
     display: flex;
     flex-direction: column;
     align-items: center;
-    /* --ts-scale (1 = normal) is set by book-view.js's shrinkToFit on a page whose text is too tall for it. */
-    gap: calc(8px * var(--ts-scale, 1));
+    gap: 8px;
     width: 100%;
 }
 
@@ -656,26 +655,25 @@ body.show-qrs .book-card .qr-code {
 }
 
 .title-style-text-line.lang-kn {
-    font-size: calc(clamp(calc(18px * var(--font-scale)), calc(3.2cqi * var(--font-scale)), calc(28px * var(--font-scale))) * var(--ts-scale, 1));
+    font-size: clamp(calc(18px * var(--font-scale)), calc(3.2cqi * var(--font-scale)), calc(28px * var(--font-scale)));
     color: #111;
 }
 
 .title-style-text-line.lang-en {
-    font-size: calc(clamp(calc(13px * var(--font-scale)), calc(2.2cqi * var(--font-scale)), calc(19px * var(--font-scale))) * var(--ts-scale, 1));
+    font-size: clamp(calc(13px * var(--font-scale)), calc(2.2cqi * var(--font-scale)), calc(19px * var(--font-scale)));
     color: #555;
 }
 
 .title-style-text-line.lang-hi {
-    font-size: calc(clamp(calc(15px * var(--font-scale)), calc(2.6cqi * var(--font-scale)), calc(22px * var(--font-scale))) * var(--ts-scale, 1));
+    font-size: clamp(calc(15px * var(--font-scale)), calc(2.6cqi * var(--font-scale)), calc(22px * var(--font-scale)));
     color: #555;
 }
 
 /* Same font step-down as any additional stacked line elsewhere in the
-   book — keeps 3+ lines (several languages, or multi-line content) fitting the
-   page. .many-lines is set by core/title-text.js; counting lines there, not
-   siblings here, because the dash between languages is a sibling too. */
-.title-style-text-wrap.many-lines .title-style-text-line {
-    font-size: calc(clamp(calc(11px * var(--font-scale)), calc(1.8cqi * var(--font-scale)), calc(15px * var(--font-scale))) * var(--ts-scale, 1));
+   book — keeps 3+ active languages, or multi-line content, fitting the
+   page. */
+.title-style-text-wrap:has(.title-style-text-line:nth-child(4)) .title-style-text-line {
+    font-size: clamp(calc(11px * var(--font-scale)), calc(1.8cqi * var(--font-scale)), calc(15px * var(--font-scale)));
 }
 
 /* The cover spread (the very first item, when it's an "insert") is a
@@ -1133,11 +1131,6 @@ body[data-paper-size="a3"] .book-progress { display: none; }
 
     .standalone-image:not(:first-child) {
         break-before: page;
-    }
-
-    /* The shrink-to-fit of a title page measures the on-screen page; paper has its own size. */
-    .title-style-text-wrap {
-        --ts-scale: 1 !important;
     }
 }
 

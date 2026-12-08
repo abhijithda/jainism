@@ -5,9 +5,11 @@ const { hasClass } = require('../test-utils');
 
 // Study companion (src/study/): questions after a block is marked read. It lives in
 // src/core + src/study and works on both views, so it is tested here, not under book/ or scroll/.
-// Uses the real data.json: the Deva Moodhata / Loka Moodhata comparison comes from its tags and text.
+// Uses the shared fixture test/data.json (and test/study-config.json): the Deva Moodhata / Loka Moodhata comparison
+// comes from the tags and text of the Study items in it, so editing the real book does not touch these tests.
 
-const DATA = path.join(__dirname, '..', '..', '..', 'assets', 'data.json');
+const DATA = path.join(__dirname, '..', '..', 'data.json');
+const CONFIG = path.join(__dirname, '..', '..', 'study-config.json');
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 // A block tagged Deva Moodhata that is not also a Shasana Devata one, so the comparison offered is the Moodhata one.
 const devaBlock = data.flatMap(i => i.blocks || []).find(b => (b.tags || []).includes('Deva Moodhata') && !(b.tags || []).includes('Shasana Devata'));
@@ -18,6 +20,7 @@ const lokaNote = data.flatMap(i => i.blocks || []).find(b => /Loka Moodhata/.tes
 
 test.beforeEach(async ({ page }) => {
     await page.route('**/data.json', route => route.fulfill({ path: DATA }));
+    await page.route('**/study-config.json', route => route.fulfill({ path: CONFIG }));
     await page.addInitScript(id => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify([id])); sessionStorage.setItem('seededRead', '1'); } }, lokaNote.id);
 });
 

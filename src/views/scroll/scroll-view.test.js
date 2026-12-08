@@ -355,34 +355,3 @@ describe('renderScrollView: the chosen languages (up to two of three)', () => {
         expect(document.getElementById('a_001_b_1').classList.contains('media-only')).toBe(true);
     });
 });
-
-describe('title-style text pages — dash between languages', () => {
-    const container = () => document.getElementById('scroll-container');
-    const textOnly = { id: 'ins_020', type: 'insert', hideId: true, blocks: [{ id: 'ins_020_b_1', type: 'shloka', content: { kn: ['ಒಂದು'], en: ['One'] } }] };
-
-    test('a page without a picture gets a short dash between its two languages, and the dash frame above and below', () => {
-        renderScrollView([textOnly], container(), 'all');
-        const wrap = document.querySelector('.title-style-text-wrap');
-        expect(wrap.querySelectorAll('.title-style-lang-sep').length).toBe(1);
-        expect(wrap.querySelectorAll('.title-style-text-rule').length).toBe(3);
-    });
-
-    test('the cover (a picture plus text) keeps its look: no dash between languages', () => {
-        const cover = { id: 'ins_021', type: 'insert', hideId: true, blocks: [{ id: 'ins_021_b_1', type: 'images', images: [{ src: 'x.jpg' }], content: { kn: ['ಶೀ'], en: ['Title'] } }] };
-        renderScrollView([cover], container(), 'all');
-        expect(document.querySelector('.title-style-lang-sep')).toBeNull();
-        expect(document.querySelectorAll('.title-style-text-rule').length).toBe(2);
-    });
-});
-
-describe('filterScroll — letters with a dot under them', () => {
-    test('typing "namo" keeps a card that spells it "Ṇamo"', () => {
-        const data = [{ id: 'q_040', type: 'question', references: null, blocks: [baseBlock({ id: 'q_040_b_1', type: 'mantra', content: { kn: [], en: ['Ṇamo Arihantaaṇam'] } })] },
-                      { id: 'q_041', type: 'question', references: null, blocks: [baseBlock({ id: 'q_041_b_1', content: { kn: [], en: ['Something else'] } })] }];
-        renderScrollView(data, document.getElementById('scroll-container'), 'all');
-        filterScroll('namo');
-        expect(document.getElementById('q_040').style.display).toBe('');
-        expect(document.getElementById('q_041').style.display).toBe('none');
-    });
-});
-
