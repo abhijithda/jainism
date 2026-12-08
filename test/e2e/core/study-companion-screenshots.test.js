@@ -11,12 +11,13 @@ const { hasClass } = require('../test-utils');
 // device: what a "laptop" or a "phone" is depends on the screen, the width in the name is what is tested.
 // Each test also checks, in numbers, the thing its pictures are about, so a broken layout fails even before anyone looks.
 //
-// Like the book and scroll view tests, this runs on the shared fixture test/data.json (its Study items carry the Deva Moodhata /
-// Loka Moodhata comparison the questions are built from) and test/study-config.json (the names they need), not on the
-// real data.json, so editing the real book does not move the baselines. The clock is fixed so that the dates History
-// shows (today's) do not change the pictures from one day to the next.
+// This runs on test/study-data.json (a small book copied from the real one, with the Deva Moodhata / Loka Moodhata comparison
+// the questions are built from) and test/study-config.json (the names they need), not on the real data.json, so editing the
+// real book does not move the baselines. It is not merged into test/data.json: the book and scroll view screenshots are
+// full-page, and more items there would make every one of those pictures longer (and bigger). The clock is fixed so that
+// the dates History shows (today's) do not change the pictures from one day to the next.
 
-const DATA = path.join(__dirname, '..', '..', 'data.json');
+const DATA = path.join(__dirname, '..', '..', 'study-data.json');
 const CONFIG = path.join(__dirname, '..', '..', 'study-config.json');
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 const devaBlock = data.flatMap(i => i.blocks || []).find(b => (b.tags || []).includes('Deva Moodhata') && !(b.tags || []).includes('Shasana Devata'));

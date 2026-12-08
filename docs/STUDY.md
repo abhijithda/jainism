@@ -203,8 +203,10 @@ The panel is an overlay (a push in the scroll view on wide windows, see above) a
   push layout, passages, History, delete, book view with two pages, one page and A4, at 1600, 1400, 1280 and 360px wide;
   named by view and width, e.g. `study-scroll-1600-2-panel-pushes-page`) with committed
   Linux baselines in `study-companion-screenshots.test.js-snapshots/`, like the book and scroll view screenshots (the
-  clock is fixed so History's dates do not change them). Both Study e2e files run on the shared fixtures, not the real book: `test/data.json` (its last 14 items are copied from the
-  real book and carry the Deva Moodhata / Loka Moodhata comparison, without images or videos) and `test/study-config.json`
-  (a static copy of the names), so editing the real `data.json` or `study-config.json` does not move the baselines. **The baselines are not generated yet:** run the Update
+  clock is fixed so History's dates do not change them). Both Study e2e files run on their own fixtures, not the real book and not `test/data.json`: `test/study-data.json` (22 items
+  copied from the real book, carrying the Deva Moodhata / Loka Moodhata comparison, without images or videos) and
+  `test/study-config.json` (a static copy of the names). Editing the real `data.json` or `study-config.json` does not
+  move the baselines, and the Study items are kept out of `test/data.json` because the book and scroll view screenshots
+  are full-page: more items there would make each of those pictures longer. **The baselines are not generated yet:** run the Update
   Playwright Snapshots workflow (or `npm run test:update-snapshots`) once, and review the images.
 * e2e: `test/e2e/core/study-companion.test.js` (both views, reload, phone width, push layout, print)

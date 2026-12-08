@@ -5,10 +5,11 @@ const { hasClass } = require('../test-utils');
 
 // Study companion (src/study/): questions after a block is marked read. It lives in
 // src/core + src/study and works on both views, so it is tested here, not under book/ or scroll/.
-// Uses the shared fixture test/data.json (and test/study-config.json): the Deva Moodhata / Loka Moodhata comparison
-// comes from the tags and text of the Study items in it, so editing the real book does not touch these tests.
+// Uses test/study-data.json and test/study-config.json: a small book copied from the real one, with the Deva Moodhata /
+// Loka Moodhata comparison the questions are built from. It is separate from test/data.json on purpose: that file is
+// the page the book and scroll view screenshots are taken of, and adding items to it makes every full-page picture longer.
 
-const DATA = path.join(__dirname, '..', '..', 'data.json');
+const DATA = path.join(__dirname, '..', '..', 'study-data.json');
 const CONFIG = path.join(__dirname, '..', '..', 'study-config.json');
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 // A block tagged Deva Moodhata that is not also a Shasana Devata one, so the comparison offered is the Moodhata one.
