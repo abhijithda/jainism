@@ -7,6 +7,8 @@ const { hasClass } = require('../test-utils');
 // diff in the PR (and the baseline history in the commits). Same convention as the book and scroll view screenshot
 // tests: Linux baselines only, written next to this file in study-companion-screenshots.test.js-snapshots/ by
 //   npm run test:update-snapshots     (or the "Update Playwright Snapshots" workflow, which is the one that counts)
+// Pictures are named by view and window width (study-scroll-1600-..., study-book-1280-..., study-book-a4-1600-...), never by
+// device: what a "laptop" or a "phone" is depends on the screen, the width in the name is what is tested.
 // Each test also checks, in numbers, the thing its pictures are about, so a broken layout fails even before anyone looks.
 //
 // Like the book and scroll view tests, this runs on the shared fixture test/data.json (its Study items carry the Deva Moodhata /
@@ -57,11 +59,11 @@ async function tickInBook(page) {
 
 const bodyHas = (page, cls) => hasClass(page.locator('body'), cls);
 
-test('desktop, scroll view: nudge, panel pushing the page, passages, History, delete, wide panel', async ({ page }) => {
+test('scroll view, 1600px wide: nudge, panel pushing the page, passages, History, delete, then a narrower window', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await startStudy(page, 'scroll');
     await tickInScroll(page);
-    await expect(page).toHaveScreenshot('study-desktop-1-nudge.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-1600-1-nudge.png', SHOT);
 
     await page.locator('#study-nudge .study-nudge-open').click();
     expect(await bodyHas(page, 'study-push')).toBe(true);
@@ -69,39 +71,39 @@ test('desktop, scroll view: nudge, panel pushing the page, passages, History, de
     const drawer = await page.locator('#study-drawer').boundingBox();
     expect(header.x + header.width).toBeGreaterThan(1500);                 // the header keeps the full width
     expect(drawer.y).toBeGreaterThanOrEqual(header.y + header.height - 1);  // the panel starts under it
-    await expect(page).toHaveScreenshot('study-desktop-2-panel-pushes-page.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-1600-2-panel-pushes-page.png', SHOT);
 
     await page.locator('#study-body .study-answer').first().fill('worshipping devas as equal to Tirthankar');
     await page.getByRole('button', { name: /Show what the FAQs say/ }).first().click();
     await expect(page.locator('#study-body .study-primary').first()).toHaveText(/I got it/);
-    await expect(page).toHaveScreenshot('study-desktop-3-passages-shown.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-1600-3-passages-shown.png', SHOT);
 
     await page.getByRole('button', { name: /I got it/ }).first().click();
     await page.locator('#study-tabs [data-tab="history"]').click();
-    await expect(page).toHaveScreenshot('study-desktop-4-history.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-1600-4-history.png', SHOT);
     const row = page.locator('#study-body .study-hrow').first();
     await row.locator('.study-hrow-head').click();
     await expect(row).toContainText('worshipping devas as equal to Tirthankar');
-    await expect(page).toHaveScreenshot('study-desktop-5-history-open.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-1600-5-history-open.png', SHOT);
     await row.getByRole('button', { name: /Delete answers/ }).click();
-    await expect(page).toHaveScreenshot('study-desktop-6-delete-confirm.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-1600-6-delete-confirm.png', SHOT);
     await page.getByRole('button', { name: /^Delete$/ }).click();
 
     await page.locator('#study-drawer .ai-expand').click();                  // 900px wide: at 1600px that still leaves 700px, so it pushes
     expect(await bodyHas(page, 'study-push')).toBe(true);
     await page.setViewportSize({ width: 1400, height: 900 });                // 500px left would be too little for the page: overlay
     await expect.poll(() => bodyHas(page, 'study-push')).toBe(false);
-    await expect(page).toHaveScreenshot('study-desktop-7-wide-panel-overlays.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-1400-7-wide-panel-overlays.png', SHOT);
 });
 
-test('desktop, book view: two pages beside the panel; the nudge stands above the Prev / Next bar', async ({ page }) => {
+test('book view, 1600px wide: two pages beside the panel; the nudge stands above the Prev / Next bar', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await startStudy(page, 'book');
     await tickInBook(page);
     const nudge = await page.locator('#study-nudge').boundingBox();
     const nav = await page.locator('.book-nav').boundingBox();
     expect(nudge.y + nudge.height).toBeLessThanOrEqual(nav.y + 1);          // it does not cover the Prev / Next bar
-    await expect(page).toHaveScreenshot('study-book-1-nudge-above-bar.png', SHOT);
+    await expect(page).toHaveScreenshot('study-book-1600-1-nudge-above-bar.png', SHOT);
 
     await page.locator('#study-nudge .study-nudge-open').click();
     expect(await bodyHas(page, 'study-push')).toBe(true);
@@ -109,10 +111,10 @@ test('desktop, book view: two pages beside the panel; the nudge stands above the
     const spread = await page.locator('#book-spread').boundingBox();
     const drawer = await page.locator('#study-drawer').boundingBox();
     expect(spread.x + spread.width).toBeLessThanOrEqual(drawer.x);          // the pages are not under the panel
-    await expect(page).toHaveScreenshot('study-book-2-two-pages-beside-panel.png', SHOT);
+    await expect(page).toHaveScreenshot('study-book-1600-2-two-pages-beside-panel.png', SHOT);
 });
 
-test('laptop 1280x720, book view: one page beside the panel, and two again when it closes', async ({ page }) => {
+test('book view, 1280px wide: one page beside the panel, and two again when it closes', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await startStudy(page, 'book');
     await tickInBook(page);
@@ -120,13 +122,13 @@ test('laptop 1280x720, book view: one page beside the panel, and two again when 
     expect(await bodyHas(page, 'study-single')).toBe(true);                 // 860px left: one page, not two cramped ones
     await expect(page.locator('#book-page-num-right')).toBeHidden();         // one page: no second page number
     await expect(page.locator('#book-page-num-left')).toHaveText(/^\d+$/);   // and not the cover
-    await expect(page).toHaveScreenshot('study-laptop-1-book-one-page.png', SHOT);
+    await expect(page).toHaveScreenshot('study-book-1280-1-one-page-beside-panel.png', SHOT);
     await page.locator('#study-drawer .ai-close').click();
     expect(await bodyHas(page, 'study-single')).toBe(false);
     await expect(page.locator('#book-page-num-right')).toHaveText(/^\d+$/);  // the spread is back, on the same content
 });
 
-test('desktop, book view in A4: the real-size pages scroll sideways beside the panel; the Prev / Next bar stays in the middle of the room', async ({ page }) => {
+test('book view in A4, 1600px wide: the real-size pages scroll sideways beside the panel; the Prev / Next bar stays in the middle of the room', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await startStudy(page, 'book', 'a4');
     await page.locator('#study-btn').click();
@@ -135,34 +137,34 @@ test('desktop, book view in A4: the real-size pages scroll sideways beside the p
     const nav = await page.locator('.book-nav').boundingBox();
     const drawer = await page.locator('#study-drawer').boundingBox();
     expect(nav.x + nav.width).toBeLessThanOrEqual(drawer.x);                // not under the panel
-    await expect(page).toHaveScreenshot('study-book-3-a4-beside-panel.png', SHOT);
+    await expect(page).toHaveScreenshot('study-book-a4-1600-1-beside-panel.png', SHOT);
 });
 
-test('phone: nudge under the header, the card, the passages, History', async ({ page }) => {
+test('scroll view, 360px wide: nudge under the header, the card, the passages, History', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await startStudy(page, 'scroll');
     await tickInScroll(page);
     expect((await page.locator('#study-nudge').boundingBox()).y).toBeLessThan(120);
-    await expect(page).toHaveScreenshot('study-phone-1-nudge-under-header.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-360-1-nudge-under-header.png', SHOT);
 
     await page.locator('#study-nudge .study-nudge-open').click();
-    await expect(page).toHaveScreenshot('study-phone-2-card.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-360-2-card.png', SHOT);
     await page.locator('#study-body .study-answer').first().fill('adhogati');
     await page.getByRole('button', { name: /Show what the FAQs say/ }).first().click();
     for (const b of await page.locator('#study-body .study-actions button').all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(43);
-    await expect(page).toHaveScreenshot('study-phone-3-passages-shown.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-360-3-passages-shown.png', SHOT);
 
     await page.getByRole('button', { name: /I got it/ }).first().click();
     await page.locator('#study-tabs [data-tab="history"]').click();
     await page.locator('#study-body .study-hrow-head').first().click();
-    await expect(page).toHaveScreenshot('study-phone-4-history-open.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-360-4-history-open.png', SHOT);
 });
 
-test('laptop 1280x720, scroll view: the panel pushes the page and the header stays whole', async ({ page }) => {
+test('scroll view, 1280px wide: the panel pushes the page and the header stays whole', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await startStudy(page, 'scroll');
     await tickInScroll(page);
     await page.locator('#study-nudge .study-nudge-open').click();
     expect(await bodyHas(page, 'study-push')).toBe(true);
-    await expect(page).toHaveScreenshot('study-laptop-2-scroll-panel-pushes-page.png', SHOT);
+    await expect(page).toHaveScreenshot('study-scroll-1280-1-panel-pushes-page.png', SHOT);
 });

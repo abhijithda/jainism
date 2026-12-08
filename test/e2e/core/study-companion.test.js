@@ -290,7 +290,7 @@ test('scroll view on a wide window: the open panel pushes the page, so nothing i
     expect(await hasClass(page.locator('body'), 'study-push')).toBe(true);    // the book view makes room too: its pages are re-measured
 });
 
-test('on a phone the nudge drops from the header (clear of the Prev button) and the buttons are finger-sized', async ({ page }) => {
+test('at 360px wide (the up-to-700px layout) the nudge drops from the header (clear of the Prev button) and the buttons are finger-sized', async ({ page }) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await startStudy(page, 'scroll');
     await page.locator(`#${devaBlock.id} .read-tick`).click();
