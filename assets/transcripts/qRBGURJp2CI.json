@@ -24,5 +24,63 @@
     [109, "स्थावर हिंसा का त्याग ऊपर की श्रेणी में त्याग होगा व्यर्थ की स्थावर हिंसा का तो त्याग"],
     [115, "शुरू से ही हो जाता है कि निरर्थक अपन स्थावर जीवों का नहीं"],
     [121, "करते"]
+  ],
+  "alt": [
+    {
+      "lang": "kn",
+      "source": "translated",
+      "via": "gemini",
+      "model": "gemini-4-hydrogen",
+      "segments": [
+        [0, "ಧನಿ ಆಗುತ್ತದೆ ಮತ್ತು ದರ್ಶಕರಿಗೆ ಹೀಗೆ ಅನಿಸುತ್ತದೆ ಎಂದರೆ ಕಿವಿಗಳಲ್ಲಿ"],
+        [6, "ತೋ ಭಗವಂತನ ದಿವ್ಯ ಧ್ವನಿ ಬರುತ್ತಿದೆ ಮತ್ತು ಈ ಪುಷ್ಪ ವೃಷ್ಟಿಯನ್ನು ನೋಡಿ ಹೀಗೆ ಅನಿಸುತ್ತಿದೆ"],
+        [11, "ಹೇಗೆಂದರೆ ಆ ದಿವ್ಯ ಧ್ವನಿ ಹೂವಾಗಿ ಪಂಕ್ತಿಗಳ ರೂಪದಲ್ಲಿ ಸುರಿಯುತ್ತಿದೆ"],
+        [18, "ಇದೆ ಮತ್ತೆ ನಾವು ಅಶ್ವ ಪಾವದ ಟೀಕೆಯಲ್ಲಿ ಇದನ್ನೂ ನೋಡಿದೆವು ಎಂದರೆ ಸಮವಶರಣದಲ್ಲಿ ಆ ಕಾಲದ ಯಾವ ಮನುಷ್ಯರು"],
+        [26, "ಇರುತ್ತಾರೋ ಅವರ ಮೊಣಕಾಲುಗಳವರೆಗೆ ಆ ಪುಷ್ಪಗಳು ತುಂಬಿಬಿಡುತ್ತವೆ ನೀ ಪುಷ್ಟಿ ಆಗುತ್ತದೆ ಮೊಣಕಾಲುಗಳವರೆಗೆ ಹೂವು ತುಂಬಿಬಿಡುತ್ತದೆ"],
+        [32, "ಇದೆ ಸಮಸರಣದಲ್ಲಿ ಮತ್ತೆ ಅದರಲ್ಲಿಂದ ಹೇಗೆ ಎಲ್ಲರೂ ಹೊರಬರುತ್ತಿರಬಹುದು"],
+        [39, "ಅದರದೂ ಒಂದು ನಾವು ಒಂದು ಚಿತ್ರಣ ಮಾಡಿದ್ದೆವು ಎಂದರೆ ಅಲ್ಲಿ ಯಾವುದೇ"],
+        [46, "ಅವ್ಯವಸ್ಥೆ ಆಗುವುದಿಲ್ಲ ಹೌದು ಒಂದು ಮಾತು ಉಳಿದುಹೋಗಿತ್ತು ಅದು ಇದು"],
+        [51, "ಇತ್ತು ಶ್ರುತ ಸಾಗರ ಸೂರಿ ಜೀ ಅವರು ಬರೆದಿದ್ದಾರೆ ಎಂದರೆ ಯಾವಾಗ"],
+        [56, "ಮುನಿರಾಜರು ಬರುತ್ತಾರೋ ಆಗ ಮತ್ತೆ ಅವರು ಎಲ್ಲಿ ಚರಣ ಇಡುತ್ತಾರೋ ಅವರ"],
+        [62, "ಮುಂದೆ ನಾಲ್ಕು ಹಸ್ತ ಭೂಮಿಯವರೆಗೆ ಆ ಪುಷ್ಪಗಳು ಹೀಗೆ ಸ್ಥಾನ ಕೊಟ್ಟುಬಿಡುತ್ತವೆ"],
+        [70, "ಮತ್ತು ಮತ್ತೆ ಮುನಿರಾಜರು ಮುಂದೆ ಹೊರಟುಹೋಗುತ್ತಾರೆ ಬಾಕಿ ಯಾರಿಗೂ ಸಿಗ ಮುನಿರಾಜರಲ್ಲಿ ಮತ್ತೆ ಆ"],
+        [76, "ಚತುರ್ವೇದ ಸಂಘ ಬಂದುಬಿಡುತ್ತದೆ ಯಾರು ಎಷ್ಟೆಲ್ಲಾ ಪಿಚ್ಚಿ ಧಾರಿಗಳಿದ್ದಾರೋ ಅವರೆಲ್ಲಾ ಬಂದು"],
+        [82, "ಹೋಗುತ್ತಾರೆ ಮತ್ತು ಯಾರು ಗಾಡಿಯಲ್ಲಿ ವಿಮಾನದಲ್ಲಿ ಮತ್ತು ಮತ್ತೆ ಇತರ ಅದರಲ್ಲಿ ನಡೆಯುವ ಜೀವಿಗಳಿವೆಯೋ ಅವರ ಮಾತು ಬೇರೆ"],
+        [89, "ಇದೆ ಬಾಕಿ ನೋಡಿ ನಾವು ಹೀಗೆ ಯೋಚಿಸುತ್ತೇವೆ ಎಂದರೆ ಭಾಯಿ ನಾವು ಹುಲ್ಲಿನ"],
+        [95, "ಮೇಲೆ ಕಾಲು ಇಡುವುದಿಲ್ಲ ಇದು ಕರುಣೆಯ ಅಪೇಕ್ಷೆಯಿಂದ ಒಳ್ಳೆಯ ಮಾತು ಆದರೆ ಅಹಿಂಸೆಯ ದೃಷ್ಟಿ"],
+        [100, "ಯಿಂದ ಒಂದು ವೇಳೆ ವಿಚಾರ ಮಾಡಿದರೆ ತ್ರಸ ಹಿಂಸೆಯ ಮೊದಲು ತ್ಯಾಗ ಮಾಡಬೇಕಾಗುತ್ತದೆ ಮತ್ತೆ"],
+        [109, "ಸ್ಥಾವರ ಹಿಂಸೆಯ ತ್ಯಾಗ ಮೇಲಿನ ಶ್ರೇಣಿಯಲ್ಲಿ ತ್ಯಾಗ ಆಗುತ್ತದೆ ವ್ಯರ್ಥದ ಸ್ಥಾವರ ಹಿಂಸೆಯದಂತೂ ತ್ಯಾಗ"],
+        [115, "ಪ್ರಾರಂಭದಿಂದಲೇ ಆಗಿಬಿಡುತ್ತದೆ ಎಂದರೆ ನಿರರ್ಥಕವಾಗಿ ನಾವು ಸ್ಥಾವರ ಜೀವಿಗಳ"],
+        [121, "ಮಾಡುವುದಿಲ್ಲ"]
+      ]
+    },
+    {
+      "lang": "en",
+      "source": "translated",
+      "via": "gemini",
+      "model": "gemini-4-hydrogen",
+      "segments": [
+        [0, "there is sound and it feels to the spectators that in the ears"],
+        [6, "so Bhagawan's Divya Dhwani is coming and seeing this shower of flowers it feels like"],
+        [11, "as if that Divya Dhwani having become flowers is raining in the form of rows"],
+        [18, "is, then we also saw in the commentary of Ashva Pava that in the Samavasharana the humans of that time who"],
+        [26, "are there, up to their knees those flowers get filled, ni pushti happens, up to the knees flowers get filled"],
+        [32, "is, in Samasarana then from it how everyone must be coming out"],
+        [39, "of that too we had made a depiction that there no"],
+        [46, "disorder happens, yes one thing had remained, that"],
+        [51, "was, Shruta Sagara Suri Ji has written that when"],
+        [56, "Muniraja comes then wherever he places his feet, his"],
+        [62, "in front up to four hands of land those flowers thus give space"],
+        [70, "and then Muniraja moves ahead, to anyone else it is not mi, in Muniraja then that"],
+        [76, "Chaturveda Sangha will come, whoever all are Pichhi Dhari they all will"],
+        [82, "come, and those who are in vehicles, in Vimana and then other beings moving in that, their matter is different"],
+        [89, "is, otherwise look we think that brother we on grass"],
+        [95, "will not put foot, this is a good thing from the perspective of Karuna but from the view of Ahimsa"],
+        [100, "if you think then first Trasa Himsa will have to be renounced then"],
+        [109, "renunciation of Sthavara Himsa will be renounced in the higher stage, renunciation of useless Sthavara Himsa"],
+        [115, "happens from the beginning itself that uselessly we do not do of Sthavara beings"],
+        [121, "do"]
+      ]
+    }
   ]
 }

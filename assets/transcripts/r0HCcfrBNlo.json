@@ -20,5 +20,55 @@
     [91, "भगवान तो ये उनके रक्षक नहीं है। उनके शासन के रक्षक"],
     [96, "है। अब शासन किसको कहते हैं? धर्म शासन कहलाता"],
     [102, "है। अब इस पर एक व्याख्यान माला"]
+  ],
+  "alt": [
+    {
+      "lang": "kn",
+      "source": "translated",
+      "via": "gemini",
+      "model": "gemini-4-hydrogen",
+      "segments": [
+        [2, "ಆದ್ದರಿಂದ ಇವು ಶಾಸನದ ಅಧರಕ್ಷೆಗಾಗಿ ಪರಮಾಗಮ ಕಲ್ಪಿತಾ ಪರಮಾಗಮದಲ್ಲಿ ವ್ಯವಸ್ಥಿತವಾಗಿದೆ. ಅತಃ ಅತೋ"],
+        [12, "ಯಜ ದ ಮಾನನೀಯ ಸುದೃಷ್ಟ ಆದ್ದರಿಂದ ಸಮ ದೃಷ್ಟಿಗಳ ಮೂಲಕ ಇವು"],
+        [19, "ಯಜಂಶ ದಾನ ಪೂರ್ವಕವಾಗಿ ಮಾನನೀಯ ಸಮ್ಮಾನನೀಯವಾಗಿದೆ."],
+        [30, "ಏಕೆಂದರೆ ಸಮ್ಯಗ್ದೃಷ್ಟಿ ಜಿನ ಭಕ್ತನಾಗಿದ್ದಾನೆ ಮತ್ತು ಆ ಜಿನರ ಶಾಸನ ಯಾರಿಂದ"],
+        [38, "ಸುರಕ್ಷಿತವಾಗಿದೆಯೋ ಅವರ ಬಗ್ಗೆ ಸಮ ದೃಷ್ಟಿ ಕೃತಂತೂ ಆಗಿಯೇ"],
+        [44, "ಆಗುವುದಿಲ್ಲ"],
+        [49, "ಆಗುತ್ತದೆ ಅವರು ಶಾಸನ ರಕ್ಷಕ"],
+        [54, "ಆಗಿದ್ದಾರೆ ಅವರಿಗೆ ಚೌಕಿದಾರ ಎಂದು ತಿಳುವಳಿಕೆ ನೀಡಲಾಗುವುದಿಲ್ಲ. ಶಾಸನ"],
+        [61, "ರಕ್ಷಕ ಅವರನ್ನು ನಾವು ಬಾಡಿಗಾರ್ಡ್ ಎಂದೂ ಹೇಳಲಾಗುವುದಿಲ್ಲ ಭಗವಂತ"],
+        [68, "ನ ಏಕೆಂದರೆ ಯಾರು ಬಾಡಿಗಾರ್ಡ್ ಆಗಿದ್ದಾರೋ ಅವರು ಶಾಸಕ ರಕ್ಷಕ"],
+        [73, "ಆಗಿರುತ್ತಾರೆ"],
+        [78, "ಜಿನ ಶಾಸನದ ಶಾಸಕರು ಜಿನೇಂದ್ರ ಭಗವಂತರಾಗಿದ್ದಾರೆ, ಆದ್ದರಿಂದ ಇವರು ಅವರ ರಕ್ಷಕರಲ್ಲ."],
+        [86, "ಅವರು ಸಂಸಾರದ ರಕ್ಷಕರಾಗಿದ್ದಾರೆ ಜಿನೇಂದ್ರ"],
+        [91, "ಭಗವಂತ, ಆದ್ದರಿಂದ ಇವರು ಅವರ ರಕ್ಷಕರಲ್ಲ. ಅವರ ಶಾಸನದ ರಕ್ಷಕ"],
+        [96, "ಆಗಿದ್ದಾರೆ. ಈಗ ಶಾಸನ ಎಂದು ಯಾರಿಗೆ ಹೇಳುತ್ತಾರೆ? ಧರ್ಮ ಶಾಸನ ಎನಿಸಿಕೊಳ್ಳುತ್ತದೆ"],
+        [102, "ಆಗಿದೆ. ಈಗ ಇದರ ಮೇಲೆ ಒಂದು ವ್ಯಾಖ್ಯಾನ ಮಾಲೆ"]
+      ]
+    },
+    {
+      "lang": "en",
+      "source": "translated",
+      "via": "gemini",
+      "model": "gemini-4-hydrogen",
+      "segments": [
+        [2, "So these are arranged in Paramagama Kalpita Paramagama for the protection of the Shasana. Therefore, ato"],
+        [12, "Yaja da mananiya sudrishta therefore by Sama Drishtis these"],
+        [19, "Yajansha with charity is honorable and respectable."],
+        [30, "Because Samyag Drishti is a devotee of Jina and the Shasana of that Jina by whom"],
+        [38, "is protected, towards them Sama Drishti will certainly be"],
+        [44, "will not be"],
+        [49, "will be, they are Shasana Rakshaka"],
+        [54, "are, they cannot be given the understanding of a watchman. Shasana"],
+        [61, "Rakshaka, we cannot even call them bodyguard of Bhagawan"],
+        [68, "because those who are bodyguards, they are Shasaka Rakshaka"],
+        [73, "are"],
+        [78, "The ruler of Jina Shasana is Jinendra Bhagawan, so they are not his protectors."],
+        [86, "He is the protector of Sansara, Jinendra"],
+        [91, "Bhagawan, so they are not his protectors. Protectors of his Shasana"],
+        [96, "are. Now what is called Shasana? Dharma is called Shasana"],
+        [102, "is. Now on this a lecture series"]
+      ]
+    }
   ]
 }
