@@ -759,3 +759,32 @@ describe('text-only insert pages (front matter, dividers)', () => {
         expect(langsOf(document.getElementById('book-ins_a'))).toEqual(['en']);
     });
 });
+
+describe('One page beside the Study panel (body.study-single)', () => {
+    const data = [{ id: 'a_100', type: 'answer', references: null, blocks: [baseBlock({ id: 'a_100_b_1' })] }];
+    afterEach(() => { document.body.classList.remove('study-single'); delete document.body.dataset.paperSize; });
+
+    test('Dynamic shows one page at a time and keeps its own saved position (bookPage, not bookSpread)', () => {
+        document.body.classList.add('study-single');
+        initBookView(data, ['kn', 'en']);
+        mockSpreadLayout({ spreadWidth: 500, columnsScrollWidth: 1500 });   // three pages of 500px
+        renderCurrentSpread();
+        expect(document.getElementById('book-page-num-right').textContent).toBe('');   // no second page
+        goToNextSpread();
+        expect(document.getElementById('book-page-num-left').textContent).toBe('2');
+        expect(localStorage.getItem('bookPage')).toBe('1');
+        expect(localStorage.getItem('bookSpread')).not.toBe('1');
+    });
+
+    test('A4 and A3 keep the two-page spread even then', () => {
+        document.body.classList.add('study-single');
+        document.body.dataset.paperSize = 'a4';
+        initBookView(data, ['kn', 'en']);
+        mockSpreadLayout({ spreadWidth: 800, columnsScrollWidth: 1600 });
+        renderCurrentSpread();
+        expect(document.getElementById('book-page-num-left').textContent).toBe('1');
+        expect(document.getElementById('book-page-num-right').textContent).toBe('2');
+        goToNextSpread();
+        expect(localStorage.getItem('bookSpread')).toBe('1');
+    });
+});

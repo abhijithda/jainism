@@ -1,12 +1,16 @@
 const { test, expect } = require('@playwright/test');
 const path = require('path');
 const fs = require('fs');
+const { hasClass } = require('../test-utils');
 
 // Study companion (src/study/): questions after a block is marked read. It lives in
 // src/core + src/study and works on both views, so it is tested here, not under book/ or scroll/.
-// Uses the real data.json: the Deva Moodhata / Loka Moodhata comparison comes from its tags and text.
+// Uses test/study-data.json and test/study-config.json: a small book copied from the real one, with the Deva Moodhata /
+// Loka Moodhata comparison the questions are built from. It is separate from test/data.json on purpose: that file is
+// the page the book and scroll view screenshots are taken of, and adding items to it makes every full-page picture longer.
 
-const DATA = path.join(__dirname, '..', '..', '..', 'assets', 'data.json');
+const DATA = path.join(__dirname, '..', '..', 'study-data.json');
+const CONFIG = path.join(__dirname, '..', '..', 'study-config.json');
 const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
 // A block tagged Deva Moodhata that is not also a Shasana Devata one, so the comparison offered is the Moodhata one.
 const devaBlock = data.flatMap(i => i.blocks || []).find(b => (b.tags || []).includes('Deva Moodhata') && !(b.tags || []).includes('Shasana Devata'));
@@ -17,6 +21,7 @@ const lokaNote = data.flatMap(i => i.blocks || []).find(b => /Loka Moodhata/.tes
 
 test.beforeEach(async ({ page }) => {
     await page.route('**/data.json', route => route.fulfill({ path: DATA }));
+    await page.route('**/study-config.json', route => route.fulfill({ path: CONFIG }));
     await page.addInitScript(id => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify([id])); sessionStorage.setItem('seededRead', '1'); } }, lokaNote.id);
 });
 
@@ -262,4 +267,63 @@ test('no more than two questions at a time', async ({ page }) => {
     await page.locator('#study-btn').click();
     await expect(page.locator('#study-body .study-answer')).toHaveCount(2);
     await expect(page.getByRole('button', { name: /more waiting/ })).toBeVisible();
+});
+
+test('scroll view on a wide window: the open panel pushes the page, so nothing is covered, and the book view makes room too', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await startStudy(page, 'scroll');
+    await page.locator('#study-btn').click();
+    const drawer = await page.locator('#study-drawer').boundingBox();
+    // The header keeps the full window width and the panel starts under it: Study, Settings and Full screen stay reachable.
+    const header = await page.locator('.app-header').boundingBox();
+    expect(header.x + header.width).toBeGreaterThan(1500);
+    expect(drawer.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    const settings = await page.locator('#settings-btn').boundingBox();
+    const topmost = await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.closest('#settings-btn') !== null, { x: settings.x + settings.width / 2, y: settings.y + settings.height / 2 });
+    expect(topmost).toBe(true);
+    // Every card's right edge (where the tick and share icons are) is left of the panel.
+    const overlap = await page.evaluate(left => [...document.querySelectorAll('#scroll-container .card')].some(c => c.getBoundingClientRect().right > left + 1), drawer.x);
+    expect(overlap).toBe(false);
+    await page.locator('#study-drawer .ai-close').click();
+    expect(await hasClass(page.locator('body'), 'study-push')).toBe(false);
+    await page.locator('.view-toggle-btn[data-view="book"]').click();
+    await page.locator('#study-btn').click();
+    expect(await hasClass(page.locator('body'), 'study-push')).toBe(true);    // the book view makes room too: its pages are re-measured
+});
+
+test('at 360px wide (the up-to-700px layout) the nudge drops from the header (clear of the Prev button) and the buttons are finger-sized', async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await startStudy(page, 'scroll');
+    await page.locator(`#${devaBlock.id} .read-tick`).click();
+    const nudge = await page.locator('#study-nudge').boundingBox();
+    expect(nudge.y).toBeLessThan(120);
+    await page.locator('#study-nudge .study-nudge-open').click();
+    await page.locator('#study-body .study-primary').first().click();
+    for (const sel of ['#study-body .study-primary', '#study-body .study-actions button', '#study-drawer .ai-close']) {
+        for (const b of await page.locator(sel).all()) expect((await b.boundingBox()).height).toBeGreaterThanOrEqual(43);
+    }
+});
+
+test('History: a finished question is listed with the typed answer, and Try again brings it back', async ({ page }) => {
+    await startStudy(page, 'scroll');
+    const tick = page.locator(`#${devaBlock.id} .read-tick`);
+    await tick.scrollIntoViewIfNeeded();
+    await tick.click();
+    await page.locator('#study-nudge .study-nudge-open').click();
+    await page.locator('#study-body .study-answer').first().fill('worshipping devas as equal to Tirthankar');
+    await page.getByRole('button', { name: /Show what the FAQs say/ }).first().click();
+    await page.getByRole('button', { name: /I got it/ }).first().click();
+    await page.locator('#study-tabs [data-tab="history"]').click();
+    const row = page.locator('#study-body .study-hrow').first();
+    await expect(row.locator('.study-chip')).toHaveText('Got it');
+    await row.locator('.study-hrow-head').click();
+    await expect(row).toContainText('worshipping devas as equal to Tirthankar');
+    await row.getByRole('button', { name: /Try again/ }).click();
+    await expect(page.locator('#study-body .study-answer').first()).toHaveValue('');
+    // a reload keeps History (typed answers are on this device)
+    await page.reload();
+    await expect(page.locator('#study-drawer')).toBeVisible();      // the open panel survives a reload (this tab)
+    await page.locator('#study-tabs [data-tab="history"]').click();
+    await page.locator('#study-body .study-hrow-head').first().click();
+    await expect(page.locator('#study-body')).toContainText('worshipping devas as equal to Tirthankar');
 });

@@ -4,9 +4,15 @@
 // It reacts to the `pooja:block-read` event that the read tick (core/read-tick.js)
 // fires; it never watches scrolling, so nothing appears until the reader says "I read this".
 // The nudge only offers; it never opens the panel by itself, so reading is not interrupted.
+// On a wide window the open panel pushes the page left instead of covering it (the header keeps the full width and the
+// panel starts under it), so the ticks, share and video thumbnails stay visible. In the book view the pages are
+// re-measured for the narrower room (book-view.js listens for the layout signal): A4 / A3 keep their real size and
+// scroll sideways, Dynamic drops to one page when under TWO_PAGES_MIN is left. On narrow windows it overlays.
 // Everything from the book or a model goes on the page as text nodes, never innerHTML.
 
 import { loadSettings, saveSettings } from '../core/settings.js';
+import { icon } from '../core/icons.js';
+import { notifyLayoutChanged } from '../core/layout-signal.js';
 import { getReadBlocks } from '../core/read-tracking.js';
 import { createIndex } from '../ai/retrieval.js';
 import { getEngine } from '../ai/engines/index.js';
@@ -16,15 +22,20 @@ import { buildStudyModel, buildSuggestion, suggestionsForRead, blockText } from 
 import { createStudyConfig } from './study-config.js';
 import { loadStudyLog, saveStudyLog, recordResult, reviewList } from './study-log.js';
 import { aiAvailable, generateQuestion, checkAnswer } from './study-ai.js';
+import { loadAnswers, saveAnswers, recordTry, clearText, hasText, keepAnswers, setKeepAnswers } from './study-answers.js';
 
 export const READ_EVENT = 'pooja:block-read';
 const SESSION_KEY = 'studySession';
 const NUDGE_MS = 15000;
 const MAX_PENDING = 6;      // waiting in the queue
 const VISIBLE_CARDS = 2;    // shown at once: more than that is too much to take in
+const PUSH_MIN_VIEWPORT = 1000;   // narrower windows keep the overlay: pushing would leave the page too little room
+const PUSH_MIN_CONTENT = 560;     // ...and so does a panel dragged so wide that less than this would be left for the page
+const TWO_PAGES_MIN = 900;        // Dynamic book view: with less room than this beside the panel, show one page, not two
 
 const $ = id => document.getElementById(id);
-const state = { data: null, config: null, onCite: null, model: null, pending: [], log: {}, lastBlockId: null, nudgeTimer: null, aiBusy: false, aiQuestions: [], aiAsked: [], aiFocusUsed: new Set(), sessionReads: [], showAll: false };
+const isShown = id => { const c = $(id); return !!c && getComputedStyle(c).display !== 'none'; };
+const state = { data: null, config: null, onCite: null, model: null, pending: [], log: {}, lastBlockId: null, nudgeTimer: null, aiBusy: false, aiQuestions: [], aiAsked: [], aiFocusUsed: new Set(), sessionReads: [], showAll: false, tab: 'questions', answers: {}, histOpen: null, histConfirm: null, reviewOnly: false };
 
 // ── Model, log and session ───────────────────────────────────────────────
 function model() {
@@ -76,7 +87,15 @@ function hideNudge() {
 function showNudge(sug) {
     const n = $('study-nudge');
     if (!n) return;
-    n.querySelector('.study-nudge-open').textContent = `\u{1F393} Test yourself: ${sug.title}`;
+    n.querySelector('.study-nudge-open').replaceChildren(icon(document, 'school'), el('span', 'study-nudge-text', `Test yourself: ${sug.title}`));
+    // In the book view the chip stands just above the Prev / Next bar, wherever it is (pinned to the bottom in A4 / A3,
+    // under the page in Dynamic).
+    const inBook = isShown('book-container');
+    const bar = inBook ? document.querySelector('.book-nav') : null;
+    const barTop = bar ? bar.getBoundingClientRect().top : 0;
+    n.classList.toggle('study-nudge--above-bar', inBook);
+    if (bar && barTop > 0) n.style.setProperty('--study-nudge-bottom', `${Math.round(window.innerHeight - barTop + 12)}px`);
+    else n.style.removeProperty('--study-nudge-bottom');
     n.hidden = false;
     clearTimeout(state.nudgeTimer);
     state.nudgeTimer = setTimeout(hideNudge, NUDGE_MS);
@@ -97,14 +116,81 @@ export function openStudy() {
     hideNudge();
     d.style.setProperty('--ai-width', `${loadSettings().aiPanelWidth}px`);   // the width shared with the Ask panel
     d.hidden = false;
+    syncPush();
     render();
     d.querySelector('.ai-close')?.focus();
     saveSession();
 }
-export function closeStudy() {
+/** Closes the panel. Focus goes back to the Study button (or, on a phone where it lives in the progress card, the ring), unless asked not to. */
+export function closeStudy({ returnFocus = true } = {}) {
     const d = $('study-drawer');
+    const wasOpen = !!d && !d.hidden;
     if (d) d.hidden = true;
+    syncPush();
     saveSession();
+    if (wasOpen && returnFocus) {
+        const target = [$('study-btn'), $('progress-btn')].find(b => b && !b.hidden && getComputedStyle(b).display !== 'none');
+        target?.focus();
+    }
+}
+
+// ── Push or overlay ──────────────────────────────────────────────────────
+/**
+ * What the open panel does to the page: `push` (the page makes room for it) and, in the Dynamic book view when the
+ * room left is too small for two pages, `single` (one page; body.study-single, see book-view.js).
+ */
+function layoutWanted() {
+    const none = { push: false, single: false };
+    if (!drawerOpen()) return none;
+    const scroll = isShown('scroll-container');
+    const book = isShown('book-container');
+    if (!scroll && !book) return none;
+    const room = window.innerWidth - currentPanelWidth();
+    if (window.innerWidth < PUSH_MIN_VIEWPORT || room < PUSH_MIN_CONTENT) return none;
+    const paper = document.body.dataset?.paperSize;
+    const realPaper = paper === 'a4' || paper === 'a3';     // a real-size preview: never one page, it scrolls sideways
+    return { push: true, single: book && !realPaper && room < TWO_PAGES_MIN };
+}
+/** The card at the top of the screen and where it is, so the page can be put back after it reflows. */
+function readingAnchor() {
+    const c = $('scroll-container');
+    if (!c || typeof document.elementFromPoint !== 'function') return null;
+    const r = c.getBoundingClientRect();
+    const header = document.querySelector('.app-header');
+    const y = (header ? header.getBoundingClientRect().bottom : 0) + 6;
+    const card = document.elementFromPoint(Math.round(r.left + r.width / 2), y)?.closest?.('.card');
+    return card ? { card, top: card.getBoundingClientRect().top } : null;
+}
+function restoreAnchor(a) {
+    if (!a || !a.card.isConnected) return;
+    const d = a.card.getBoundingClientRect().top - a.top;
+    if (d) window.scrollBy(0, d);
+}
+/** How tall the sticky header is right now (0 when it is hidden, e.g. in full screen): the panel starts under it. */
+function headerHeight() {
+    const h = document.querySelector('.app-header');
+    if (!h) return 0;
+    const cs = getComputedStyle(h);
+    return cs.display === 'none' || cs.position !== 'sticky' ? 0 : Math.max(0, Math.round(h.getBoundingClientRect().bottom));
+}
+/**
+ * Sets (or clears) the page's right margin to the panel width (--study-push), where the panel starts (--study-top,
+ * under the header, which keeps the full window width) and, for a Dynamic book with little room, body.study-single.
+ * Safe to call any time: it only acts when something changed. The book view is told to re-measure its pages.
+ */
+function syncPush() {
+    const body = document.body;
+    const { push, single } = layoutWanted();
+    const px = push ? `${currentPanelWidth()}px` : '';
+    const top = push ? `${headerHeight()}px` : '';
+    if (push === body.classList.contains('study-push') && single === body.classList.contains('study-single')
+        && body.style.getPropertyValue('--study-push') === px && body.style.getPropertyValue('--study-top') === top) return;
+    const anchor = isShown('scroll-container') ? readingAnchor() : null;
+    body.classList.toggle('study-push', push);
+    body.classList.toggle('study-single', single);
+    [['--study-push', px], ['--study-top', top]].forEach(([k, v]) => (push ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
+    restoreAnchor(anchor);
+    if (isShown('book-container')) notifyLayoutChanged();   // the book re-measures its pages for the room it now has
 }
 
 function el(tag, className, text) {
@@ -112,6 +198,14 @@ function el(tag, className, text) {
     if (className) e.className = className;
     if (text !== undefined) e.textContent = text;
     return e;
+}
+
+/** A button with an SVG icon before its text (the same icon set as the header and the Ask panel). */
+function iconButton(className, iconName, text) {
+    const b = el('button', className);
+    b.type = 'button';
+    b.append(icon(document, iconName), document.createTextNode(text));
+    return b;
 }
 
 function cite(label, blockId) {
@@ -145,7 +239,17 @@ function passagesNode(passages) {
     return wrap;
 }
 
+/** One more try in History: when, what was typed (if the reader keeps answers) and how it went. Kept on this device only. */
+function recordAttempt(entry, status) {
+    const { sug } = entry;
+    const meta = sug.desc ? { kind: sug.kind, title: sug.title || sug.prompt, desc: sug.desc } : { kind: 'ai', title: sug.prompt, focus: entry.blockId };
+    const text = keepAnswers(localStorage) ? entry.text.trim() : '';
+    state.answers = recordTry(state.answers, sug.id, meta, { at: Date.now(), text, status });
+    saveAnswers(state.answers, localStorage);
+}
+
 function finish(entry, status) {
+    recordAttempt(entry, status);
     if (entry.sug.desc) {
         state.log = recordResult(state.log, entry.sug.id, entry.sug.desc, status);
         saveStudyLog(state.log, localStorage);
@@ -178,32 +282,36 @@ function cardNode(entry) {
     box.addEventListener('input', () => { entry.text = box.value; saveSession(); if (check) check.disabled = entry.busy || !box.value.trim(); });
     card.appendChild(box);
 
-    const actions = el('div', 'study-actions');
-    const show = el('button', 'study-primary', entry.revealed ? 'Hide what the FAQs say' : 'Show what the FAQs say');
-    show.type = 'button';
-    show.addEventListener('click', () => { entry.revealed = !entry.revealed; render(); });
-    actions.appendChild(show);
+    if (!entry.revealed) card.appendChild(el('div', 'study-hint', 'Then compare with what the FAQs say to finish.'));
 
+    // One primary button at a time: "Show" before the passages are open, "I got it" after.
+    const actions = el('div', 'study-actions');
     let check = null;
     const engine = getEngine(loadSettings().aiEngine);
     if (aiAvailable(engine)) {
-        check = el('button', '', entry.busy ? 'Checking\u2026' : 'Check my answer (AI)');
-        check.type = 'button';
+        check = iconButton('', 'sparkles', entry.busy ? 'Checking\u2026' : 'Check my answer');
         check.disabled = entry.busy || !entry.text.trim();
         check.title = 'Sends your answer and these passages to the AI assistant you chose in Settings';
         check.addEventListener('click', () => runCheck(entry, engine));
-        actions.appendChild(check);
     }
     if (entry.revealed) {
-        const got = el('button', '', 'I got it \u2713');
-        got.type = 'button';
+        const got = iconButton('study-primary', 'check', 'I got it');
         got.addEventListener('click', () => finish(entry, 'got'));
-        const again = el('button', '', 'Review later \u21BB');
-        again.type = 'button';
+        const again = iconButton('', 'refresh', 'Review later');
         again.addEventListener('click', () => finish(entry, 'again'));
         actions.append(got, again);
+    } else {
+        const show = iconButton('study-primary', 'eye', 'Show what the FAQs say');
+        show.addEventListener('click', () => { entry.revealed = true; render(); });
+        actions.appendChild(show);
     }
+    if (check) actions.appendChild(check);
     card.appendChild(actions);
+    if (entry.revealed) {
+        const hide = iconButton('study-link', 'eye-off', 'Hide what the FAQs say');
+        hide.addEventListener('click', () => { entry.revealed = false; render(); });
+        card.appendChild(hide);
+    }
 
     if (entry.feedback) {
         const fb = el('div', 'study-feedback');
@@ -314,10 +422,150 @@ async function askAiForQuestion() {
     }
 }
 
+// ── History: every question finished, with the reader's own answers ──────
+const fmtDate = at => (at ? new Date(at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) : 'earlier');
+
+/** Finished questions, newest first: those with saved tries, plus older ones that only have a status in the study log. */
+function historyRows() {
+    const rows = Object.entries(state.answers).map(([id, a]) => ({ id, title: a.title, tries: a.tries, status: a.tries.at(-1)?.status, at: a.tries.at(-1)?.at || 0 }));
+    Object.entries(state.log).forEach(([id, v]) => {
+        if (state.answers[id]) return;
+        const sug = buildSuggestion(model(), v.desc, { langs: langs() });
+        if (sug) rows.push({ id, title: sug.title || sug.prompt, tries: [], status: v.status, at: 0 });
+    });
+    return rows.sort((a, b) => b.at - a.at);
+}
+
+/** Starts another try of a finished question (the old tries stay in History). */
+function retry(row) {
+    const a = state.answers[row.id];
+    let sug = null;
+    if (a?.kind === 'ai') {
+        const passages = passagesAround(a.focus);
+        if (passages.length) sug = { id: row.id, kind: 'ai', prompt: a.title, passages, focusLabel: model().chunkById.get(a.focus)?.label, modelAnswer: null };
+    } else {
+        const desc = a?.desc || state.log[row.id]?.desc;
+        sug = desc ? buildSuggestion(model(), desc, { langs: langs() }) : null;
+    }
+    if (!sug) return;
+    if (!state.pending.some(e => e.sug.id === sug.id)) state.pending = [makeEntry(sug, a?.focus ?? null), ...state.pending].slice(0, MAX_PENDING);
+    state.tab = 'questions';
+    updateBadge();
+    saveSession();
+    render();
+}
+
+function chip(status) {
+    return el('span', `study-chip study-chip--${status === 'got' ? 'got' : 'again'}`, status === 'got' ? 'Got it' : 'Review');
+}
+
+function confirmRow(message, onYes) {
+    const box = el('div', 'study-confirm');
+    box.appendChild(el('div', '', message));
+    const actions = el('div', 'study-actions');
+    const yes = el('button', 'study-danger', 'Delete');
+    yes.type = 'button';
+    yes.addEventListener('click', () => { state.histConfirm = null; onYes(); render(); });
+    const no = el('button', '', 'Cancel');
+    no.type = 'button';
+    no.addEventListener('click', () => { state.histConfirm = null; render(); });
+    actions.append(yes, no);
+    box.appendChild(actions);
+    return box;
+}
+
+function renderHistory(body, rows) {
+    const top = el('div', 'study-hist-top');
+    const keepLabel = el('label', 'study-check');
+    const keep = el('input');
+    keep.type = 'checkbox';
+    keep.checked = keepAnswers(localStorage);
+    keep.addEventListener('change', () => setKeepAnswers(localStorage, keep.checked));
+    keepLabel.append(keep, document.createTextNode('Keep my typed answers on this device'));
+    const onlyLabel = el('label', 'study-check');
+    const only = el('input');
+    only.type = 'checkbox';
+    only.checked = state.reviewOnly;
+    only.addEventListener('change', () => { state.reviewOnly = only.checked; render(); });
+    onlyLabel.append(only, document.createTextNode('Show only \u201CReview\u201D'));
+    top.append(keepLabel, onlyLabel);
+    if (Object.values(state.answers).some(hasText)) {
+        const all = iconButton('study-danger', 'trash', 'Delete all answers');
+        all.addEventListener('click', () => { state.histConfirm = 'all'; render(); });
+        top.appendChild(all);
+    }
+    body.appendChild(top);
+    if (state.histConfirm === 'all') {
+        body.appendChild(confirmRow('Delete every typed answer? Your tries stay in History with their date and Got it / Review status.', () => {
+            Object.keys(state.answers).forEach(id => { state.answers = clearText(state.answers, id); });
+            saveAnswers(state.answers, localStorage);
+        }));
+    }
+
+    const shown = rows.filter(r => !state.reviewOnly || r.status === 'again');
+    if (!shown.length) body.appendChild(el('p', 'study-empty', rows.length ? 'Nothing marked \u201CReview\u201D.' : 'Questions you finish are listed here with your answers.'));
+    shown.forEach(r => {
+        const open = state.histOpen === r.id;
+        const card = el('div', 'study-card study-hrow');
+        const head = el('button', 'study-hrow-head');
+        head.type = 'button';
+        head.setAttribute('aria-expanded', String(open));
+        head.appendChild(el('span', 'study-hrow-title', r.title));
+        const meta = el('span', 'study-hrow-meta');
+        meta.append(chip(r.status), el('span', '', `${fmtDate(r.at)}${r.tries.length ? ` \u00B7 ${r.tries.length} ${r.tries.length === 1 ? 'try' : 'tries'}` : ''}`));
+        head.appendChild(meta);
+        head.addEventListener('click', () => { state.histOpen = open ? null : r.id; state.histConfirm = null; render(); });
+        card.appendChild(head);
+        if (open) {
+            if (!r.tries.length) card.appendChild(el('div', 'study-muted', 'Finished before answers were kept.'));
+            [...r.tries].reverse().forEach(t => {
+                const row = el('div', 'study-try');
+                const when = el('div', 'study-try-when');
+                when.append(el('span', '', fmtDate(t.at)), chip(t.status));
+                row.appendChild(when);
+                row.appendChild(el('div', t.text ? 'study-try-text' : 'study-muted', t.text || 'No answer typed.'));
+                card.appendChild(row);
+            });
+            const actions = el('div', 'study-actions');
+            const again = iconButton('study-primary', 'refresh', 'Try again');
+            again.addEventListener('click', () => retry(r));
+            actions.appendChild(again);
+            if (hasText(state.answers[r.id])) {
+                const del = iconButton('study-danger', 'trash', 'Delete answers');
+                del.addEventListener('click', () => { state.histConfirm = r.id; render(); });
+                actions.appendChild(del);
+            }
+            card.appendChild(actions);
+            if (state.histConfirm === r.id) {
+                card.appendChild(confirmRow('Delete your typed answers for this question? The tries and their Got it / Review status stay.', () => {
+                    state.answers = clearText(state.answers, r.id);
+                    saveAnswers(state.answers, localStorage);
+                }));
+            }
+        }
+        body.appendChild(card);
+    });
+}
+
+function renderTabs(rowCount) {
+    const bar = $('study-tabs');
+    if (!bar) return;
+    const labels = { questions: state.pending.length ? `Questions (${state.pending.length})` : 'Questions', history: rowCount ? `History (${rowCount})` : 'History' };
+    bar.querySelectorAll('[role="tab"]').forEach(b => {
+        const on = b.dataset.tab === state.tab;
+        b.textContent = labels[b.dataset.tab];
+        b.setAttribute('aria-selected', String(on));
+        b.classList.toggle('on', on);
+    });
+}
+
 function render() {
     const body = $('study-body');
     if (!body) return;
+    const rows = historyRows();
+    renderTabs(rows.length);
     body.replaceChildren();
+    if (state.tab === 'history') { renderHistory(body, rows); return; }
     if (!state.pending.length) {
         body.appendChild(el('p', 'study-empty', 'Mark a section as read (the \u2713 at its corner) and questions about it will appear here. They come from the FAQs themselves, so they work without any AI.'));
     }
@@ -333,8 +581,7 @@ function render() {
 
     const engine = getEngine(loadSettings().aiEngine);
     if (aiAvailable(engine) && focusCandidates().length) {
-        const more = el('button', 'study-more', state.aiBusy ? 'Writing a question\u2026' : '\u2728 Another question from the AI');
-        more.type = 'button';
+        const more = iconButton('study-more', 'sparkles', state.aiBusy ? 'Writing a question\u2026' : 'Another question from the AI');
         more.disabled = state.aiBusy;
         more.title = 'Sends a passage you have marked as read (a different one each time), and related read passages, to the AI assistant you chose in Settings';
         more.addEventListener('click', askAiForQuestion);
@@ -368,24 +615,50 @@ function buildDrawer() {
     drawer.hidden = true;
     drawer.setAttribute('aria-label', 'Study questions');
     const head = el('div', 'ai-head');
-    const close = el('button', 'ai-close', '\u2715');
+    const close = el('button', 'ai-close');
     close.type = 'button';
+    close.appendChild(icon(document, 'x'));
     close.setAttribute('aria-label', 'Close');
     close.addEventListener('click', closeStudy);
-    // Same width controls as the Ask panel (and the same saved width): drag the left edge, or the \u2922 button.
-    const expand = el('button', 'ai-expand', '\u2922');
+    // Same width controls as the Ask panel (and the same saved width): drag the left edge, or the width button.
+    const expand = el('button', 'ai-expand');
     expand.type = 'button';
+    expand.appendChild(icon(document, 'arrows-diagonal'));   // the same icon as the Ask panel's width button
     expand.title = 'Wider / narrower';
     expand.setAttribute('aria-label', 'Make the panel wider or narrower');
     expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
-    head.append(el('strong', '', 'Study companion'), expand, close);
+    const title = el('strong');
+    const cap = el('span', 'ic');
+    cap.appendChild(icon(document, 'school'));
+    title.append(cap, 'Study companion');
+    head.append(title, expand, close);
+    const tabs = el('div', 'study-tabs');
+    tabs.id = 'study-tabs';
+    tabs.setAttribute('role', 'tablist');
+    [['questions', 'Questions'], ['history', 'History']].forEach(([key, label]) => {
+        const t = el('button', 'study-tab', label);
+        t.type = 'button';
+        t.setAttribute('role', 'tab');
+        t.dataset.tab = key;
+        t.addEventListener('click', () => { state.tab = key; state.histConfirm = null; render(); });
+        tabs.appendChild(t);
+    });
     const body = el('div', 'study-body');
     body.id = 'study-body';
     body.setAttribute('aria-live', 'polite');
     const note = el('div', 'ai-disclaimer', 'Questions come from the FAQs themselves. Check your answers against the passages, shlokas and videos.');
-    drawer.append(buildResizeHandle('study-resize', 'Resize the study panel (drag, or use the arrow keys)'), head, body, note);
+    drawer.append(buildResizeHandle('study-resize', 'Resize the study panel (drag, or use the arrow keys)'), head, tabs, body, note);
     document.body.appendChild(drawer);
     drawer.style.setProperty('--ai-width', `${loadSettings().aiPanelWidth}px`);
+
+    // The page follows the panel: its width (dragged or buttoned), the window's size, and which view is showing.
+    window.addEventListener('resize', syncPush);
+    if (typeof MutationObserver !== 'undefined') {
+        const watcher = new MutationObserver(syncPush);
+        watcher.observe(drawer, { attributes: true, attributeFilter: ['style'] });
+        ['scroll-container', 'book-container'].forEach(id => { const c = $(id); if (c) watcher.observe(c, { attributes: true, attributeFilter: ['style'] }); });
+        watcher.observe(document.body, { attributes: true, attributeFilter: ['data-paper-size'] });   // A4 / A3 <-> Dynamic
+    }
 
     const nudge = el('div', 'study-nudge');
     nudge.id = 'study-nudge';
@@ -393,9 +666,10 @@ function buildDrawer() {
     nudge.setAttribute('role', 'status');
     const open = el('button', 'study-nudge-open');
     open.type = 'button';
-    open.addEventListener('click', openStudy);
-    const dismiss = el('button', 'study-nudge-dismiss', '\u2715');
+    open.addEventListener('click', () => { state.tab = 'questions'; openStudy(); });   // the nudge is about a question
+    const dismiss = el('button', 'study-nudge-dismiss');
     dismiss.type = 'button';
+    dismiss.appendChild(icon(document, 'x'));
     dismiss.setAttribute('aria-label', 'Dismiss');
     dismiss.addEventListener('click', hideNudge);
     nudge.append(open, dismiss);
@@ -443,7 +717,7 @@ export function applyStudySetting() {
         c.title = on ? LOCK_TEXT : '';
     });
     LOCK_NOTES.forEach(id => { const n = $(id); if (n) { n.textContent = LOCK_TEXT; n.hidden = !on; } });
-    if (!on) { closeStudy(); hideNudge(); }
+    if (!on) { closeStudy({ returnFocus: false }); hideNudge(); }
 }
 
 /** Reloads the saved log after sync stored another device's answers (so the next answer does not overwrite them). */
@@ -462,6 +736,7 @@ export function initStudy({ data, onCite, config }) {
     state.onCite = onCite;
     buildDrawer();
     state.log = loadStudyLog(localStorage);
+    state.answers = loadAnswers(localStorage);
 
     document.addEventListener(READ_EVENT, e => onBlockRead(e.detail || {}));
     document.addEventListener('click', e => {
@@ -469,7 +744,7 @@ export function initStudy({ data, onCite, config }) {
         if (t?.dataset?.locked === '1' && RT_SWITCHES.includes(t.id)) { e.preventDefault(); flashLockNote(); }
     }, true);
     $('study-btn')?.addEventListener('click', () => (drawerOpen() ? closeStudy() : openStudy()));
-    $('ai-btn')?.addEventListener('click', () => closeStudy());
+    $('ai-btn')?.addEventListener('click', () => closeStudy({ returnFocus: false }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStudy(); });
 
     $('toggle-study')?.addEventListener('change', e => {

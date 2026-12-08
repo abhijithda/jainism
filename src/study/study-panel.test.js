@@ -362,3 +362,274 @@ describe('with a hosted AI engine', () => {
         expect($('study-body').querySelector('.ai-passage')).not.toBeNull();   // the book's words are shown instead
     });
 });
+
+describe('layout, buttons and icons', () => {
+    const realWidth = window.innerWidth;
+    const settle = () => new Promise(r => setTimeout(r, 0));   // lets MutationObserver callbacks run
+    const showView = (id, other) => { $(id).style.display = 'block'; $(other).style.display = 'none'; };
+    const pushing = () => document.body.classList.contains('study-push');
+    afterEach(() => { window.innerWidth = realWidth; });
+
+    test('scroll view on a wide window: the open panel pushes the page left by its width; closing gives the room back', () => {
+        boot();
+        window.innerWidth = 1400;
+        showView('scroll-container', 'book-container');
+        panel.openStudy();
+        expect(pushing()).toBe(true);
+        expect(document.body.style.getPropertyValue('--study-push')).toBe('420px');
+        expect(document.body.style.getPropertyValue('--study-top')).not.toBe('');   // where the panel starts: under the header
+        panel.closeStudy();
+        expect(pushing()).toBe(false);
+        expect(document.body.style.getPropertyValue('--study-push')).toBe('');
+        expect(document.body.style.getPropertyValue('--study-top')).toBe('');
+    });
+
+    test('book view: pushes too; Dynamic drops to one page when under 900px is left; A4 / A3 never do', () => {
+        boot();
+        const signals = [];
+        window.addEventListener('pooja:layout-changed', () => signals.push(1));
+        const single = () => document.body.classList.contains('study-single');
+        showView('book-container', 'scroll-container');
+        window.innerWidth = 1400;                                  // 980px left beside the panel: room for two pages
+        panel.openStudy();
+        expect(pushing()).toBe(true);
+        expect(single()).toBe(false);
+        expect(signals.length).toBeGreaterThan(0);                 // the book was told to re-measure its pages
+        panel.closeStudy();
+        window.innerWidth = 1280;                                  // 860px left: one page
+        panel.openStudy();
+        expect(pushing()).toBe(true);
+        expect(single()).toBe(true);
+        panel.closeStudy();
+        expect(single()).toBe(false);                              // closing gives the two pages back
+        document.body.dataset.paperSize = 'a4';                    // a real-size preview keeps its spread and scrolls sideways
+        panel.openStudy();
+        expect(pushing()).toBe(true);
+        expect(single()).toBe(false);
+        delete document.body.dataset.paperSize;
+    });
+
+    test('narrow windows (and a panel dragged too wide) keep the overlay', () => {
+        boot();
+        window.innerWidth = 900;                                   // under 1000px: no room to share
+        showView('scroll-container', 'book-container');
+        panel.openStudy();
+        expect(pushing()).toBe(false);
+        panel.closeStudy();
+        showView('book-container', 'scroll-container');
+        panel.openStudy();
+        expect(pushing()).toBe(false);
+        expect(document.body.classList.contains('study-single')).toBe(false);   // the overlay leaves the pages as they are
+    });
+
+    test('it follows the panel width, the view and the paper size while the panel stays open', async () => {
+        boot();
+        window.innerWidth = 1400;
+        showView('scroll-container', 'book-container');
+        panel.openStudy();
+        $('study-drawer').querySelector('.ai-expand').click();     // wide: 900 would leave 500px for the page: overlay
+        await settle();
+        expect(pushing()).toBe(false);
+        $('study-resize').dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }));   // back to 420
+        await settle();
+        expect(pushing()).toBe(true);
+        showView('book-container', 'scroll-container');            // the reader switches to the book view
+        await settle();
+        expect(pushing()).toBe(true);
+        expect(document.body.classList.contains('study-single')).toBe(false);
+        window.innerWidth = 1280;
+        window.dispatchEvent(new Event('resize'));                 // a smaller window: now one page
+        await settle();
+        expect(document.body.classList.contains('study-single')).toBe(true);
+        document.body.dataset.paperSize = 'a3';                    // switching to A3 in Settings brings the spread back
+        await settle();
+        expect(document.body.classList.contains('study-single')).toBe(false);
+        delete document.body.dataset.paperSize;
+    });
+
+    test('there is one primary button: Show before the passages are open, I got it after (and Hide is a quiet link)', () => {
+        boot();
+        tickBlock(devaBlock().id);
+        panel.openStudy();
+        const body = $('study-body');
+        expect([...body.querySelectorAll('.study-primary')].map(b => b.textContent)).toEqual(['Show what the FAQs say']);
+        expect(body.querySelector('.study-link')).toBeNull();
+        expect(body.textContent).toMatch(/compare with what the FAQs say/i);
+        body.querySelector('.study-primary').click();
+        expect([...body.querySelectorAll('.study-primary')].map(b => b.textContent)).toEqual(['I got it']);
+        expect(body.querySelector('.study-link').textContent).toBe('Hide what the FAQs say');
+        body.querySelector('.study-link').click();                 // hiding brings Show back
+        expect(body.querySelector('.study-primary').textContent).toBe('Show what the FAQs say');
+    });
+
+    test('icons are SVG, not emoji or text glyphs', () => {
+        boot();
+        tickBlock(devaBlock().id);
+        expect($('study-nudge').querySelector('svg')).not.toBeNull();
+        panel.openStudy();
+        $('study-body').querySelector('.study-primary').click();
+        const glyphs = /[\u2715\u2922\u2713\u21BB\u2728\u{1F393}]/u;
+        expect($('study-drawer').textContent).not.toMatch(glyphs);
+        expect($('study-nudge').textContent).not.toMatch(glyphs);
+        expect($('study-drawer').querySelector('.ai-close svg')).not.toBeNull();
+        expect($('study-drawer').querySelector('.ai-expand svg')).not.toBeNull();
+        expect($('study-body').querySelectorAll('.study-actions svg').length).toBeGreaterThanOrEqual(2);
+    });
+
+    test('the nudge stands above the Prev / Next bar in the book view only', () => {
+        boot();
+        showView('book-container', 'scroll-container');
+        tickBlock(devaBlock().id);
+        expect($('study-nudge').classList.contains('study-nudge--above-bar')).toBe(true);
+        boot();
+        showView('scroll-container', 'book-container');
+        tickBlock(devaBlock().id);
+        expect($('study-nudge').classList.contains('study-nudge--above-bar')).toBe(false);
+    });
+
+    test('closing the panel returns focus to the Study button, but not when the Ask panel takes over', () => {
+        boot();
+        panel.openStudy();
+        expect(document.activeElement).toBe($('study-drawer').querySelector('.ai-close'));
+        panel.closeStudy();
+        expect(document.activeElement).toBe($('study-btn'));
+        panel.openStudy();
+        $('ai-btn').focus();
+        $('ai-btn').click();                                       // opening Ask closes Study without taking focus back
+        expect(document.activeElement).toBe($('ai-btn'));
+    });
+});
+
+describe('History: finished questions with the reader\u2019s own answers', () => {
+    const tab = name => document.querySelector(`#study-tabs [data-tab="${name}"]`);
+    const body = () => $('study-body');
+    const click = re => [...body().querySelectorAll('button')].find(b => re.test(b.textContent)).click();
+    const type = text => { const box = body().querySelector('.study-answer'); box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); };
+    const finishFirst = (text, label = /I got it/) => { type(text); click(/Show what the FAQs say/); click(label); };
+    const start = () => { boot(); tickBlock(devaBlock().id); panel.openStudy(); };
+    const stored = () => JSON.parse(localStorage.getItem('studyAnswers') || '{}');
+    const openRow = () => { const h = body().querySelector('.study-hrow-head'); if (h.getAttribute('aria-expanded') !== 'true') h.click(); };
+    // A fresh page load: new DOM and new module state, same saved data.
+    const reboot = () => {
+        document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, '');
+        jest.isolateModules(() => { panel = require('./study-panel.js'); });
+        panel.initStudy({ data, onCite() {}, config });
+        panel.openStudy();
+    };
+
+    test('finishing a question records the try with the typed answer, and History lists it with its status', () => {
+        start();
+        finishFirst('  adho gaami  ');
+        const [id, entry] = Object.entries(stored())[0];
+        expect(entry.tries).toHaveLength(1);
+        expect(entry.tries[0]).toMatchObject({ text: 'adho gaami', status: 'got' });
+        expect(entry.title).toBeTruthy();
+        tab('history').click();
+        expect(tab('history').textContent).toBe('History (1)');
+        const row = body().querySelector('.study-hrow');
+        expect(row.querySelector('.study-hrow-title').textContent).toBe(entry.title);
+        expect(row.querySelector('.study-chip').textContent).toBe('Got it');
+        expect(body().textContent).not.toContain('adho gaami');       // collapsed until opened
+        row.querySelector('.study-hrow-head').click();
+        expect(body().querySelector('.study-try-text').textContent).toBe('adho gaami');
+        expect(JSON.parse(localStorage.getItem('studyLog'))[id].status).toBe('got');   // the synced log is unchanged in shape
+    });
+
+    test('Try again starts a new try and keeps the old one; the second finish adds to the list', () => {
+        start();
+        finishFirst('first answer', /Review later/);
+        tab('history').click();
+        body().querySelector('.study-hrow-head').click();
+        click(/Try again/);
+        expect(tab('questions').classList.contains('on')).toBe(true);          // back on the question
+        expect(body().querySelector('.study-answer').value).toBe('');
+        finishFirst('second answer');
+        const entry = Object.values(stored())[0];
+        expect(entry.tries.map(t => [t.text, t.status])).toEqual([['first answer', 'again'], ['second answer', 'got']]);
+        tab('history').click();
+        expect(body().querySelector('.study-hrow-meta').textContent).toMatch(/2 tries/);
+        openRow();
+        const texts = [...body().querySelectorAll('.study-try-text')].map(n => n.textContent);
+        expect(texts).toEqual(['second answer', 'first answer']);               // newest first
+    });
+
+    test('Delete answers asks first, then removes the typed text but keeps the tries and their status', () => {
+        start();
+        finishFirst('my private answer');
+        tab('history').click();
+        body().querySelector('.study-hrow-head').click();
+        click(/Delete answers/);
+        expect(body().querySelector('.study-confirm')).not.toBeNull();
+        expect(stored()[Object.keys(stored())[0]].tries[0].text).toBe('my private answer');   // nothing deleted yet
+        click(/^Cancel$/);
+        expect(body().querySelector('.study-confirm')).toBeNull();
+        click(/Delete answers/);
+        click(/^Delete$/);
+        const entry = Object.values(stored())[0];
+        expect(entry.tries[0]).toMatchObject({ text: '', status: 'got' });
+        expect(body().textContent).not.toContain('my private answer');
+        expect(body().textContent).toMatch(/No answer typed/);
+    });
+
+    test('Delete all answers clears every typed answer after a confirmation', () => {
+        start();
+        finishFirst('answer one');
+        tab('history').click();
+        click(/Delete all answers/);
+        expect(body().querySelector('.study-confirm')).not.toBeNull();
+        click(/^Delete$/);
+        expect(Object.values(stored()).every(a => a.tries.every(t => !t.text))).toBe(true);
+        expect([...body().querySelectorAll('button')].some(b => /Delete all answers/.test(b.textContent))).toBe(false);
+    });
+
+    test('with \u201CKeep my typed answers\u201D off, the try is recorded without the text', () => {
+        start();
+        tab('history').click();
+        const keep = body().querySelector('.study-hist-top input');
+        keep.checked = false;
+        keep.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(localStorage.getItem('studyKeepAnswers')).toBe('0');
+        tab('questions').click();
+        finishFirst('should not be kept');
+        const entry = Object.values(stored())[0];
+        expect(entry.tries[0]).toMatchObject({ text: '', status: 'got' });
+    });
+
+    test('questions finished before answers were kept still show, with a status and no tries; \u201CReview\u201D filter works', () => {
+        start();
+        finishFirst('', /Review later/);                                         // one question marked Review
+        const log = JSON.parse(localStorage.getItem('studyLog'));
+        localStorage.removeItem('studyAnswers');                                 // as if it was finished by an older version
+        reboot();
+        tab('history').click();
+        expect(Object.keys(log)).toHaveLength(1);
+        expect(body().querySelectorAll('.study-hrow')).toHaveLength(1);
+        expect(body().querySelector('.study-chip').textContent).toBe('Review');
+        openRow();
+        expect(body().textContent).toMatch(/before answers were kept/);
+        const only = body().querySelectorAll('.study-hist-top input')[1];
+        only.checked = true;
+        only.dispatchEvent(new Event('change', { bubbles: true }));
+        expect(body().querySelectorAll('.study-hrow')).toHaveLength(1);        // it is a Review one
+    });
+
+    test('an AI-written question can be tried again from History (its text and block are kept)', () => {
+        start();
+        localStorage.setItem('studyAnswers', JSON.stringify({ 'ai:1': { kind: 'ai', title: 'What happens to a Deva Moodhata follower?', focus: devaBlock().id, tries: [{ at: 1, text: 'adhogati', status: 'again' }] } }));
+        reboot();
+        tab('history').click();
+        openRow();
+        click(/Try again/);
+        expect(body().querySelector('.study-prompt').textContent).toBe('What happens to a Deva Moodhata follower?');
+        expect(body().querySelector('.study-kind').textContent).toMatch(/Question from the AI/);
+    });
+
+    test('the Questions tab shows how many are waiting; History starts empty with a hint', () => {
+        boot();
+        panel.openStudy();
+        tab('history').click();
+        expect(body().textContent).toMatch(/Questions you finish are listed here/);
+        tickBlock(devaBlock().id);
+        expect(tab('questions').textContent).toMatch(/^Questions \(\d+\)$/);
+    });
+});
