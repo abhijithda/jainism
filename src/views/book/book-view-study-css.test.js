@@ -1,6 +1,7 @@
 // The phone layout (one page, @media max-width 700px) is repeated in book-view.css under `body.study-single`, for the
 // Study panel beside the book. Two copies can drift apart, so this test rebuilds the second from the first and
-// compares them: change the phone block and this fails until the copy is updated.
+// compares them: change the phone block and this fails until the copy is updated
+// (node scripts/sync-study-single-css.js rewrites it).
 const fs = require('fs');
 const path = require('path');
 
