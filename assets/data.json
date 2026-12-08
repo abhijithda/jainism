@@ -28,6 +28,171 @@
     ]
   },
   {
+    "id": "fchfc6",
+    "type": "insert",
+    "num": 0,
+    "hideId": true,
+    "blocks": [
+      {
+        "id": "j9bc9w",
+        "num": 1,
+        "type": "mantra",
+        "content": {
+          "kn": [
+            "ಣಮೋ ಅರಿಹಂತಾಣಂ",
+            "ಣಮೋ ಸಿದ್ಧಾಣಂ",
+            "ಣಮೋ ಆಇರಿಯಾಣಂ",
+            "ಣಮೋ ಉವಜ್ಝಾಯಾಣಂ",
+            "ಣಮೋ ಳೋಏ ಸವ್ವ ಸಾಹೂಣಂ",
+            "ಜಿನ ಧರ್ಮ",
+            "ಜಿನ ಆಗಮ",
+            "ಜಿನ ಚೈತ್ಯ",
+            "ಜಿನ ಚೈತ್ಯಾಲಯ",
+            "ಪ್ರಥಮಾನುಯೋಗ",
+            "ಕರಣಾನುಯೋಗ",
+            "ಚರಣಾನುಯೋಗ",
+            "ದ್ರವ್ಯಾನುಯೋಗ",
+            "ಸಮ್ಯಗ್ದರ್ಶನ",
+            "ಸಮ್ಯಗ್ಜ್ಞಾನ",
+            "ಸಮ್ಯಕ್ಚಾರಿತ್ರ",
+            "ಮೋಕ್ಷ ಮಾರ್ಗಃ"
+          ],
+          "en": [
+            "Ṇamo Arihantaaṇam",
+            "Ṇamo Siddhaaṇam",
+            "Ṇamo Aairiyaaṇam",
+            "Ṇamo Uvajjhaayaaṇam",
+            "Ṇamo Ḷoe Savva Saahooṇam",
+            "Jina Dharma",
+            "Jina Aagama",
+            "Jina Chaitya",
+            "Jina Chaityaalaya",
+            "Prathamaanuyoga",
+            "Karaṇaanuyoga",
+            "Charaṇaanuyoga",
+            "Dravyaanuyoga",
+            "Samyag Darshana",
+            "Samyag Jnaana",
+            "Samyag Chaaritra",
+            "Moksha Maargaha"
+          ]
+        },
+        "tags": [
+          "Namokara Mantra",
+          "Navadevata",
+          "Pancha Parameshthi",
+          "Ratnatraya"
+        ],
+        "videos": [],
+        "images": []
+      }
+    ]
+  },
+  {
+    "id": "prmuj3",
+    "type": "insert",
+    "num": 0,
+    "hideId": true,
+    "blocks": [
+      {
+        "id": "mks75g",
+        "num": 1,
+        "type": "shloka",
+        "content": {
+          "kn": [
+            "ನಮಃ ಶ್ರೀ ವರ್ಧಮಾನಾಯ",
+            "ನಿರ್ಧೂತ ಕಲಿಲಾತ್ಮನೇ |",
+            "ಸಾಲೋಕಾನಾಂ ತ್ರಿಲೋಕಾನಾಂ",
+            "ಯದ್ವಿದ್ಯಾ ದರ್ಪಣಾಯತೇ ||೧||"
+          ],
+          "en": [
+            "Namah Shree Vardhamaanaaya",
+            "Nirdhoota Kalilaatmane |",
+            "Saalokaanaam Trilokaanaam",
+            "Yadvidyaa Darpaṇaayate ||1||"
+          ]
+        },
+        "tags": [
+          "Ratnakaranda Shravakachara",
+          "Samantabhadra",
+          "Mangalacharana",
+          "Vardhamana"
+        ],
+        "videos": [],
+        "images": []
+      }
+    ]
+  },
+  {
+    "id": "uh48zr",
+    "type": "insert",
+    "num": 0,
+    "hideId": true,
+    "blocks": [
+      {
+        "id": "gm6t6s",
+        "num": 1,
+        "type": "shloka",
+        "content": {
+          "kn": [
+            "ದೇಶಯಾಮಿ ಸಮೀಚೀನಂ",
+            "ಧರ್ಮಂ ಕರ್ಮ ನಿಬರ್ಹಣಮ್ |",
+            "ಸಂಸಾರ ದುಃಖತಃ ಸತ್ತ್ವಾನ್",
+            "ಯೋ ಧರತ್ಯುತ್ತಮೇ ಸುಖೇ ||೨||"
+          ],
+          "en": [
+            "Deshayaami Sameecheenam",
+            "Dharmam Karma Nibarhaṇam |",
+            "Samsaara Dukhatah Sattvaan",
+            "Yo Dharatyuttame Sukhe ||2||"
+          ]
+        },
+        "tags": [
+          "Ratnakaranda Shravakachara",
+          "Samantabhadra",
+          "Pratijna"
+        ],
+        "videos": [],
+        "images": []
+      }
+    ]
+  },
+  {
+    "id": "gsfwhb",
+    "type": "insert",
+    "num": 0,
+    "hideId": true,
+    "blocks": [
+      {
+        "id": "qcxkad",
+        "num": 1,
+        "type": "shloka",
+        "content": {
+          "kn": [
+            "ಅಜ್ಞಾನ ತಿಮಿರ ವ್ಯಾಪ್ತಿಮ್",
+            "ಅಪಾಕೃತ್ಯ ಯಥಾ ಯಥಮ್ |",
+            "ಜಿನಶಾಸನ ಮಾಹಾತ್ಮ್ಯ",
+            "ಪ್ರಕಾಶಃ ಸ್ಯಾತ್ ಪ್ರಭಾವನಾ ||೧೮||"
+          ],
+          "en": [
+            "Ajnaana Timira Vyaaptim",
+            "Apaakrutya Yathaa Yatham |",
+            "Jinashaasana Maahaatmya",
+            "Prakaashah Syaat Prabhaavanaa ||18||"
+          ]
+        },
+        "tags": [
+          "Ratnakaranda Shravakachara",
+          "Samantabhadra",
+          "Prabhavana",
+          "Jina Shasana"
+        ],
+        "videos": [],
+        "images": []
+      }
+    ]
+  },
+  {
     "id": "f5cjfa",
     "num": 1,
     "type": "insert",
