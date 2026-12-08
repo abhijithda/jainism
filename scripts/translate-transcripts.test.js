@@ -125,6 +125,49 @@ describe('glossary', () => {
         expect(kn(['मिथ्यात्व और मिथ्या दृष्टि']).sort()).toEqual(['ಮಿಥ್ಯಾತ್ವ', 'ಮಿಥ್ಯಾದೃಷ್ಟಿ'].sort());
     });
 
+    test('for a Kannada-spoken video a term is found in any of its spellings (two words, joined, samyak), and written in the book\u2019s form', () => {
+        const gl = T.loadGlossary(path.join(__dirname, 'glossary.json'));
+        const en = texts => T.termsFor(gl, texts, 'kn').map(t => t.en).sort();
+        expect(en(['ಸಮ್ಯಗ್ ದೃಷ್ಟಿ ಇರುವವರು'])).toEqual(['Samyag Drishti']);
+        expect(en(['ಸಮ್ಯಗ್ದೃಷ್ಟಿ ಇರುವವರು'])).toEqual(['Samyag Drishti']);
+        expect(en(['ಸಮ್ಯಕ್ ದೃಷ್ಟಿ ಇರುವವರು'])).toEqual(['Samyag Drishti']);
+        expect(en(['ಸಮ್ಯಗ್ದರ್ಶನ ಮತ್ತು ಸಮ್ಯಕ್ ಜ್ಞಾನ'])).toEqual(['Samyag Darshan', 'Samyag Jnana']);
+        expect(en(['ಮಿಥ್ಯಾ ದೃಷ್ಟಿ'])).toEqual(['Mithya Drishti']);
+        const p = T.buildPrompt({ source: 'kn', targets: ['en'], items: [{ i: 0, t: 'ಸಮ್ಯಗ್ದೃಷ್ಟಿ' }], before: [], terms: T.termsFor(gl, ['ಸಮ್ಯಗ್ದೃಷ್ಟಿ'], 'kn') });
+        expect(p).toMatch(/ಸಮ್ಯಗ್ ದೃಷ್ಟಿ \| ಸಮ್ಯಗ್ದೃಷ್ಟಿ .* -> English: Samyag Drishti/);
+        const toHindi = T.buildPrompt({ source: 'hi', targets: ['kn', 'en'], items: [{ i: 0, t: 'सम्यक दृष्टि' }], before: [], terms: T.termsFor(gl, ['सम्यक दृष्टि']) });
+        expect(toHindi).toMatch(/-> Kannada: ಸಮ್ಯಗ್ ದೃಷ್ಟಿ \| English: Samyag Drishti/);                  // what is WRITTEN is the one canonical form
+        expect(toHindi).not.toMatch(/ಸಮ್ಯಕ್ದೃಷ್ಟಿ/);
+    });
+
+    test('knAlso is carried by the glossary loader, and every variant is Kannada and not another entry\u2019s spelling', () => {
+        const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'glossary.json'), 'utf8')).terms;
+        const mains = new Set(raw.map(e => e.kn));
+        const seen = new Map();
+        for (const e of raw.filter(x => x.knAlso)) {
+            for (const v of e.knAlso) {
+                expect(v).toMatch(/[\u0C80-\u0CFF]/);
+                expect(v).not.toBe(e.kn);
+                expect(mains.has(v)).toBe(false);
+                expect(seen.has(v)).toBe(false);                                  // two entries must not claim the same spelling
+                seen.set(v, e.kn);
+            }
+        }
+        expect(seen.size).toBeGreaterThan(8);
+        expect(T.normalizeGlossary({ terms: [{ hi: ['क'], kn: 'ಕ', knAlso: ['ಖ', '', 5] }] })[0].knAlso).toEqual(['ಖ']);
+    });
+
+    test('Samyag Drishti / Darshan / Jnana (voiced: samyag) and Samyak Charitra / Samyaktva (unvoiced: samyak) are separate entries and do not pull each other in', () => {
+        const gl = T.loadGlossary(path.join(__dirname, 'glossary.json'));
+        const en = texts => T.termsFor(gl, texts).map(t => t.en).sort();
+        expect(en(['यह सम्यक दृष्टि है'])).toEqual(['Samyag Drishti']);
+        expect(en(['सम्यग्दर्शन के बिना'])).toEqual(['Samyag Darshan']);
+        expect(en(['सम्यक दर्शन और सम्यक ज्ञान'])).toEqual(['Samyag Darshan', 'Samyag Jnana']);
+        expect(en(['सम्यक् चारित्र का पालन'])).toEqual(['Samyak Charitra']);
+        expect(en(['सम्यक्त्व की प्राप्ति'])).toEqual(['Samyaktva']);
+        expect(en(['सम्यग्दर्शनज्ञानचारित्राणि'])).toEqual(['Samyag Darshan']);                 // the Tattvartha Sutra compound: its start is the entry
+    });
+
     test('every "not" word of the real glossary starts like one of the entry\u2019s own spellings (otherwise it could never matter)', () => {
         const raw = JSON.parse(fs.readFileSync(path.join(__dirname, 'glossary.json'), 'utf8')).terms;
         const withNot = raw.filter(e => e.not);
