@@ -322,41 +322,59 @@
     "source": "captions",
     "cues": 23,
     "minutes": 2,
-    "alt": []
+    "alt": [
+      "kn",
+      "en"
+    ]
   },
   "qRBGURJp2CI": {
     "lang": "hi-orig",
     "source": "captions",
     "cues": 20,
     "minutes": 2,
-    "alt": []
+    "alt": [
+      "kn",
+      "en"
+    ]
   },
   "r0HCcfrBNlo": {
     "lang": "hi-orig",
     "source": "captions",
     "cues": 16,
     "minutes": 2,
-    "alt": []
+    "alt": [
+      "kn",
+      "en"
+    ]
   },
   "tfqcc_vpTOg": {
     "lang": "hi-orig",
     "source": "captions",
     "cues": 641,
     "minutes": 74,
-    "alt": []
+    "alt": [
+      "kn",
+      "en"
+    ]
   },
   "u5wU3JpUrEc": {
     "lang": "hi-orig",
     "source": "captions",
     "cues": 68,
     "minutes": 7,
-    "alt": []
+    "alt": [
+      "kn",
+      "en"
+    ]
   },
   "zZIDujtOtkA": {
     "lang": "hi-orig",
     "source": "captions",
     "cues": 49,
     "minutes": 5,
-    "alt": []
+    "alt": [
+      "kn",
+      "en"
+    ]
   }
 }

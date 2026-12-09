@@ -115,7 +115,11 @@
         [301, "ಸಸ್ಯಗಳ ರಸಗಳು. ಈಗ ಸಸ್ಯಗಳ ರಸವನ್ನು ನೀವು ಹೇಗೆ"],
         [307, "ಎಣಿಸುತ್ತೀರಿ? ಸಸ್ಯದ ರಸದಲ್ಲಿ ಎಷ್ಟು ಭೇದಗಳಾಗುತ್ತವೆ? ಕಬ್ಬಿನ ರಸ, ದಾಳಿಂಬೆ ರಸ, ಮಾವಿನ"],
         [315, "ರಸ, ಜಗತ್ತಿನ ಎಲ್ಲಾ ರಸಗಳು, ಅವೆಲ್ಲವೂ ಒಂದರಲ್ಲೇ"],
-        [322, "ಬರುತ್ತವೆ. 28ರ ಲೆಕ್ಕ ಹಾಕಬೇಡಿ, ಅಡ್ಡಾದಿಡ್ಡಿ ಎಣಿಕೆ ಮಾಡಬೇಡಿ, ಒಂದರಲ್ಲೇ"]
+        [322, "ಬರುತ್ತವೆ. 28ರ ಲೆಕ್ಕ ಹಾಕಬೇಡಿ, ಅಡ್ಡಾದಿಡ್ಡಿ ಎಣಿಕೆ ಮಾಡಬೇಡಿ, ಒಂದರಲ್ಲೇ"],
+        [329, "ಬರುತ್ತದೆ ಮತ್ತು ನಂತರ ಗೋರಸ ತಮ ಮತ್ತು ಮೂರು ಪ್ರಕಾರಗಳ"],
+        [335, "ಗೋರಸ ಹಾಲು ಮೊಸರು ಮತ್ತು ತುಪ್ಪವಾಯಿತು"],
+        [342, "ಪಂಚಾಮೃತ ತಲೆಕೆಡಿಸಿಕೊಳ್ಳುವ ಅಗತ್ಯವೇನಿದೆ ಇದು ಆಯಿತು"],
+        [348, "ಪಂಚಾಮೃತ ಈ ರೀತಿಯಾಗಿ ಈ ವಿವರಣೆ ಬರುತ್ತದೆ ಮತ್ತು"]
       ]
     },
     {
@@ -173,7 +177,11 @@
         [301, "juices of plants. Now, how will you count the juices"],
         [307, "of plants? How many varieties of plant juices can there be? Sugarcane juice, pomegranate juice, mango"],
         [315, "juice, all the juices of the world, all that will come"],
-        [322, "under one. Do not count 28, do not do haphazard counting, under one"]
+        [322, "under one. Do not count 28, do not do haphazard counting, under one"],
+        [329, "will come and then Gorasa Tama and three types of"],
+        [335, "Gorasa milk curd and ghee became"],
+        [342, "Panchamruta what is the need to crack your head this became"],
+        [348, "Panchamruta in this way this description comes and"]
       ]
     }
   ]
