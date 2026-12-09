@@ -108,7 +108,8 @@ function normalizeGlossary(raw) {
         const kn = typeof (e && e.kn) === 'string' && e.kn.trim() ? e.kn.normalize('NFC').trim() : undefined;
         const en = typeof (e && e.en) === 'string' && e.en.trim() ? e.en.normalize('NFC').trim() : undefined;
         const not = (Array.isArray(e && e.not) ? e.not : []).filter(v => typeof v === 'string' && v.trim()).map(v => v.normalize('NFC').trim());
-        if (hi.length && (kn || en)) out.push({ hi, kn, en, ...(not.length ? { not } : {}) });
+        const knAlso = (Array.isArray(e && e.knAlso) ? e.knAlso : []).filter(v => typeof v === 'string' && v.trim()).map(v => v.normalize('NFC').trim());
+        if (hi.length && (kn || en)) out.push({ hi, kn, en, ...(knAlso.length ? { knAlso } : {}), ...(not.length ? { not } : {}) });
     }
     return out;
 }
@@ -120,8 +121,8 @@ function loadGlossary(file) {
 const WORD_SPLIT = /[\s,.;:!?।॥"'()\-\u2013\u2014]+/;
 
 /** The spelling(s) with which an entry is looked for in a text spoken in `source`: Hindi spellings for Hindi, the Kannada
- *  or English spelling for videos spoken in those languages. */
-const spellingsOf = (e, source) => (source === 'hi' ? e.hi : (e[source] ? [e[source]] : []));
+ *  spelling (and its `knAlso` variants: joined, samyak/samyag) or the English spelling for videos spoken in those languages. */
+const spellingsOf = (e, source) => (source === 'hi' ? e.hi : (e[source] ? [e[source], ...(source === 'kn' ? (e.knAlso || []) : [])] : []));
 
 /** The glossary entries that occur in the texts, looked up by the spelling of the language the texts are in (`source`,
  *  default Hindi). A one-word spelling matches the start of a word (so "अभिषेक" also finds "अभिषेकों", ಅಭಿಷೇಕ finds
