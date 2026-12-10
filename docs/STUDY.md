@@ -100,7 +100,8 @@ key by design; this report is the same kind of step, and could be added to its P
   regenerates the copy and `book-view-study-css.test.js` fails if the two drift apart). **A4 / A3** keep their real-size two-page spread and simply scroll sideways in
   the room that is left; their pinned Prev / Next bar is re-centred in it. Closing the panel gives the pages back.
   It stays an **overlay** on narrower windows and phones, and when the panel is dragged so wide that less than 560px
-  would be left for the page. It follows the panel's width, the window size, the view and the paper size while open.
+  would be left for the page. It follows the panel's width, the window size, the view, the paper size and full screen (the header is hidden there, so the
+  panel starts at the top, and the Exit full screen button moves to the left of the panel) while open.
   The Ask panel is still always an overlay.
 * **Width like the Ask panel:** drag the panel's left edge (arrow keys too, double-click or Home resets) or use
   the width button (wider / narrower, hidden on phones). The width is the same saved setting as the Ask panel's.

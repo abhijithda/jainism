@@ -447,6 +447,30 @@ describe('layout, buttons and icons', () => {
         delete document.body.dataset.paperSize;
     });
 
+    test('full screen hides the header, so the panel then starts at the top and starts under the header again afterwards', async () => {
+        boot();
+        window.innerWidth = 1400;
+        showView('scroll-container', 'book-container');
+        const header = document.querySelector('.app-header');
+        header.style.position = 'sticky';
+        header.getBoundingClientRect = () => ({ top: 0, bottom: 59, height: 59 });
+        panel.openStudy();
+        expect(document.body.style.getPropertyValue('--study-top')).toBe('59px');
+        header.getBoundingClientRect = () => ({ top: -59, bottom: 0, height: 59 });   // full screen slides the header away
+        document.body.classList.add('zen-mode');
+        await settle();
+        expect(document.body.style.getPropertyValue('--study-top')).toBe('0px');
+        header.getBoundingClientRect = () => ({ top: 0, bottom: 59, height: 59 });
+        document.body.classList.remove('zen-mode');
+        await settle();
+        expect(document.body.style.getPropertyValue('--study-top')).toBe('59px');
+        expect(document.body.classList.contains('study-open')).toBe(true);              // lets the Exit full screen button step aside
+        expect(document.body.style.getPropertyValue('--study-panel-w')).toBe('420px');
+        panel.closeStudy();
+        expect(document.body.classList.contains('study-open')).toBe(false);
+        expect(document.body.style.getPropertyValue('--study-panel-w')).toBe('');
+    });
+
     test('there is one primary button: Show before the passages are open, I got it after (and Hide is a quiet link)', () => {
         boot();
         tickBlock(devaBlock().id);

@@ -183,12 +183,16 @@ function syncPush() {
     const { push, single } = layoutWanted();
     const px = push ? `${currentPanelWidth()}px` : '';
     const top = push ? `${headerHeight()}px` : '';
-    if (push === body.classList.contains('study-push') && single === body.classList.contains('study-single')
-        && body.style.getPropertyValue('--study-push') === px && body.style.getPropertyValue('--study-top') === top) return;
+    const open = drawerOpen();
+    const panelW = open ? `${currentPanelWidth()}px` : '';
+    if (push === body.classList.contains('study-push') && single === body.classList.contains('study-single') && open === body.classList.contains('study-open')
+        && body.style.getPropertyValue('--study-push') === px && body.style.getPropertyValue('--study-top') === top
+        && body.style.getPropertyValue('--study-panel-w') === panelW) return;
     const anchor = isShown('scroll-container') ? readingAnchor() : null;
     body.classList.toggle('study-push', push);
     body.classList.toggle('study-single', single);
-    [['--study-push', px], ['--study-top', top]].forEach(([k, v]) => (push ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
+    body.classList.toggle('study-open', open);          // ppush or overlay: the Exit full screen button stands clear of the panel
+    [['--study-push', px], ['--study-top', top], ['--study-panel-w', panelW]].forEach(([k, v]) => (v ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
     restoreAnchor(anchor);
     if (isShown('book-container')) notifyLayoutChanged();   // the book re-measures its pages for the room it now has
 }
@@ -657,7 +661,9 @@ function buildDrawer() {
         const watcher = new MutationObserver(syncPush);
         watcher.observe(drawer, { attributes: true, attributeFilter: ['style'] });
         ['scroll-container', 'book-container'].forEach(id => { const c = $(id); if (c) watcher.observe(c, { attributes: true, attributeFilter: ['style'] }); });
-        watcher.observe(document.body, { attributes: true, attributeFilter: ['data-paper-size'] });   // A4 / A3 <-> Dynamic
+        // A4 / A3 <-> Dynamic, and full screen (zen-mode hides the header, so the panel starts at the top). syncPush only
+        // acts when something changed, so its own class changes on the body do not loop.
+        watcher.observe(document.body, { attributes: true, attributeFilter: ['data-paper-size', 'class'] });
     }
 
     const nudge = el('div', 'study-nudge');
