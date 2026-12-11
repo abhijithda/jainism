@@ -69,6 +69,21 @@ body[data-paper-size="a3"] #scroll-container {
     align-items: flex-start;
 }
 
+/* With read tracking on, the tick circle sits in the row's bottom-right
+   corner (8px from the edge, 20-28px wide). On a wide screen the row's
+   right padding only just clears it and on a phone (4px / 8px padding) not
+   at all, so the end of the last line ran under the circle. Only that LAST
+   line needs room, so instead of narrowing every line, the last paragraph of
+   the last text column ends with an invisible word-joiner plus 28px of
+   inline padding: the last word drops to a new line only when it would end
+   under the tick. Rows with a video or photo are skipped (their last
+   element is not text in the corner). */
+body.show-read-tracking .block-row:has(.col-media:empty)
+    :is(.col-kn, .col-en, .col-hi):not(:has(~ :is(.col-kn, .col-en, .col-hi))) p:last-child::after {
+    content: "\2060";
+    padding-right: 28px;
+}
+
 /* Padding for non-row elements */
 .card > *:not(.block-row) {
     padding-left: 25px;
