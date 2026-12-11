@@ -286,7 +286,7 @@ async function init() {
     initSync({
         data,
         onApplied: changed => {
-            if (changed.study) refreshStudyLog();
+            if (changed.study || changed.answers) refreshStudyLog();
             if (currentScreen === 'home') refreshHomeView();
         },
     }).catch(err => console.warn('Sync unavailable:', err));

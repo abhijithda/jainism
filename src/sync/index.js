@@ -11,7 +11,7 @@ import { repaintReadTicks } from '../core/read-tick.js';
 import { getReadBlocks, countTrackableBlocks, updateProgressDisplay } from '../core/read-tracking.js';
 
 /**
- * @param {{data: Array, onApplied?: (changed:{read:boolean, study:boolean}) => void}} args
+ * @param {{data: Array, onApplied?: (changed:{read:boolean, study:boolean, answers:boolean}) => void}} args
  *   onApplied: called after another device's ticks / study answers were stored here (refresh Home, the study panel…)
  */
 export async function initSync({ data, onApplied = () => {} }) {

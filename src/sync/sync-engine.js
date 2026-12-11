@@ -84,7 +84,7 @@ export function createSyncEngine({ storage, auth, drive, isKnownId, onApplied, o
             state.lastSyncAt = now();
             saveState();
             setStatus('synced');
-            if ((res.changed.read || res.changed.study) && onApplied) onApplied(res.changed);
+            if ((res.changed.read || res.changed.study || res.changed.answers) && onApplied) onApplied(res.changed);
         } catch (e) {
             if (e && e.status === 401) { auth.forget(); setStatus('needs-signin'); armReconnect(); }
             else if (!online()) setStatus('offline');
@@ -113,6 +113,8 @@ export function createSyncEngine({ storage, auth, drive, isKnownId, onApplied, o
         const stamp = fn => { saveMeta(fn(loadMeta(storage)), storage); schedule(); };
         doc.addEventListener('pooja:block-read', e => { const id = e.detail && e.detail.blockId; if (id) stamp(m => stampRead(m, id, now())); });
         doc.addEventListener('pooja:study-logged', e => { const id = e.detail && e.detail.id; if (id) stamp(m => stampStudy(m, id, now())); });
+        // Typed answers carry their own times, so there is nothing to stamp: a change only needs to be pushed.
+        doc.addEventListener('pooja:study-answers-changed', () => { if (!applying) schedule(); });
         doc.addEventListener('pooja:settings-saved', e => {
             if (applying) return;
             const keys = ((e.detail && e.detail.keys) || []).filter(k => SYNCED_PREFS.includes(k));

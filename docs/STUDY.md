@@ -20,7 +20,8 @@ that says why (a locked switch is used instead of a disabled one, which would ig
 4. The reader types an answer (optional), taps **Show what the FAQs say** and sees the
    FAQs' own passages, word for word, each with a chip that opens it in the FAQs. (Until then a
    line under the answer box says to compare with the FAQs to finish.)
-5. **I got it** (the one green button now) removes the question and it is not asked again. **Review later**
+5. **I got it** (the one green button now, once the passages are open **or** "Check my answer" has given its comment,
+   which already compared the answer with them; a check that failed does not offer it) removes the question and it is not asked again. **Review later**
    keeps it in a "To review" list at the bottom of the panel, to **Practise again**. **Hide what the FAQs say**
    is a quiet link under the buttons.
 
@@ -100,11 +101,17 @@ key by design; this report is the same kind of step, and could be added to its P
   regenerates the copy and `book-view-study-css.test.js` fails if the two drift apart). **A4 / A3** keep their real-size two-page spread and simply scroll sideways in
   the room that is left; their pinned Prev / Next bar is re-centred in it. Closing the panel gives the pages back.
   It stays an **overlay** on narrower windows and phones, and when the panel is dragged so wide that less than 560px
-  would be left for the page. It follows the panel's width, the window size, the view and the paper size while open.
+  would be left for the page. It follows the panel's width, the window size, the view, the paper size and full screen (the header is hidden there, so the
+  panel starts at the top, and the Exit full screen button moves to the left of the panel) while open.
   The Ask panel is still always an overlay.
 * **Width like the Ask panel:** drag the panel's left edge (arrow keys too, double-click or Home resets) or use
   the width button (wider / narrower, hidden on phones). The width is the same saved setting as the Ask panel's.
 * **Touch:** on phones and touch screens the buttons, the close button and the chip's dismiss button are at least 44px tall.
+* **Esc does one thing per press**, the innermost first, so it never also leaves full screen or closes a menu. With
+  focus in the panel: an open "Delete?" question is cancelled; else the answer box is left (the typed text stays and
+  focus stays in the panel); else the panel closes. With focus on the page: the page's own Esc comes first (a menu
+  closes, full screen is left) and the panel closes only when that press did nothing else (the next press closes it).
+  The panel's Esc handler replaces itself if `initStudy` runs again, so listeners never stack.
 * **Focus:** closing the panel puts focus back on the Study button (on a phone, the progress ring, where Study lives).
   Opening the Ask panel closes Study without taking focus.
 * **Language:** the wording of each question follows the languages selected in Settings (`WORDING` in
@@ -125,11 +132,15 @@ key by design; this report is the same kind of step, and could be added to its P
   answers on this device** (on by default), turns saving the text off; the status is still recorded. **Show only
   \u201CReview\u201D** filters the list. Questions finished before this existed show with their status and no tries.
   Typed answers live in `localStorage` `studyAnswers` (at most 5 tries per question, 300 questions, 2000 characters per
-  answer) and are **not synced**: they stay on the device. Only the Got it / Review status goes through sync. A reset of
-  the statuses is not offered, because sync cannot carry a deletion (the other device would send it back).
+  answer and 1,000,000 characters in all: the oldest questions go first). **They are synced** with the Got it / Review
+  status when the reader is signed in (the `answers` part of the Drive file, see `docs/SYNC.md`): every try from every
+  device is kept (a try is told by its time), so a phone and a laptop add to one History, and **Delete answers** travels
+  as a time (`cleared`) that removes older typed text on every device, but not an answer typed after it. The "Keep my
+  typed answers" checkbox is a per-device choice and is not synced. A reset of the statuses is not offered, because
+  sync cannot carry a deletion of those (the other device would send them back).
 * **Which reading counts:** a question is *triggered* by ticking a block now, but it may draw on anything marked
-  read on this device, from earlier sessions too (read ticks live in `localStorage`). Nothing is synced between
-  devices: that would need accounts (see the to-do board).
+  read on this device, from earlier sessions too (read ticks live in `localStorage`; with Google sign-in they follow the
+  reader to other devices, see `docs/SYNC.md`).
 
 ## Where questions come from (no AI needed)
 
@@ -183,7 +194,7 @@ What is sent: the reader's answer (for a check) and the passages. The buttons' t
 | File | Role |
 | --- | --- |
 | `src/study/study-questions.js` | Pure: topic model, comparisons, question building |
-| `src/study/study-answers.js` | The reader's typed answers and tries for History (localStorage `studyAnswers`; this device only, not synced) |
+| `src/study/study-answers.js` | The reader's typed answers and tries for History (localStorage `studyAnswers`; synced, with the merge of two devices' tries) |
 | `src/study/study-log.js` | What the reader answered (localStorage `studyLog`: ids and "got"/"again" only, no book text) |
 | `src/study/study-ai.js` | Prompts and validation for the optional AI parts |
 | `src/study/study-config.js` | Reads and checks the book's settings; `loadStudyConfig()` |

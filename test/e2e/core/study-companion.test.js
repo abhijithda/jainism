@@ -327,3 +327,58 @@ test('History: a finished question is listed with the typed answer, and Try agai
     await page.locator('#study-body .study-hrow-head').first().click();
     await expect(page.locator('#study-body')).toContainText('worshipping devas as equal to Tirthankar');
 });
+
+test('full screen: the header slides away, so the panel starts at the top; leaving full screen puts it under the header again', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await startStudy(page, 'scroll');
+    await page.locator('#study-btn').click();
+    const header = await page.locator('.app-header').boundingBox();
+    expect((await page.locator('#study-drawer').boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    await page.locator('#zen-mode-btn').click();
+    await expect.poll(async () => (await page.locator('#study-drawer').boundingBox()).y).toBeLessThanOrEqual(1);
+    expect(await hasClass(page.locator('body'), 'study-push')).toBe(true);     // the page still makes room for it
+    const exit = await page.locator('#zen-exit-btn').boundingBox();
+    expect(exit.x + exit.width).toBeLessThanOrEqual((await page.locator('#study-drawer').boundingBox()).x);   // the button is not under the panel
+    await page.locator('#zen-exit-btn').click();
+    await expect.poll(async () => (await page.locator('#study-drawer').boundingBox()).y).toBeGreaterThanOrEqual(header.height - 1);
+});
+
+test('Esc does one thing per press: leaves the answer box, then closes the panel; in full screen it never does both', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await startStudy(page, 'scroll');
+    const tick = page.locator(`#${devaBlock.id} .read-tick`);
+    await tick.scrollIntoViewIfNeeded();
+    await tick.click();                                                        // a question is now waiting
+    await page.locator('#study-btn').click();
+    const drawer = page.locator('#study-drawer');
+    const box = page.locator('#study-body .study-answer').first();
+    await box.fill('half an answer');
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeVisible();                                       // the first Esc only left the box
+    await expect(box).toHaveValue('half an answer');
+    await expect(box).not.toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();                                         // the next one closes the panel
+
+    // Full screen with the panel open: Esc from the panel closes the panel and stays in full screen; the next one leaves it.
+    await page.locator('#study-btn').click();
+    await page.locator('#zen-mode-btn').click();
+    await expect(page.locator('.app-header')).toBeHidden();
+    await page.locator('#study-drawer .ai-close').focus();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+    await expect(page.locator('.app-header')).toBeHidden();                    // still in full screen
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.app-header')).toBeVisible();                   // now it is left
+
+    // Focus on the page, panel open, full screen: Esc leaves full screen only; the panel stays until the next press.
+    await page.locator('#study-btn').click();
+    await page.locator('#zen-mode-btn').click();
+    await expect(page.locator('.app-header')).toBeHidden();
+    await page.locator('#scroll-container').click({ position: { x: 5, y: 200 } });   // focus goes to the page
+    await page.keyboard.press('Escape');
+    await expect(page.locator('.app-header')).toBeVisible();
+    await expect(drawer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(drawer).toBeHidden();
+});

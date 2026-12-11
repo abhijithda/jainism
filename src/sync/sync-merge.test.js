@@ -46,8 +46,8 @@ describe('mergeDocs', () => {
         expect(M.isValidPref('langs', ['kn', 'kn'])).toBe(false);          // no duplicates
         expect(M.isValidPref('langs', [])).toBe(false);
         const m = M.mergeDocs(null, { read: { a: [2, 1], b: 'x', c: [1, -3] }, study: { q: { status: 'hax', desc: d, t: 1 } }, prefs: { fontScale: [99, 1], evil: [1, 1], paperSize: ['a9', 1] } });
-        expect(m).toEqual({ v: 1, read: {}, study: {}, prefs: {} });
-        expect(M.mergeDocs('nope', undefined)).toEqual({ v: 1, read: {}, study: {}, prefs: {} });
+        expect(m).toEqual({ v: 2, read: {}, study: {}, answers: {}, prefs: {} });
+        expect(M.mergeDocs('nope', undefined)).toEqual({ v: 2, read: {}, study: {}, answers: {}, prefs: {} });
     });
 });
 
@@ -63,7 +63,7 @@ describe('localDoc / applyDocToLocal', () => {
         const merged = { v: 1, read: { a: [1, 0], b: [1, 5], gone: [1, 5], c: [0, 6] }, study: {}, prefs: {} };
         const res = M.applyDocToLocal(merged, localStorage, M.emptyMeta(), { isKnownId: id => id !== 'gone' });
         expect(JSON.parse(localStorage.getItem('readBlocks')).sort()).toEqual(['a', 'b']);
-        expect(res.changed).toEqual({ read: true, study: false });
+        expect(res.changed).toEqual({ read: true, study: false, answers: false });
         expect(res.meta.read).toEqual({ b: 5, c: 6 });
         expect(M.applyDocToLocal(merged, localStorage, res.meta, { isKnownId: id => id !== 'gone' }).changed.read).toBe(false);
     });
@@ -103,5 +103,63 @@ describe('settings sync', () => {
         const next = M.applyPrefs(doc, meta);
         expect(loadSettings().fontScale).toBe(1.5);
         expect(next.prefs.fontScale).toBe(9);
+    });
+});
+
+describe('typed answers', () => {
+    const tryAt = (at, text, status = 'got') => ({ at, text, status });
+    const entry = (tries, extra = {}) => ({ kind: 'compare', title: 'Deva vs Loka', desc: { type: 'compare', a: 'x', b: 'y' }, tries, ...extra });
+
+    test('a document from Drive is cleaned: bad answers, bad tries and a bad `cleared` are dropped', () => {
+        const doc = M.normalizeDoc({ answers: {
+            ok: entry([tryAt(1, 'typed')], { cleared: 5 }),
+            noTries: { kind: 'compare', title: 't' },
+            badKind: { kind: 'zzz', title: 't', tries: [] },
+            mixed: entry([tryAt(2, 'fine'), { at: 'x', text: 'no', status: 'got' }, { at: 3, text: 'no', status: 'maybe' }], { cleared: 'later' }),
+        } });
+        expect(Object.keys(doc.answers).sort()).toEqual(['mixed', 'ok']);
+        expect(doc.answers.mixed.tries).toHaveLength(1);
+        expect(doc.answers.mixed.cleared).toBeUndefined();
+        expect(doc.answers.ok.cleared).toBe(5);
+    });
+
+    test('an older document without answers is still valid', () => {
+        const doc = M.normalizeDoc({ v: 1, read: { a: [1, 4] }, study: {}, prefs: {} });
+        expect(doc.answers).toEqual({});
+        expect(doc.read.a).toEqual([1, 4]);
+    });
+
+    test('local answers travel in the document, and the same tries on two devices merge into one history', () => {
+        localStorage.setItem('studyAnswers', JSON.stringify({ q1: entry([tryAt(1, 'on the phone')]) }));
+        const local = M.localDoc(localStorage, M.emptyMeta());
+        expect(local.answers.q1.tries[0].text).toBe('on the phone');
+        const remote = { v: 2, answers: { q1: entry([tryAt(2, 'on the laptop')]), q2: entry([tryAt(3, 'only there')]) } };
+        const merged = M.mergeDocs(local, remote);
+        expect(merged.answers.q1.tries.map(t => t.text)).toEqual(['on the phone', 'on the laptop']);
+        expect(Object.keys(merged.answers)).toEqual(['q1', 'q2']);
+        expect(JSON.stringify(M.mergeDocs(remote, local))).toBe(JSON.stringify(merged));
+    });
+
+    test('applying a merged document stores the answers once, and reports that they changed only when they did', () => {
+        const merged = M.mergeDocs({ answers: { q1: entry([tryAt(1, 'typed')]) } }, null);
+        const res = M.applyDocToLocal(merged, localStorage, M.emptyMeta());
+        expect(res.changed.answers).toBe(true);
+        expect(JSON.parse(localStorage.getItem('studyAnswers')).q1.tries[0].text).toBe('typed');
+        expect(M.applyDocToLocal(merged, localStorage, res.meta).changed.answers).toBe(false);
+    });
+
+    test('a deletion on one device wins over older typed text from the other', () => {
+        const here = { answers: { q: entry([tryAt(10, '')], { cleared: 50 }) } };
+        const there = { answers: { q: entry([tryAt(10, 'still has the text')]) } };
+        const merged = M.mergeDocs(here, there);
+        expect(merged.answers.q.tries[0].text).toBe('');
+        expect(merged.answers.q.cleared).toBe(50);
+    });
+
+    test('documents that only differ in the answers are not equal (so a change is uploaded)', () => {
+        const a = { answers: { q: entry([tryAt(1, 'x')]) } };
+        const b = { answers: { q: entry([tryAt(1, 'y')]) } };
+        expect(M.docsEqual(a, b)).toBe(false);
+        expect(M.docsEqual(a, JSON.parse(JSON.stringify(a)))).toBe(true);
     });
 });
