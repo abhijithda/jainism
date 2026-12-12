@@ -1,4 +1,4 @@
-const { loadAnswers, saveAnswers, recordTry, clearText, mergeAnswers, cleanEntry, capAnswers, hasText, keepAnswers, setKeepAnswers, MAX_TRIES, MAX_QUESTIONS, MAX_TEXT, MAX_TOTAL_TEXT } = require('./study-answers.js');
+const { loadAnswers, saveAnswers, recordTry, clearText, mergeAnswers, cleanEntry, capAnswers, hasText, MAX_TRIES, MAX_QUESTIONS, MAX_TEXT, MAX_TOTAL_TEXT } = require('./study-answers.js');
 
 const mem = () => { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); } }; };
 const meta = { kind: 'compare', title: 'Deva vs Loka', desc: { type: 'compare', a: 'x', b: 'y' } };
@@ -75,13 +75,13 @@ test('a try with a bad status or an unknown kind is ignored', () => {
     expect(recordTry({}, 'q', { kind: 'nope', title: 't' }, t(1))).toEqual({});
 });
 
-test('keeping typed answers is on by default and can be switched off', () => {
-    const storage = mem();
-    expect(keepAnswers(storage)).toBe(true);
-    setKeepAnswers(storage, false);
-    expect(keepAnswers(storage)).toBe(false);
-    setKeepAnswers(storage, true);
-    expect(keepAnswers(storage)).toBe(true);
+
+test('two tries of one question never share a time, even when recorded in the same millisecond', () => {
+    let map = recordTry({}, 'q1', meta, t(100, 'got', 'first'));
+    map = recordTry(map, 'q1', meta, t(100, 'got', 'second'));          // same clock reading
+    map = recordTry(map, 'q1', meta, t(50, 'got', 'third'));            // a clock that went back
+    expect(map.q1.tries.map(x => x.at)).toEqual([100, 101, 102]);
+    expect(map.q1.tries.map(x => x.text)).toEqual(['first', 'second', 'third']);
 });
 
 test('deleting answers remembers when, and a new try after that keeps its text', () => {

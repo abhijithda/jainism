@@ -131,12 +131,12 @@ key by design; this report is the same kind of step, and could be added to its P
   **Delete all answers** does it for every question; the tries and their status stay. A checkbox, **Keep my typed
   answers on this device** (on by default), turns saving the text off; the status is still recorded. **Show only
   \u201CReview\u201D** filters the list. Questions finished before this existed show with their status and no tries.
-  Typed answers live in `localStorage` `studyAnswers` (at most 5 tries per question, 300 questions, 2000 characters per
-  answer and 1,000,000 characters in all: the oldest questions go first). **They are synced** with the Got it / Review
+  Typed answers live in `localStorage` `studyAnswers` (at most 10 tries per question, 300 questions, 5000 characters per
+  answer, which the answer box also stops at, and 1,000,000 characters in all: the oldest questions go first). **They are synced** with the Got it / Review
   status when the reader is signed in (the `answers` part of the Drive file, see `docs/SYNC.md`): every try from every
   device is kept (a try is told by its time), so a phone and a laptop add to one History, and **Delete answers** travels
   as a time (`cleared`) that removes older typed text on every device, but not an answer typed after it. The "Keep my
-  typed answers" checkbox is a per-device choice and is not synced. A reset of the statuses is not offered, because
+  typed answers" checkbox is the synced setting `studyKeepAnswers` (default on), so the choice follows the reader. A reset of the statuses is not offered, because
   sync cannot carry a deletion of those (the other device would send them back).
 * **Which reading counts:** a question is *triggered* by ticking a block now, but it may draw on anything marked
   read on this device, from earlier sessions too (read ticks live in `localStorage`; with Google sign-in they follow the
@@ -202,7 +202,7 @@ What is sent: the reader's answer (for a check) and the passages. The buttons' t
 | `src/study/study-panel.js` / `.css` | Button, nudge, panel, push layout, setting; reuses the assistant drawer's look |
 | `src/core/icons.js` | The SVG icons the panel uses (school, sparkles, check, refresh, eye, eye-off, x, arrows-diagonal) |
 | `src/core/read-tick.js` | Fires `pooja:block-read` (`{blockId, read}`) on every tick click |
-| `src/core/settings.js` | `studyCompanion` (boolean, default false) |
+| `src/core/settings.js` | `studyCompanion` (boolean, default false) and `studyKeepAnswers` (boolean, default true; synced) |
 
 Panel state (open, pending questions) survives a reload in `sessionStorage` (this tab only).
 The panel is an overlay (a push in the scroll view on wide windows, see above) and is never printed.

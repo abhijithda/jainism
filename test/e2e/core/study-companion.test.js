@@ -382,3 +382,19 @@ test('Esc does one thing per press: leaves the answer box, then closes the panel
     await page.keyboard.press('Escape');
     await expect(drawer).toBeHidden();
 });
+
+test('full screen: peeking the header open puts the panel under it, and closing the peek puts it back at the top', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await startStudy(page, 'scroll');
+    await page.locator('#study-btn').click();
+    await page.locator('#zen-mode-btn').click();
+    const drawerTop = async () => (await page.locator('#study-drawer').boundingBox()).y;
+    await expect.poll(drawerTop).toBeLessThanOrEqual(1);
+    await page.locator('#zen-peek-btn').click();                               // the header comes back (no animation: it is display none -> flex)
+    await expect(page.locator('.app-header')).toBeVisible();
+    const header = await page.locator('.app-header').boundingBox();
+    await expect.poll(drawerTop).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    await page.locator('#zen-peek-btn').click();
+    await expect(page.locator('.app-header')).toBeHidden();
+    await expect.poll(drawerTop).toBeLessThanOrEqual(1);
+});

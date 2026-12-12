@@ -163,3 +163,22 @@ describe('typed answers', () => {
         expect(M.docsEqual(a, JSON.parse(JSON.stringify(a)))).toBe(true);
     });
 });
+
+describe('"Keep my typed answers" syncs like the other settings', () => {
+    test('it is one of the synced settings, must be a boolean, and the newer change wins', () => {
+        expect(M.SYNCED_PREFS).toContain('studyKeepAnswers');
+        expect(M.isValidPref('studyKeepAnswers', false)).toBe(true);
+        expect(M.isValidPref('studyKeepAnswers', 'no')).toBe(false);
+        const merged = M.mergeDocs({ prefs: { studyKeepAnswers: [true, 5] } }, { prefs: { studyKeepAnswers: [false, 9] } });
+        expect(merged.prefs.studyKeepAnswers).toEqual([false, 9]);
+    });
+
+    test('a value from Drive that is not a boolean is dropped', () => {
+        expect(M.normalizeDoc({ prefs: { studyKeepAnswers: ['yes', 3] } }).prefs.studyKeepAnswers).toBeUndefined();
+    });
+
+    test('its default is what the settings file gives a new reader (kept in step)', () => {
+        expect(M.DEFAULT_PREFS.studyKeepAnswers).toBe(true);
+        expect(require('../core/settings.js').loadSettings().studyKeepAnswers).toBe(true);
+    });
+});

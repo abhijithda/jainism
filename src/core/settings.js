@@ -126,6 +126,8 @@ export function loadSettings() {
         offline:      typeof saved?.offline      === 'boolean' ? saved.offline      : false,
         // Study companion (see study/): questions after a section is marked read. Off by default.
         studyCompanion: typeof saved?.studyCompanion === 'boolean' ? saved.studyCompanion : false,
+        // Keep what the reader types in the study panel (History). On by default; "Keep my typed answers" in History.
+        studyKeepAnswers: typeof saved?.studyKeepAnswers === 'boolean' ? saved.studyKeepAnswers : true,
         aiEngine:     AI_ENGINES.includes(saved?.aiEngine) ? saved.aiEngine : DEFAULT_AI_ENGINE,
         aiCloudSource: AI_CLOUD_SOURCES.includes(saved?.aiCloudSource) ? saved.aiCloudSource : DEFAULT_AI_CLOUD_SOURCE,
         aiLocalModel: AI_LOCAL_TIERS.includes(saved?.aiLocalModel) ? saved.aiLocalModel : DEFAULT_AI_LOCAL_TIER,

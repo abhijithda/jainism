@@ -22,7 +22,7 @@ import { buildStudyModel, buildSuggestion, suggestionsForRead, blockText } from 
 import { createStudyConfig } from './study-config.js';
 import { loadStudyLog, saveStudyLog, recordResult, reviewList } from './study-log.js';
 import { aiAvailable, generateQuestion, checkAnswer } from './study-ai.js';
-import { loadAnswers, saveAnswers, recordTry, clearText, hasText, keepAnswers, setKeepAnswers, ANSWERS_CHANGED_EVENT } from './study-answers.js';
+import { loadAnswers, saveAnswers, recordTry, clearText, hasText, MAX_TEXT, ANSWERS_CHANGED_EVENT } from './study-answers.js';
 
 export const READ_EVENT = 'pooja:block-read';
 const SESSION_KEY = 'studySession';
@@ -191,7 +191,7 @@ function syncPush() {
     const anchor = isShown('scroll-container') ? readingAnchor() : null;
     body.classList.toggle('study-push', push);
     body.classList.toggle('study-single', single);
-    body.classList.toggle('study-open', open);          // ppush or overlay: the Exit full screen button stands clear of the panel
+    body.classList.toggle('study-open', open);          // push or overlay: the Exit full screen button stands clear of the panel
     [['--study-push', px], ['--study-top', top], ['--study-panel-w', panelW]].forEach(([k, v]) => (v ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
     restoreAnchor(anchor);
     if (isShown('book-container')) notifyLayoutChanged();   // the book re-measures its pages for the room it now has
@@ -253,7 +253,7 @@ function persistAnswers() {
 function recordAttempt(entry, status) {
     const { sug } = entry;
     const meta = sug.desc ? { kind: sug.kind, title: sug.title || sug.prompt, desc: sug.desc } : { kind: 'ai', title: sug.prompt, focus: entry.blockId };
-    const text = keepAnswers(localStorage) ? entry.text.trim() : '';
+    const text = loadSettings().studyKeepAnswers ? entry.text.trim() : '';
     state.answers = recordTry(state.answers, sug.id, meta, { at: Date.now(), text, status });
     persistAnswers();
 }
@@ -286,6 +286,7 @@ function cardNode(entry) {
     card.appendChild(prompt);
 
     const box = el('textarea', 'study-answer');
+    box.maxLength = MAX_TEXT;                      // what is kept per answer: typing stops there rather than being cut silently later
     box.rows = 3;
     box.placeholder = 'Your answer (optional) / ನಿಮ್ಮ ಉತ್ತರ';
     box.value = entry.text;
@@ -492,8 +493,8 @@ function renderHistory(body, rows) {
     const keepLabel = el('label', 'study-check');
     const keep = el('input');
     keep.type = 'checkbox';
-    keep.checked = keepAnswers(localStorage);
-    keep.addEventListener('change', () => setKeepAnswers(localStorage, keep.checked));
+    keep.checked = loadSettings().studyKeepAnswers;
+    keep.addEventListener('change', () => saveSettings({ studyKeepAnswers: keep.checked }));   // a synced setting: it follows the reader
     keepLabel.append(keep, document.createTextNode('Keep my typed answers on this device'));
     const onlyLabel = el('label', 'study-check');
     const only = el('input');
@@ -776,11 +777,13 @@ export function initStudy({ data, onCite, config }) {
     //   with focus elsewhere:     the page's own Esc comes first (a menu closes, full screen is left); the panel closes
     //                             only when nothing else was closed by that press.
     let escWasInFullScreen = false;
+    // A dialog on top (the video, the share sheet) takes its own Esc, whatever has focus behind it.
+    const dialogOpen = () => !!document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])');
     listenOnce('esc-in-panel', e => {
         if (e.key !== 'Escape') return;
         escWasInFullScreen = document.body.classList.contains('zen-mode');
         const drawer = $('study-drawer');
-        if (e.defaultPrevented || !drawerOpen() || !drawer.contains(document.activeElement)) return;
+        if (e.defaultPrevented || dialogOpen() || !drawerOpen() || !drawer.contains(document.activeElement)) return;
         e.preventDefault();
         e.stopPropagation();
         if (state.histConfirm) { state.histConfirm = null; render(); return; }
@@ -789,7 +792,7 @@ export function initStudy({ data, onCite, config }) {
         closeStudy();
     }, true);
     listenOnce('esc-on-page', e => {
-        if (e.key !== 'Escape' || e.defaultPrevented || !drawerOpen() || escWasInFullScreen) return;
+        if (e.key !== 'Escape' || e.defaultPrevented || dialogOpen() || !drawerOpen() || escWasInFullScreen) return;
         const menus = [$('settings-menu')?.style.display === 'block', $('progress-pop') && !$('progress-pop').hidden, $('book-zoom-menu') && !$('book-zoom-menu').hidden];
         if (menus.some(Boolean)) return;                    // that press closes the menu; the next one closes the panel
         closeStudy({ returnFocus: false });

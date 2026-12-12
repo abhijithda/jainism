@@ -29,7 +29,7 @@ export const SYNC_META_KEY = 'syncMeta';
 export const DOC_VERSION = 2;      // 2: adds `answers` (a document without it is a valid, older one)
 export const MAX_STUDY_ENTRIES = 500;   // same cap as study-log.js
 
-export const SYNCED_PREFS = ['langs', 'videos', 'qrs', 'readTracking', 'studyCompanion', 'paperSize', 'fontScale'];
+export const SYNCED_PREFS = ['langs', 'videos', 'qrs', 'readTracking', 'studyCompanion', 'studyKeepAnswers', 'paperSize', 'fontScale'];
 
 // What settings.js gives a reader who has never changed anything (a test keeps this in step with it).
 export const DEFAULT_PREFS = {
@@ -38,6 +38,7 @@ export const DEFAULT_PREFS = {
     qrs: true,
     readTracking: false,
     studyCompanion: false,
+    studyKeepAnswers: true,
     paperSize: 'dynamic',
     fontScale: 1,
 };
@@ -50,7 +51,7 @@ const isTime = t => typeof t === 'number' && Number.isFinite(t) && t >= 0;
 export function isValidPref(key, value) {
     switch (key) {
         case 'langs':          return Array.isArray(value) && value.length > 0 && value.length <= MAX_ACTIVE_LANGS && new Set(value).size === value.length && value.every(c => KNOWN_LANGS.some(l => l.code === c));
-        case 'videos': case 'qrs': case 'readTracking': case 'studyCompanion': return typeof value === 'boolean';
+        case 'videos': case 'qrs': case 'readTracking': case 'studyCompanion': case 'studyKeepAnswers': return typeof value === 'boolean';
         case 'paperSize':      return PAPER_SIZES.includes(value);
         case 'fontScale':      return typeof value === 'number' && value >= FONT_SCALE_MIN && value <= FONT_SCALE_MAX;
         default:               return false;

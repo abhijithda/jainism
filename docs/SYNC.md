@@ -12,7 +12,7 @@ other devices. Signed out, the site works exactly as before (everything stays in
   at sign-in, a few seconds after a change, when the tab comes back, and when the device is back online.
 - **Merging:** every tick, study answer and setting carries the time it last changed; per item, the newer change wins.
   The one exception is the **typed answers** of the Study panel's History (`answers` in the file): they are a list of
-  tries, so every try from every device is kept (a try is told by its time, at most 5 per question), and "Delete
+  tries, so every try from every device is kept (a try is told by its time, at most 10 per question), and "Delete
   answers" travels as a `cleared` time that removes older typed text everywhere but not an answer typed after it. The
   merge is in `src/study/study-answers.js` (`mergeAnswers`); 1,000,000 characters of typed text at most (the browser's localStorage, about 5 million characters for the whole site, is the real limit, not Drive), the oldest
   questions going first.

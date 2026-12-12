@@ -11,10 +11,9 @@
 //            every device (without it, a deleted answer would come back from another device at the next sync)
 
 export const STUDY_ANSWERS_KEY = 'studyAnswers';
-export const KEEP_ANSWERS_KEY = 'studyKeepAnswers';
-export const MAX_TRIES = 5;           // per question: the most recent ones
+export const MAX_TRIES = 10;          // per question: the most recent ones
 export const MAX_QUESTIONS = 300;     // the most recently answered ones
-export const MAX_TEXT = 2000;         // characters kept per answer
+export const MAX_TEXT = 5000;         // characters kept per answer (the answer box stops there too)
 export const MAX_TOTAL_TEXT = 1000000; // all typed text together: the oldest questions go first. The limit that matters is the browser's localStorage (about 5 million characters for the whole site), not Google Drive
 const STATUSES = ['got', 'again'];
 const KINDS = ['compare', 'recall', 'ai'];
@@ -50,7 +49,11 @@ export function loadAnswers(storage) {
 
 const textSize = entry => entry.tries.reduce((n, t) => n + t.text.length, 0);
 
-/** The most recent questions that fit the caps (insertion order is time order); the oldest go first. */
+/**
+ * The most recent questions that fit the caps (insertion order is time order); the oldest go first. The newest question
+ * is always kept, even if it alone were over the total (it cannot be today: one question holds at most
+ * MAX_TRIES * MAX_TEXT characters, far under MAX_TOTAL_TEXT, but the loop must stay safe if the constants change).
+ */
 export function capAnswers(map) {
     const entries = Object.entries(map).slice(-MAX_QUESTIONS);
     let total = entries.reduce((n, [, e]) => n + textSize(e), 0);
@@ -68,6 +71,9 @@ export function recordTry(map, id, meta, attempt) {
     if (!t || !KINDS.includes(meta?.kind)) return map;
     const next = { ...map };
     const before = next[id]?.tries || [];
+    // A try is told by its time (that is how two devices' histories are merged), so two tries of one question never share one.
+    const last = before.at(-1)?.at || 0;
+    if (t.at <= last) t.at = last + 1;
     delete next[id];
     const entry = { kind: meta.kind, title: String(meta.title || ''), tries: [...before, t].slice(-MAX_TRIES) };
     if (isObj(meta.desc)) entry.desc = meta.desc;
@@ -124,11 +130,8 @@ export const hasText = entry => !!entry && entry.tries.some(t => t.text);
 /** Tells other parts of the page (sync) that the saved answers changed. */
 export const ANSWERS_CHANGED_EVENT = 'pooja:study-answers-changed';
 
-/** Keeping typed answers is on unless the reader switched it off. */
-export const keepAnswers = storage => { try { return storage.getItem(KEEP_ANSWERS_KEY) !== '0'; } catch (_) { return true; } };
-export function setKeepAnswers(storage, on) { try { storage.setItem(KEEP_ANSWERS_KEY, on ? '1' : '0'); } catch (_) { /* blocked */ } }
 
 // CommonJS shim for Jest
 if (typeof module !== 'undefined' && module.exports) {
-    Object.assign(module.exports, { STUDY_ANSWERS_KEY, KEEP_ANSWERS_KEY, ANSWERS_CHANGED_EVENT, MAX_TRIES, MAX_QUESTIONS, MAX_TEXT, MAX_TOTAL_TEXT, cleanEntry, loadAnswers, capAnswers, saveAnswers, recordTry, clearText, mergeAnswers, hasText, keepAnswers, setKeepAnswers });
+    Object.assign(module.exports, { STUDY_ANSWERS_KEY, ANSWERS_CHANGED_EVENT, MAX_TRIES, MAX_QUESTIONS, MAX_TEXT, MAX_TOTAL_TEXT, cleanEntry, loadAnswers, capAnswers, saveAnswers, recordTry, clearText, mergeAnswers, hasText });
 }

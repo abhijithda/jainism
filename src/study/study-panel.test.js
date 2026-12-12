@@ -479,6 +479,27 @@ describe('layout, buttons and icons', () => {
         delete document.body.dataset.paperSize;
     });
 
+    test('peeking the header open in full screen puts the panel under it, and closing the peek puts it back at the top', async () => {
+        boot();
+        window.innerWidth = 1400;
+        showView('scroll-container', 'book-container');
+        const header = document.querySelector('.app-header');
+        header.style.position = 'sticky';
+        let bottom = 0;                                                         // full screen: the header is hidden
+        header.getBoundingClientRect = () => ({ top: bottom - 59, bottom, height: 59 });
+        document.body.classList.add('zen-mode');
+        panel.openStudy();
+        expect(document.body.style.getPropertyValue('--study-top')).toBe('0px');
+        bottom = 59;                                                            // the peek button shows the header (display flex: no transition)
+        document.body.classList.add('zen-header-visible');
+        await settle();
+        expect(document.body.style.getPropertyValue('--study-top')).toBe('59px');
+        bottom = 0;
+        document.body.classList.remove('zen-header-visible');
+        await settle();
+        expect(document.body.style.getPropertyValue('--study-top')).toBe('0px');
+    });
+
     test('full screen hides the header, so the panel then starts at the top and starts under the header again afterwards', async () => {
         boot();
         window.innerWidth = 1400;
@@ -644,7 +665,7 @@ describe('History: finished questions with the reader\u2019s own answers', () =>
         const keep = body().querySelector('.study-hist-top input');
         keep.checked = false;
         keep.dispatchEvent(new Event('change', { bubbles: true }));
-        expect(localStorage.getItem('studyKeepAnswers')).toBe('0');
+        expect(JSON.parse(localStorage.getItem('settings')).studyKeepAnswers).toBe(false);   // a synced setting, saved with the others
         tab('questions').click();
         finishFirst('should not be kept');
         const entry = Object.values(stored())[0];
@@ -755,6 +776,21 @@ describe('Esc closes one thing at a time', () => {
         expect(isOpen()).toBe(true);                                              // one press, one thing
         esc(document.body);
         expect(isOpen()).toBe(false);                                             // the next one closes the panel
+    });
+
+    test('a dialog on top (video, share) takes the press, even with focus still in the panel', () => {
+        open();
+        const dialog = document.createElement('div');
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        document.body.appendChild(dialog);
+        $('study-drawer').querySelector('.ai-close').focus();
+        esc(document.activeElement);
+        expect(isOpen()).toBe(true);
+        dialog.hidden = true;                                                    // the dialog closed itself: the panel answers again
+        esc(document.activeElement);
+        expect(isOpen()).toBe(false);
+        dialog.remove();
     });
 
     test('with focus on the page and an open menu: the press closes the menu, not the panel', () => {
