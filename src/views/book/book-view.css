@@ -35,6 +35,12 @@ body.zen-mode #book-container {
     min-height: 100vh;
     min-height: 100dvh;
 }
+/* ...but with the header peeked back open (the ⌃/⌄ button in full screen) it takes its 59px again, so give them back:
+   otherwise the page is 59px taller than the window and a scrollbar appears for no reason. */
+body.zen-mode.zen-header-visible #book-container {
+    min-height: calc(100vh - 59px);
+    min-height: calc(100dvh - 59px);
+}
 
 #book-container.active {
     display: flex;
@@ -229,26 +235,11 @@ body[data-paper-size="a3"] .book-nav {
 }
 
 /* With read tracking on, the tick circle sits in the card's bottom-right
-   corner, over the end of the last text line. Only that LAST line needs
-   room: an invisible word-joiner plus 28px of inline padding at the very end
-   of the card's final text line. The joiner glues the padding to the last
-   word, so the line only wraps (the last word drops down) when that word
-   would actually end under the tick; every other line keeps its full width.
-   Cards whose last element is a video or photo have no text in the corner,
-   so `:last-of-type` (the media block is the last div) skips them. The tick
-   is 20px wide, 8px from the edge (28px wide on phones, hence 28px here).
-   Toggling the setting re-paginates (header.js calls notifyLayoutChanged). */
-body.show-read-tracking .book-card > .book-lang-line:last-of-type::after {
-    content: "\2060";
+   corner, over the end of the last text line. Keep the text clear of it
+   (the tick is 20px wide, 8px from the edge; 28px on phones). Toggling the
+   setting re-paginates (header.js calls notifyLayoutChanged). */
+body.show-read-tracking .book-lang-line {
     padding-right: 28px;
-}
-
-/* The tick is 20px tall and sits 8px up, so its top edge reaches 2px into
-   the descender zone of the second-to-last line at the right margin. 3px
-   lower (still inside the card's 6px bottom padding) it clears that line,
-   so the last-line-only reservation above is enough. */
-.book-card .read-tick {
-    bottom: 5px;
 }
 
 .book-lang-sep {
@@ -890,6 +881,11 @@ body[data-paper-size="a3"] .book-progress { display: none; }
         max-height: calc(100vh - 116px);
         max-height: calc(100dvh - 116px);
     }
+    /* header peeked open in full screen: the same room as without full screen */
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]):not(.book-zoomed).zen-mode.zen-header-visible .book-spread {
+        max-height: calc(100vh - 172px);
+        max-height: calc(100dvh - 172px);
+    }
 }
 
 /* ── Print — entire book ─────────────────────────────────────────────────── */
@@ -1200,6 +1196,11 @@ body[data-paper-size="a3"] .book-progress { display: none; }
         height: calc(100vh - 90px);
         height: calc(100dvh - 90px);
     }
+    /* header peeked open in full screen: the same room as without full screen */
+    body:not([data-paper-size="a4"]):not([data-paper-size="a3"]).zen-mode.zen-header-visible .book-spread {
+        height: calc(100vh - 205px);
+        height: calc(100dvh - 205px);
+    }
 
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-spine,
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-static-head.right,
@@ -1295,6 +1296,11 @@ body[data-paper-size="a3"] .book-progress { display: none; }
     body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]).zen-mode .book-spread {
         height: calc(100vh - 90px);
         height: calc(100dvh - 90px);
+    }
+    /* header peeked open in full screen: the same room as without full screen */
+    body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]).zen-mode.zen-header-visible .book-spread {
+        height: calc(100vh - 205px);
+        height: calc(100dvh - 205px);
     }
 
     body.study-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-spine,

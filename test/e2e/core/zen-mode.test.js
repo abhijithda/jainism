@@ -66,6 +66,18 @@ test.describe('Focus / zen mode', () => {
         expect(parseFloat(after)).toBeGreaterThan(parseFloat(before));
     });
 
+    test('book view: peeking the header open makes room for it, so the page does not start to scroll', async ({ page }) => {
+        const fits = () => page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight);
+        await page.locator('#zen-mode-btn').click();
+        await expect.poll(fits).toBe(true);
+        await page.locator('#zen-peek-btn').click();
+        await expect(page.locator('.app-header')).toBeVisible();
+        await expect.poll(fits).toBe(true);         // the page is re-fitted to the room under the header
+        await page.locator('#zen-peek-btn').click();
+        await expect(page.locator('.app-header')).toBeHidden();
+        await expect.poll(fits).toBe(true);         // ...and gets the header's room back
+    });
+
     test('works the same from scroll view', async ({ page }) => {
         await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.card').first()).toBeVisible();

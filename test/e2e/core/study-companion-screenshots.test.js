@@ -169,3 +169,23 @@ test('scroll view, 1280px wide: the panel pushes the page and the header stays w
     expect(await bodyHas(page, 'study-push')).toBe(true);
     await expect(page).toHaveScreenshot('study-scroll-1280-1-panel-pushes-page.png', SHOT);
 });
+
+test('scroll view, 1600px wide, full screen: the panel starts at the top, the Exit button stands to its left, and peeking the header puts the panel under it', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await startStudy(page, 'scroll');
+    await tickInScroll(page);
+    await page.locator('#study-nudge .study-nudge-open').click();
+    await page.locator('#zen-mode-btn').click();
+    await expect(page.locator('.app-header')).toBeHidden();
+    const drawerBox = () => page.locator('#study-drawer').boundingBox();
+    await expect.poll(async () => (await drawerBox()).y).toBeLessThanOrEqual(1);
+    const exit = await page.locator('#zen-exit-btn').boundingBox();
+    expect(exit.x + exit.width).toBeLessThanOrEqual((await drawerBox()).x);   // not under the panel
+    await expect(page).toHaveScreenshot('study-scroll-1600-8-full-screen.png', SHOT);
+
+    await page.locator('#zen-peek-btn').click();                              // the header comes back for a moment
+    await expect(page.locator('.app-header')).toBeVisible();
+    const header = await page.locator('.app-header').boundingBox();
+    await expect.poll(async () => (await drawerBox()).y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+    await expect(page).toHaveScreenshot('study-scroll-1600-9-full-screen-header-peeked.png', SHOT);
+});

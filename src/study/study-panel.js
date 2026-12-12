@@ -22,7 +22,7 @@ import { buildStudyModel, buildSuggestion, suggestionsForRead, blockText } from 
 import { createStudyConfig } from './study-config.js';
 import { loadStudyLog, saveStudyLog, recordResult, reviewList } from './study-log.js';
 import { aiAvailable, generateQuestion, checkAnswer } from './study-ai.js';
-import { loadAnswers, saveAnswers, recordTry, clearText, hasText, keepAnswers, setKeepAnswers } from './study-answers.js';
+import { loadAnswers, saveAnswers, recordTry, clearText, hasText, MAX_TEXT, ANSWERS_CHANGED_EVENT } from './study-answers.js';
 
 export const READ_EVENT = 'pooja:block-read';
 const SESSION_KEY = 'studySession';
@@ -183,12 +183,16 @@ function syncPush() {
     const { push, single } = layoutWanted();
     const px = push ? `${currentPanelWidth()}px` : '';
     const top = push ? `${headerHeight()}px` : '';
-    if (push === body.classList.contains('study-push') && single === body.classList.contains('study-single')
-        && body.style.getPropertyValue('--study-push') === px && body.style.getPropertyValue('--study-top') === top) return;
+    const open = drawerOpen();
+    const panelW = open ? `${currentPanelWidth()}px` : '';
+    if (push === body.classList.contains('study-push') && single === body.classList.contains('study-single') && open === body.classList.contains('study-open')
+        && body.style.getPropertyValue('--study-push') === px && body.style.getPropertyValue('--study-top') === top
+        && body.style.getPropertyValue('--study-panel-w') === panelW) return;
     const anchor = isShown('scroll-container') ? readingAnchor() : null;
     body.classList.toggle('study-push', push);
     body.classList.toggle('study-single', single);
-    [['--study-push', px], ['--study-top', top]].forEach(([k, v]) => (push ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
+    body.classList.toggle('study-open', open);          // push or overlay: the Exit full screen button stands clear of the panel
+    [['--study-push', px], ['--study-top', top], ['--study-panel-w', panelW]].forEach(([k, v]) => (v ? body.style.setProperty(k, v) : body.style.removeProperty(k)));
     restoreAnchor(anchor);
     if (isShown('book-container')) notifyLayoutChanged();   // the book re-measures its pages for the room it now has
 }
@@ -239,13 +243,19 @@ function passagesNode(passages) {
     return wrap;
 }
 
-/** One more try in History: when, what was typed (if the reader keeps answers) and how it went. Kept on this device only. */
+/** Saves the answers and tells sync (which carries them to the reader's other devices, see sync/sync-merge.js). */
+function persistAnswers() {
+    saveAnswers(state.answers, localStorage);
+    document.dispatchEvent(new CustomEvent(ANSWERS_CHANGED_EVENT));
+}
+
+/** One more try in History: when, what was typed (if the reader keeps answers) and how it went. */
 function recordAttempt(entry, status) {
     const { sug } = entry;
     const meta = sug.desc ? { kind: sug.kind, title: sug.title || sug.prompt, desc: sug.desc } : { kind: 'ai', title: sug.prompt, focus: entry.blockId };
-    const text = keepAnswers(localStorage) ? entry.text.trim() : '';
+    const text = loadSettings().studyKeepAnswers ? entry.text.trim() : '';
     state.answers = recordTry(state.answers, sug.id, meta, { at: Date.now(), text, status });
-    saveAnswers(state.answers, localStorage);
+    persistAnswers();
 }
 
 function finish(entry, status) {
@@ -276,15 +286,17 @@ function cardNode(entry) {
     card.appendChild(prompt);
 
     const box = el('textarea', 'study-answer');
+    box.maxLength = MAX_TEXT;                      // what is kept per answer: typing stops there rather than being cut silently later
     box.rows = 3;
     box.placeholder = 'Your answer (optional) / ನಿಮ್ಮ ಉತ್ತರ';
     box.value = entry.text;
     box.addEventListener('input', () => { entry.text = box.value; saveSession(); if (check) check.disabled = entry.busy || !box.value.trim(); });
     card.appendChild(box);
 
-    if (!entry.revealed) card.appendChild(el('div', 'study-hint', 'Then compare with what the FAQs say to finish.'));
+    if (!entry.revealed && !entry.feedback) card.appendChild(el('div', 'study-hint', 'Then compare with what the FAQs say to finish.'));
 
-    // One primary button at a time: "Show" before the passages are open, "I got it" after.
+    // One primary button at a time. Before the passages are open it is "Show"; once they are open, or once "Check my answer" has
+    // given its comment (which already compared the answer with them), it is "I got it", and the reader can finish.
     const actions = el('div', 'study-actions');
     let check = null;
     const engine = getEngine(loadSettings().aiEngine);
@@ -294,14 +306,16 @@ function cardNode(entry) {
         check.title = 'Sends your answer and these passages to the AI assistant you chose in Settings';
         check.addEventListener('click', () => runCheck(entry, engine));
     }
-    if (entry.revealed) {
+    const canFinish = entry.revealed || (!!entry.feedback && !entry.feedback.error);
+    if (canFinish) {
         const got = iconButton('study-primary', 'check', 'I got it');
         got.addEventListener('click', () => finish(entry, 'got'));
         const again = iconButton('', 'refresh', 'Review later');
         again.addEventListener('click', () => finish(entry, 'again'));
         actions.append(got, again);
-    } else {
-        const show = iconButton('study-primary', 'eye', 'Show what the FAQs say');
+    }
+    if (!entry.revealed) {
+        const show = iconButton(canFinish ? '' : 'study-primary', 'eye', 'Show what the FAQs say');
         show.addEventListener('click', () => { entry.revealed = true; render(); });
         actions.appendChild(show);
     }
@@ -479,8 +493,8 @@ function renderHistory(body, rows) {
     const keepLabel = el('label', 'study-check');
     const keep = el('input');
     keep.type = 'checkbox';
-    keep.checked = keepAnswers(localStorage);
-    keep.addEventListener('change', () => setKeepAnswers(localStorage, keep.checked));
+    keep.checked = loadSettings().studyKeepAnswers;
+    keep.addEventListener('change', () => saveSettings({ studyKeepAnswers: keep.checked }));   // a synced setting: it follows the reader
     keepLabel.append(keep, document.createTextNode('Keep my typed answers on this device'));
     const onlyLabel = el('label', 'study-check');
     const only = el('input');
@@ -497,8 +511,9 @@ function renderHistory(body, rows) {
     body.appendChild(top);
     if (state.histConfirm === 'all') {
         body.appendChild(confirmRow('Delete every typed answer? Your tries stay in History with their date and Got it / Review status.', () => {
-            Object.keys(state.answers).forEach(id => { state.answers = clearText(state.answers, id); });
-            saveAnswers(state.answers, localStorage);
+            const now = Date.now();
+            Object.keys(state.answers).forEach(id => { state.answers = clearText(state.answers, id, now); });
+            persistAnswers();
         }));
     }
 
@@ -539,7 +554,7 @@ function renderHistory(body, rows) {
             if (state.histConfirm === r.id) {
                 card.appendChild(confirmRow('Delete your typed answers for this question? The tries and their Got it / Review status stay.', () => {
                     state.answers = clearText(state.answers, r.id);
-                    saveAnswers(state.answers, localStorage);
+                    persistAnswers();
                 }));
             }
         }
@@ -657,7 +672,9 @@ function buildDrawer() {
         const watcher = new MutationObserver(syncPush);
         watcher.observe(drawer, { attributes: true, attributeFilter: ['style'] });
         ['scroll-container', 'book-container'].forEach(id => { const c = $(id); if (c) watcher.observe(c, { attributes: true, attributeFilter: ['style'] }); });
-        watcher.observe(document.body, { attributes: true, attributeFilter: ['data-paper-size'] });   // A4 / A3 <-> Dynamic
+        // A4 / A3 <-> Dynamic, and full screen (zen-mode hides the header, so the panel starts at the top). syncPush only
+        // acts when something changed, so its own class changes on the body do not loop.
+        watcher.observe(document.body, { attributes: true, attributeFilter: ['data-paper-size', 'class'] });
     }
 
     const nudge = el('div', 'study-nudge');
@@ -720,9 +737,10 @@ export function applyStudySetting() {
     if (!on) { closeStudy({ returnFocus: false }); hideNudge(); }
 }
 
-/** Reloads the saved log after sync stored another device's answers (so the next answer does not overwrite them). */
+/** Reloads the saved log and the typed answers after sync stored another device's (so the next answer does not overwrite them). */
 export function refreshStudyLog() {
     state.log = loadStudyLog(localStorage);
+    state.answers = loadAnswers(localStorage);
     updateBadge();
     if (drawerOpen()) render();
 }
@@ -730,6 +748,14 @@ export function refreshStudyLog() {
 /**
  * @param {{data: Array, onCite: (blockId: string) => void, config?: Object}} args  config: from loadStudyConfig()
  */
+/** A document keydown listener that replaces its earlier version if initStudy runs again (hot reload, tests) instead of stacking. */
+function listenOnce(key, handler, capture = false) {
+    const store = (document.__studyKeydown ||= {});
+    if (store[key]) document.removeEventListener('keydown', store[key].handler, store[key].capture);
+    store[key] = { handler, capture };
+    document.addEventListener('keydown', handler, capture);
+}
+
 export function initStudy({ data, onCite, config }) {
     state.data = data;
     state.config = config || createStudyConfig({});   // the book's names, aliases and title words (study-config.json)
@@ -745,7 +771,32 @@ export function initStudy({ data, onCite, config }) {
     }, true);
     $('study-btn')?.addEventListener('click', () => (drawerOpen() ? closeStudy() : openStudy()));
     $('ai-btn')?.addEventListener('click', () => closeStudy({ returnFocus: false }));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStudy(); });
+    // Esc does ONE thing per press, the innermost first, so it never also leaves full screen or closes a menu:
+    //   with focus in the panel:  a "Delete?" question is cancelled, else the answer box is left (the typed text stays),
+    //                             else the panel closes;
+    //   with focus elsewhere:     the page's own Esc comes first (a menu closes, full screen is left); the panel closes
+    //                             only when nothing else was closed by that press.
+    let escWasInFullScreen = false;
+    // A dialog on top (the video, the share sheet) takes its own Esc, whatever has focus behind it.
+    const dialogOpen = () => !!document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])');
+    listenOnce('esc-in-panel', e => {
+        if (e.key !== 'Escape') return;
+        escWasInFullScreen = document.body.classList.contains('zen-mode');
+        const drawer = $('study-drawer');
+        if (e.defaultPrevented || dialogOpen() || !drawerOpen() || !drawer.contains(document.activeElement)) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (state.histConfirm) { state.histConfirm = null; render(); return; }
+        const a = document.activeElement;
+        if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) { drawer.querySelector('.ai-close')?.focus(); return; }
+        closeStudy();
+    }, true);
+    listenOnce('esc-on-page', e => {
+        if (e.key !== 'Escape' || e.defaultPrevented || dialogOpen() || !drawerOpen() || escWasInFullScreen) return;
+        const menus = [$('settings-menu')?.style.display === 'block', $('progress-pop') && !$('progress-pop').hidden, $('book-zoom-menu') && !$('book-zoom-menu').hidden];
+        if (menus.some(Boolean)) return;                    // that press closes the menu; the next one closes the panel
+        closeStudy({ returnFocus: false });
+    });
 
     $('toggle-study')?.addEventListener('change', e => {
         saveSettings({ studyCompanion: e.target.checked });

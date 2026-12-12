@@ -67,7 +67,7 @@ jainism/
 ├── docs/                       ← AI.md (this file), PRINTING.md, REQUIREMENTS.md
 ├── notes/                      ← older notes and song texts (source material)
 ├── .github/workflows/
-├── LICENSE, LICENSE-CONTENT.md, README.md
+├── LICENSE, README.md
 └── babel.config.js, playwright.config.js, package.json
 ```
 

@@ -322,6 +322,7 @@ export function initZenModeControl() {
     if (exitBtn)  exitBtn.addEventListener('click', exitZen);
     if (peekBtn)  peekBtn.addEventListener('click', () => {
         document.body.classList.toggle('zen-header-visible');
+        notifyLayoutChanged();   // the header takes (or gives back) its height: the book re-fits its page to the room that is left
     });
 
     // If real fullscreen was entered and the user exits it some other way

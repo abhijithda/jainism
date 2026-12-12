@@ -154,4 +154,6 @@ images). Useful commands after changing it:
 
 Code: [MIT](LICENSE)
 
+No license is claimed on the written content: most of it comes from YouTube videos and other sources, translated mainly from Hindi into Kannada and English by the author, and partly by Gemini/Google.
+
 Photos, videos and thumbnails from other sources belong to their owners. If you own something here and want it credited or removed, please open an issue.
