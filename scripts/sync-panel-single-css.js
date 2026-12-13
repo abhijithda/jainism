@@ -1,15 +1,15 @@
 #!/usr/bin/env node
-// scripts/sync-panel-single-css.js — keeps the one-page layout beside the Study panel in step with the phone layout.
+// scripts/sync-panel-single-css.js — keeps the one-page layout beside a side panel in step with the phone layout.
 //
 // book-view.css has a phone block (`@media screen and (max-width: 700px) { ... }`) that lays the book out as ONE page.
-// The Study companion needs the same layout on a wide window when the open panel leaves too little room for two pages
+// The Ask AI and Study panels need the same layout on a wide window when the open panel leaves too little room for two pages
 // (core/panel-layout.js sets body.panel-single). CSS cannot reuse a media block under a class, so this script copies the phone
 // block to the end of the file with `body.panel-single` in place of `body`, replacing the previous copy.
 //
 //   node scripts/sync-panel-single-css.js          rewrite the copy in src/views/book/book-view.css
 //   node scripts/sync-panel-single-css.js --check  only check (exit 1 when the copy is out of date)
 //
-// Run it after changing the phone block. src/views/book/book-view-study-css.test.js fails when the copy is stale.
+// Run it after changing the phone block. src/views/book/book-view-panel-css.test.js fails when the copy is stale.
 
 const fs = require('fs');
 const path = require('path');
@@ -17,13 +17,13 @@ const path = require('path');
 const FILE = path.join(__dirname, '..', 'src', 'views', 'book', 'book-view.css');
 const PHONE = '@media screen and (max-width: 700px) {';
 const DYNAMIC = 'body:not([data-paper-size="a4"]):not([data-paper-size="a3"])';
-const MARK = '/* \u2500\u2500 One page beside the Study companion';
+const MARK = '/* \u2500\u2500 One page beside a side panel';
 const HEADER = `${MARK} \u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500
-   When the Study panel is open and leaves too little room for two pages, Dynamic paper size shows ONE page, laid
+   When a side panel (Ask AI or Study) is open and leaves too little room for two pages, Dynamic paper size shows ONE page, laid
    out exactly like the phone block above (core/panel-layout.js sets body.panel-single, book-view.js pagesPerSpread()
    shows one page for it). This block is that one, selector by selector, with \`body.panel-single\` in place of
    \`body\`: it is generated from it (node scripts/sync-panel-single-css.js) and a unit test
-   (book-view-study-css.test.js) fails if the two drift apart. A4 / A3 never get it: they keep the real-paper
+   (book-view-panel-css.test.js) fails if the two drift apart. A4 / A3 never get it: they keep the real-paper
    two-page spread. */`;
 
 /** The text between the braces of the at-rule that starts at `open`. */

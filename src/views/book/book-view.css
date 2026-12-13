@@ -1263,12 +1263,12 @@ body[data-paper-size="a3"] .book-progress { display: none; }
     body:not([data-paper-size="a4"]):not([data-paper-size="a3"]) .book-jump-go { height: 34px; padding: 0 12px; font-size: 13px; }
 }
 
-/* ── One page beside the Study companion ────────────────────────────────
-   When the Study panel is open and leaves too little room for two pages, Dynamic paper size shows ONE page, laid
+/* ── One page beside a side panel ────────────────────────────────
+   When a side panel (Ask AI or Study) is open and leaves too little room for two pages, Dynamic paper size shows ONE page, laid
    out exactly like the phone block above (core/panel-layout.js sets body.panel-single, book-view.js pagesPerSpread()
    shows one page for it). This block is that one, selector by selector, with `body.panel-single` in place of
    `body`: it is generated from it (node scripts/sync-panel-single-css.js) and a unit test
-   (book-view-study-css.test.js) fails if the two drift apart. A4 / A3 never get it: they keep the real-paper
+   (book-view-panel-css.test.js) fails if the two drift apart. A4 / A3 never get it: they keep the real-paper
    two-page spread. */
 @media screen {
     body.panel-single:not([data-paper-size="a4"]):not([data-paper-size="a3"]) #book-container {

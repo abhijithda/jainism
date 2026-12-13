@@ -100,7 +100,7 @@ key by design; this report is the same kind of step, and could be added to its P
   keeps the reader on the same content): **Dynamic** shows **two pages** while at least 900px is left beside the panel
   and **one page** below that (`body.panel-single`: `pagesPerSpread()` in `book-view.js` returns 1, and the phone
   layout at the end of `book-view.css` is repeated there under `body.panel-single`; `node scripts/sync-panel-single-css.js`
-  regenerates the copy and `book-view-study-css.test.js` fails if the two drift apart). **A4 / A3** keep their real-size two-page spread and simply scroll sideways in
+  regenerates the copy and `book-view-panel-css.test.js` fails if the two drift apart). **A4 / A3** keep their real-size two-page spread and simply scroll sideways in
   the room that is left; their pinned Prev / Next bar is re-centred in it. Closing the panel gives the pages back.
   It stays an **overlay** on narrower windows and phones, and when the panel is dragged so wide that less than 560px
   would be left for the page. It follows the panel's width, the window size, the view, the paper size and full screen (the header is hidden there, so the

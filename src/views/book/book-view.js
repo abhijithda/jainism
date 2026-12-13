@@ -27,7 +27,7 @@ const state = {
 // end of book-view.css. matchMedia is missing in jsdom (the unit tests), where
 // this falls back to the desktop two-page behaviour.
 //
-// One more case: the Study companion is open beside the book and leaves too little room for two pages
+// One more case: a side panel (Ask AI or Study) is open beside the book and leaves too little room for two pages
 // (core/panel-layout.js sets body.panel-single). Then Dynamic shows one page, laid out like the phone, from the
 // mirrored `body.panel-single` block at the end of book-view.css.
 const SINGLE_PAGE_QUERY = '(max-width: 700px)';
