@@ -126,6 +126,8 @@ export function loadSettings() {
         offline:      typeof saved?.offline      === 'boolean' ? saved.offline      : false,
         // Study companion (see study/): questions after a section is marked read. Off by default.
         studyCompanion: typeof saved?.studyCompanion === 'boolean' ? saved.studyCompanion : false,
+        // Keyboard shortcuts (see core/shortcuts.js): the single-key ones can be switched off (WCAG 2.1.4). On by default.
+        keyboardShortcuts: typeof saved?.keyboardShortcuts === 'boolean' ? saved.keyboardShortcuts : true,
         // Keep what the reader types in the study panel (History). On by default; "Keep my typed answers" in History.
         studyKeepAnswers: typeof saved?.studyKeepAnswers === 'boolean' ? saved.studyKeepAnswers : true,
         aiEngine:     AI_ENGINES.includes(saved?.aiEngine) ? saved.aiEngine : DEFAULT_AI_ENGINE,

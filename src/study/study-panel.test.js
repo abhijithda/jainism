@@ -3,6 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'data.json'), 'utf8'));
 const { createStudyConfig } = require('./study-config.js');
+const { registerEscLayer, ESC_RANK } = require('../core/esc-layers.js');
 const config = createStudyConfig(JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'study-config.json'), 'utf8')));
 const html = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
 
@@ -768,14 +769,15 @@ describe('Esc closes one thing at a time', () => {
     test('with focus on the page: in full screen the press only leaves full screen; the panel stays', () => {
         open();
         document.body.classList.add('zen-mode');
-        const leaveZen = () => document.body.classList.remove('zen-mode');            // what the page's own handler does
-        document.addEventListener('keydown', e => { if (e.key === 'Escape') leaveZen(); });
+        const leaveZen = () => document.body.classList.remove('zen-mode');            // what the page's own layer does (header.js)
+        const off = registerEscLayer({ id: 'full-screen', rank: ESC_RANK.FULL_SCREEN, isOpen: () => document.body.classList.contains('zen-mode'), close: leaveZen });
         document.activeElement.blur();                                            // focus on the page, as after a click there
         esc(document.body);
         expect(document.body.classList.contains('zen-mode')).toBe(false);
         expect(isOpen()).toBe(true);                                              // one press, one thing
         esc(document.body);
         expect(isOpen()).toBe(false);                                             // the next one closes the panel
+        off();
     });
 
     test('a dialog on top (video, share) takes the press, even with focus still in the panel', () => {
@@ -784,12 +786,15 @@ describe('Esc closes one thing at a time', () => {
         dialog.setAttribute('role', 'dialog');
         dialog.setAttribute('aria-modal', 'true');
         document.body.appendChild(dialog);
+        // A dialog takes the press by being a modal layer of core/esc-layers.js (the real ones: video, share, AI setup, the "?" list).
+        const off = registerEscLayer({ id: 'dialog', rank: ESC_RANK.MODAL, isOpen: () => !dialog.hidden, close: () => { dialog.hidden = true; } });
         $('study-drawer').querySelector('.ai-close').focus();
         esc(document.activeElement);
-        expect(isOpen()).toBe(true);
-        dialog.hidden = true;                                                    // the dialog closed itself: the panel answers again
-        esc(document.activeElement);
+        expect(isOpen()).toBe(true);                                             // the dialog took the press
+        expect(dialog.hidden).toBe(true);
+        esc(document.activeElement);                                             // the dialog is gone: the panel answers again
         expect(isOpen()).toBe(false);
+        off();
         dialog.remove();
     });
 
@@ -797,12 +802,35 @@ describe('Esc closes one thing at a time', () => {
         open();
         const menu = $('settings-menu');
         menu.style.display = 'block';
+        const off = registerEscLayer({ id: 'settings-menu', rank: ESC_RANK.MENU, isOpen: () => menu.style.display === 'block', close: () => { menu.style.display = 'none'; } });   // what header.js registers
         document.activeElement.blur();                                            // focus on the page, as after a click there
         esc(document.body);
         expect(isOpen()).toBe(true);
-        menu.style.display = 'none';
+        expect(menu.style.display).toBe('none');
         esc(document.body);
         expect(isOpen()).toBe(false);
+        off();
+    });
+
+    test('Ctrl/Cmd+Enter in the answer box presses the card\'s one main button: Show first, then "I got it"', () => {
+        open();
+        const box = () => $('study-body').querySelector('.study-answer');
+        box().focus();
+        const ctrlEnter = (init = {}) => box().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true, ...init }));
+        expect(ctrlEnter()).toBe(false);                                               // the press was used (preventDefault)
+        expect($('study-body').querySelector('.ai-passage')).not.toBeNull();            // "Show what the FAQs say" was pressed
+        box().focus();
+        ctrlEnter({ ctrlKey: false, metaKey: true });                                   // Cmd on a Mac
+        expect($('study-body').querySelector('.study-card')).toBeNull();                // "I got it" finished the question
+    });
+
+    test('a plain Enter in the answer box (a new line), or a composing one, does not press anything', () => {
+        open();
+        const box = $('study-body').querySelector('.study-answer');
+        box.focus();
+        expect(box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))).toBe(true);
+        expect(box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, isComposing: true, bubbles: true, cancelable: true }))).toBe(true);
+        expect($('study-body').querySelector('.ai-passage')).toBeNull();
     });
 });
 

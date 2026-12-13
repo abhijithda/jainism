@@ -11,6 +11,7 @@
 // session-only unless the reader opts in), never to the settings object.
 
 import { loadSettings, saveSettings, AI_LOCAL_TIERS, AI_LOCAL_SERVER_DEFAULT_URL } from '../core/settings.js';
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 import { LOCAL_TIERS } from './config.js';
 import { PROVIDER_INFO, normalizeBaseUrl, isLocalBaseUrl, createKeyStore } from './engines/custom.js';
 import { listServerModels } from './engines/local-server.js';
@@ -372,7 +373,6 @@ function build() {
 
     cancel.addEventListener('click', closeAiConfig);
     overlay.addEventListener('click', e => { if (e.target === overlay) closeAiConfig(); });
-    overlay.addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); closeAiConfig(); } });
 
     save.addEventListener('click', () => {
         const partial = {};
@@ -468,6 +468,8 @@ export function openAiConfig({ section, onSaved } = {}) {
         : section === 'cloud' ? 'Cloud assistant'
         : 'AI assistant settings';
     $('ai-config').hidden = false;
+    // Esc closes this dialog and nothing behind it (core/esc-layers.js).
+    registerEscLayer({ id: 'ai-config', rank: ESC_RANK.MODAL, isOpen: isAiConfigOpen, close: closeAiConfig });
     (visible.cloud ? document.querySelector('input[name="ai-cloud-source"]:checked') : document.querySelector('input[name="ai-local-tier"]:checked'))?.focus();
 }
 

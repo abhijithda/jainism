@@ -11,6 +11,9 @@
 // Remembered on this device (localStorage "bookZoom"). Nothing stored = 100%, except in Full screen where the
 // default is Fit both pages (the projector case).
 
+import { loadSettings } from '../../core/settings.js';
+import { registerEscLayer, ESC_RANK } from '../../core/esc-layers.js';
+
 export const ZOOM_KEY = 'bookZoom';
 export const ZOOM_STEPS = [0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
 const PHONE_QUERY = '(max-width: 700px)';
@@ -171,6 +174,12 @@ export function initBookZoom({ reflow } = {}) {
 
     if (!wired) {
         wired = true;
+        // Esc closes the size menu and nothing else (core/esc-layers.js).
+        registerEscLayer({
+            id: 'book-zoom-menu', rank: ESC_RANK.MENU,
+            isOpen: () => { const m = document.getElementById('book-zoom-menu'); return !!m && !m.hidden; },
+            close: () => setMenuOpen(false),
+        });
         document.addEventListener('click', e => {
             const m = document.getElementById('book-zoom-menu');
             if (m && !m.hidden && !m.contains(e.target)) setMenuOpen(false);
@@ -178,8 +187,7 @@ export function initBookZoom({ reflow } = {}) {
         document.addEventListener('keydown', e => {
             if (!bookActive() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || isPhone()) return;
             if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
-            const m = document.getElementById('book-zoom-menu');
-            if (e.key === 'Escape' && m && !m.hidden) { setMenuOpen(false); return; }
+            if (loadSettings().keyboardShortcuts === false) return;     // these are single-character shortcuts: the Settings switch covers them (WCAG 2.1.4)
             if (e.key === '+' || e.key === '=') { e.preventDefault(); stepBy(1); }
             else if (e.key === '-' || e.key === '_') { e.preventDefault(); stepBy(-1); }
             else if (e.key === '0') { e.preventDefault(); choose({ mode: 'actual' }); }

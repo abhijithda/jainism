@@ -16,6 +16,7 @@ import {
 
 import { initSegmented } from '../core/segmented.js';
 import { notifyLayoutChanged } from '../core/layout-signal.js';
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 
 export { SETTINGS_KEY, loadSettings, saveSettings };
 export { PAPER_SIZES, applyPaperSize, initPaperSizeControl };
@@ -254,9 +255,8 @@ export function initHeaderDropdown() {
             setOpen(false);
         }
     });
-    document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && menu.style.display === 'block') setOpen(false);
-    });
+    // Esc closes the menu, and only the menu (see core/esc-layers.js).
+    registerEscLayer({ id: 'settings-menu', rank: ESC_RANK.MENU, isOpen: () => menu.style.display === 'block', close: () => { setOpen(false); btn.focus(); } });
 }
 
 /**
@@ -274,6 +274,22 @@ export function initHeaderDropdown() {
 // glance at Settings. Deliberately not persisted (see the same comment):
 // requestFullscreen() needs a fresh user gesture on every load anyway, so
 // there's nothing meaningful to restore.
+// True when the header was brought in by a key (/ or ,) while in full screen, not by the peek button: then Esc hides it
+// again (one step before leaving full screen). A header the reader opened with the button stays until they close it.
+let peekedByKey = false;
+
+/**
+ * In full screen, shows the header without leaving full screen (what the peek button does), for the / and , keys.
+ * Does nothing outside full screen or when the header is already showing.
+ */
+export function peekHeader() {
+    const body = document.body;
+    if (!body.classList.contains('zen-mode') || body.classList.contains('zen-header-visible')) return;
+    body.classList.add('zen-header-visible');
+    peekedByKey = true;
+    notifyLayoutChanged();
+}
+
 export function initZenModeControl() {
     const enterBtn = document.getElementById('zen-mode-btn');
     const exitBtn  = document.getElementById('zen-exit-btn');
@@ -283,7 +299,7 @@ export function initZenModeControl() {
         document.body.classList.toggle('zen-mode', on);
         if (exitBtn) exitBtn.hidden = !on;
         if (peekBtn) peekBtn.hidden = !on;
-        if (!on) document.body.classList.remove('zen-header-visible');
+        if (!on) { document.body.classList.remove('zen-header-visible'); peekedByKey = false; }
     }
 
     async function enterZen() {
@@ -321,6 +337,7 @@ export function initZenModeControl() {
     });
     if (exitBtn)  exitBtn.addEventListener('click', exitZen);
     if (peekBtn)  peekBtn.addEventListener('click', () => {
+        peekedByKey = false;     // the reader took over: Esc leaves full screen as before
         document.body.classList.toggle('zen-header-visible');
         notifyLayoutChanged();   // the header takes (or gives back) its height: the book re-fits its page to the room that is left
     });
@@ -336,11 +353,13 @@ export function initZenModeControl() {
         // Also handle Escape when fullscreen was never actually entered
         // (e.g. the request above was denied) — the browser only
         // auto-handles Escape for its own real fullscreen state.
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
-                exitZen();
-            }
+        // Two layers (core/esc-layers.js): first a header that a key brought in hides again, then full screen is left.
+        registerEscLayer({
+            id: 'zen-peek', rank: ESC_RANK.PEEK,
+            isOpen: () => peekedByKey && document.body.classList.contains('zen-mode') && document.body.classList.contains('zen-header-visible'),
+            close: () => { peekedByKey = false; document.body.classList.remove('zen-header-visible'); notifyLayoutChanged(); },
         });
+        registerEscLayer({ id: 'full-screen', rank: ESC_RANK.FULL_SCREEN, isOpen: () => document.body.classList.contains('zen-mode'), close: exitZen });
     }
 }
 

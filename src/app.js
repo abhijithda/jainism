@@ -4,15 +4,16 @@
 
 import { renderScrollView, filterScroll, goBackToMessage, jumpToReference } from './views/scroll/scroll-view.js';
 import { initBookView, onBookLangChange, searchBookView, jumpToBlock } from './views/book/book-view.js';
-import { initHeaderControls, applySettings, updateMediaVisibility, getActiveLangs, applyPaperSize } from './header/header.js';
+import { initHeaderControls, applySettings, updateMediaVisibility, getActiveLangs, applyPaperSize, peekHeader } from './header/header.js';
 import { initHomeControls, refreshHomeView } from './home/home.js';
 import { initOffline } from './core/offline.js';
 import { installVideoModal, openVideoModal } from './core/video-modal.js';
-import { initAi, askWith, collapseToPill, revealTargetWhenSettled } from './ai/ai-panel.js';
+import { initAi, askWith, collapseToPill, revealTargetWhenSettled, openDrawer } from './ai/ai-panel.js';
 import { hydrateIcons } from './core/icons.js';
 import { initOmnibox } from './header/omnibox.js';
 import { initProgressButton } from './header/progress-button.js';
-import { initStudy, closeStudy, refreshStudyLog } from './study/study-panel.js';
+import { initStudy, openStudy, closeStudy, refreshStudyLog } from './study/study-panel.js';
+import { initShortcuts } from './core/shortcuts-ui.js';
 import { initSync } from './sync/index.js';
 import { loadStudyConfig } from './study/study-config.js';
 import { buildBlockIndex } from './core/blocks.js';
@@ -280,6 +281,10 @@ async function init() {
 
     // ── Study companion (opt-in; see study/): questions after a section is marked read.
     initStudy({ data, config: await studyConfig, onCite: (blockId) => { closeStudy(); openCitedBlock(blockId); } });
+
+    // Keyboard shortcuts (docs/SHORTCUTS.md): after the panels exist, because the keys open them. Esc is handled by
+    // the layers in core/esc-layers.js, which every part registers itself with.
+    initShortcuts({ openAsk: () => openDrawer(), openStudy, closeStudy, peekHeader });
 
     // ── Optional Google sign-in + saved history (see sync/ and docs/SYNC.md). Does nothing unless
     // assets/sync-config.json has a client ID, and never stops the book from working if it fails.
