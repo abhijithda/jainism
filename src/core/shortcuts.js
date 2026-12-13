@@ -22,10 +22,12 @@
 //   action    for 'engine': the name of the function in shortcut-actions.js
 //   needs     'ai' | 'study': greyed out in the list while that feature is off in Settings
 //   chip      the short name shown in the "T…" hint after a prefix key
+//   cap       the last two keys shown as ONE key cap ('KN' for K then N), in the hint, the list and the docs
+//   arg       a value passed to the action (a language code)
 //   help      true: shown in the "?" list (false: only in docs/SHORTCUTS.md)
 //   owner     the file that handles it, for entries that are not the engine's
 
-export const GROUPS = Object.freeze(['Anywhere', 'Book view', 'While typing']);
+export const GROUPS = Object.freeze(['Anywhere', 'Book view', 'Scroll view', 'While typing']);
 
 /**
  * Where a key is active. `typing` contexts are text boxes: only modifier combinations and non-character keys may be
@@ -35,6 +37,7 @@ export const CONTEXTS = Object.freeze({
     always:         { label: 'Always, even in a dialog or a text box', typing: false },
     page:           { label: 'Anywhere on the page', typing: false },
     book:           { label: 'Book view', typing: false },
+    scroll:         { label: 'Scroll view', typing: false },
     'search-box':   { label: 'In the search box', typing: true },
     'ask-box':      { label: 'In the Ask AI question box', typing: true },
     'study-answer': { label: 'In a Study answer box', typing: true },
@@ -43,14 +46,14 @@ export const CONTEXTS = Object.freeze({
     'video-modal':  { label: 'In the video dialog', typing: false },
 });
 
-const PAGE_CONTEXTS = ['page', 'book'];   // active together: a key in `page` must not also be used in `book`
+const PAGE_CONTEXTS = ['page', 'book', 'scroll'];   // `page` is active together with `book` or `scroll`: a key in `page` must not also be used in them
 
 /** True when both contexts can be active at the same moment. */
 export function contextsOverlap(a, b) {
     return a === b || a === 'always' || b === 'always' || (PAGE_CONTEXTS.includes(a) && PAGE_CONTEXTS.includes(b));
 }
 
-const E = o => Object.freeze({ handler: 'engine', needs: null, chip: null, help: false, owner: null, ...o });
+const E = o => Object.freeze({ handler: 'engine', needs: null, chip: null, help: false, owner: null, cap: null, arg: null, ...o });
 
 export const SHORTCUTS = Object.freeze([
     // ── Anywhere ─────────────────────────────────────────────────────────
@@ -70,6 +73,9 @@ export const SHORTCUTS = Object.freeze([
     E({ id: 'toggle-read', keys: 't r', context: 'page', group: 'Anywhere', label: 'Read ticks on or off', action: 'toggleReadTicks', chip: 'Read ticks', help: true }),
     E({ id: 'toggle-videos', keys: 't v', context: 'page', group: 'Anywhere', label: 'Videos on or off', action: 'toggleVideos', chip: 'Videos', help: true }),
     E({ id: 'toggle-qrs',  keys: 't q', context: 'page', group: 'Anywhere', label: 'QR codes on or off', action: 'toggleQrs', chip: 'QR codes', help: true }),
+    E({ id: 'lang-kn',     keys: 't l k n', cap: 'KN', arg: 'kn', context: 'page', group: 'Anywhere', row: 'lang', label: 'Turn a language on or off', action: 'toggleLang', chip: 'ಕನ್ನಡ', help: true }),
+    E({ id: 'lang-en',     keys: 't l e n', cap: 'EN', arg: 'en', context: 'page', group: 'Anywhere', row: 'lang', label: 'Turn a language on or off', action: 'toggleLang', chip: 'English', help: true }),
+    E({ id: 'lang-hi',     keys: 't l h i', cap: 'HI', arg: 'hi', context: 'page', group: 'Anywhere', row: 'lang', label: 'Turn a language on or off', action: 'toggleLang', chip: 'हिन्दी', help: true }),
     E({ id: 'escape',      keys: 'Escape', context: 'always', group: 'Anywhere', label: 'Close the top layer, one step per press', handler: 'esc-layers', owner: 'src/core/esc-layers.js', help: true }),
 
     // ── Book view (already in the app; listed here so nothing new can collide with them) ──
@@ -80,7 +86,14 @@ export const SHORTCUTS = Object.freeze([
     E({ id: 'zoom-in',     keys: '+', context: 'book', group: 'Book view', row: 'zoom', label: 'Zoom in, out, actual size', handler: 'component', owner: 'src/views/book/book-zoom.js', help: true }),
     E({ id: 'zoom-out',    keys: '-', context: 'book', group: 'Book view', row: 'zoom', label: 'Zoom in, out, actual size', handler: 'component', owner: 'src/views/book/book-zoom.js', help: true }),
     E({ id: 'zoom-actual', keys: '0', context: 'book', group: 'Book view', row: 'zoom', label: 'Zoom in, out, actual size', handler: 'component', owner: 'src/views/book/book-zoom.js', help: true }),
+    E({ id: 'page-first',  keys: 'Home', context: 'book', group: 'Book view', row: 'pages-ends', label: 'First or last page', handler: 'component', owner: 'src/views/book/book-view.js', help: true }),
+    E({ id: 'page-last',   keys: 'End',  context: 'book', group: 'Book view', row: 'pages-ends', label: 'First or last page', handler: 'component', owner: 'src/views/book/book-view.js', help: true }),
     E({ id: 'page-box-go', keys: 'Enter', context: 'page-box', group: 'Book view', label: 'Go to the page typed in the page box', handler: 'component', owner: 'src/views/book/book-view.js' }),
+
+    // ── Scroll view: the current card is the one at the reading line (see core/reading-keys.js) ──
+    E({ id: 'card-next',   keys: 'j', context: 'scroll', group: 'Scroll view', row: 'card-jump', label: 'Next or previous card', action: 'cardNext', help: true }),
+    E({ id: 'card-prev',   keys: 'k', context: 'scroll', group: 'Scroll view', row: 'card-jump', label: 'Next or previous card', action: 'cardPrev', help: true }),
+    E({ id: 'card-read',   keys: 'r', context: 'scroll', group: 'Scroll view', label: 'Mark the current card read or unread', action: 'cardRead', help: true }),
 
     // ── While typing: only modifier combinations and non-character keys ──
     E({ id: 'ask-send',     keys: 'Enter',     context: 'ask-box', group: 'While typing', label: 'Send a question to Ask AI', handler: 'component', owner: 'src/ai/ai-panel.js', help: true }),
@@ -96,7 +109,7 @@ export const SHORTCUTS = Object.freeze([
 ]);
 
 /** Names for the prefix keys, for the hint that waits for the next key. */
-export const PREFIX_LABELS = Object.freeze({ t: 'Turn on or off', 't a': 'Ask AI', g: 'Go to' });
+export const PREFIX_LABELS = Object.freeze({ t: 'Turn on or off', 't a': 'Ask AI', 't l': 'Languages', g: 'Go to' });
 
 /** How long a half-typed sequence waits for its next key (ms). After the first key the hint lists short names; later ones need a decision. */
 export const SEQUENCE_TIMEOUT_MS = Object.freeze({ second: 1500, later: 5000 });
@@ -119,6 +132,7 @@ export const ESC_ORDER = Object.freeze([
     { rank: 'PANEL_BOX',     text: 'Study panel, focus inside it: the answer box is left (the typed text stays).' },
     { rank: 'PANEL_FOCUSED', text: 'Ask AI or Study panel, focus inside it: the panel closes.' },
     { rank: 'SEARCH',        text: 'The search results (on a phone: the search bar).' },
+    { rank: 'SUBMENU',       text: 'A list inside a menu: the language list in Settings closes before the menu around it.' },
     { rank: 'MENU',          text: 'A menu or popup: Settings, progress, book zoom, account.' },
     { rank: 'PEEK',          text: 'In full screen, a header that / or , brought in hides again.' },
     { rank: 'FULL_SCREEN',   text: 'Full screen is left.' },
@@ -203,6 +217,10 @@ export function validateTable(table = SHORTCUTS) {
         if (steps.length > 1 && steps.some(s => { const p = parseStep(s); return p.mod || p.alt || p.shift; })) problems.push(`${where}: a sequence cannot use modifiers.`);
         const bad = forbiddenStep(e.keys);
         if (bad) problems.push(`${where} uses "${bad}", which the browser (or AltGr) owns.`);
+        if (e.cap) {
+            const last2 = steps.slice(-2);
+            if (steps.length < 3 || !last2.every(s => s.length === 1) || last2.join('').toUpperCase() !== e.cap) problems.push(`${where}: the key cap "${e.cap}" must be the last two keys written together.`);
+        }
         if (CONTEXTS[e.context]?.typing && isPlainCharacter(e.keys)) problems.push(`${where}: a plain character cannot be a shortcut inside a text box.`);
     }
     for (let i = 0; i < table.length; i++) {
@@ -243,7 +261,7 @@ export function eventToken(e) {
 
 /** The entries the engine runs that can be active in the given contexts. */
 export function engineEntries(contexts, table = SHORTCUTS) {
-    return table.filter(e => e.handler === 'engine' && contexts.some(c => contextsOverlap(c, e.context)));
+    return table.filter(e => e.handler === 'engine' && (e.context === 'always' || contexts.includes(e.context)));
 }
 
 /**
@@ -268,6 +286,10 @@ export function continuations(pending, contexts, table = SHORTCUTS) {
         const s = stepsOf(e.keys).map(x => x.toLowerCase());
         if (s.length <= pending.length || !pending.every((x, i) => s[i] === x)) continue;
         const token = s[pending.length];
+        if (e.cap && pending.length >= s.length - 2) {                  // the two keys of a cap: show the cap, with the letters already typed
+            out.push({ token, cap: e.cap, typed: pending.length - (s.length - 2), label: e.chip || e.label });
+            continue;
+        }
         if (seen.has(token)) continue;
         seen.add(token);
         const leaf = s.length === pending.length + 1;
@@ -278,7 +300,12 @@ export function continuations(pending, contexts, table = SHORTCUTS) {
 
 /** The text before the choices in that hint: 'T…' after the first key, 'Ask AI:' after the next. */
 export function chipHead(pending) {
-    return pending.length <= 1 ? `${displayToken(pending[0] || '')}…` : `${PREFIX_LABELS[pending.join(' ')] || displayToken(pending[pending.length - 1])}:`;
+    if (pending.length <= 1) return `${displayToken(pending[0] || '')}…`;
+    for (let n = pending.length; n >= 2; n--) {                      // the longest named start: after T L K it is still "Languages"
+        const name = PREFIX_LABELS[pending.slice(0, n).join(' ')];
+        if (name) return `${name}:`;
+    }
+    return `${displayToken(pending[pending.length - 1])}:`;
 }
 
 // ── Showing keys ─────────────────────────────────────────────────────────
@@ -297,6 +324,12 @@ export function displayToken(token) {
 export function displayStep(step) {
     const p = parseStep(step);
     return [p.mod && 'mod', p.alt && 'alt', p.shift && 'shift', p.key].filter(Boolean).map(displayToken);
+}
+
+/** The chips of an entry, one list per key to press: 't s' -> [['T'], ['S']]; a cap joins the last two ('t l k n' -> [['T'], ['L'], ['KN']]). */
+export function entryChips(e) {
+    const steps = stepsOf(e.keys);
+    return e.cap ? [...steps.slice(0, -2).map(displayStep), [e.cap]] : steps.map(displayStep);
 }
 
 /** The key to show in a button's tooltip for an entry: its keys as one string, 'A', 'T S', 'Ctrl+Enter'. */
@@ -323,13 +356,15 @@ export function helpRows(availability = {}, table = SHORTCUTS) {
     return GROUPS.map(title => ({
         title,
         rows: [...rows.values()].filter(r => r.group === title).map(r => {
-            const all = r.entries.map(e => stepsOf(e.keys).map(s => displayStep(s)));   // per entry: a list of steps, each a list of chips
-            let prefix = null;
-            let keys = all.map(steps => steps.flat());
-            if (all.length > 1 && all.every(s => s.length > 1)) {
-                const common = all[0].slice(0, -1).filter((step, i) => all.every(s => s[i].join('+') === step.join('+')));
-                if (common.length === all[0].length - 1) { prefix = common.flat(); keys = all.map(s => s[s.length - 1]); }
+            const all = r.entries.map(entryChips);        // per entry: a list of steps, each a list of chips
+            // The keys the entries start with in common (T A, T L) are written once, then the endings (C L O; KN EN HI).
+            let n = 0;
+            if (all.length > 1) {
+                const shortest = Math.min(...all.map(s => s.length));
+                while (n < shortest - 1 && all.every(s => s[n].join('+') === all[0][n].join('+'))) n++;
             }
+            const prefix = n ? all[0].slice(0, n).flat() : null;
+            const keys = all.map(s => s.slice(n).flat());
             const needs = r.entries.find(e => e.needs)?.needs;
             const available = !needs || availability[needs] !== false;
             return { id: r.id, label: r.label, prefix, keys: keys.map(k => (Array.isArray(k) ? k : [k])), available, note: available ? '' : 'off in Settings' };
@@ -340,7 +375,7 @@ export function helpRows(availability = {}, table = SHORTCUTS) {
 // ── docs/SHORTCUTS.md ────────────────────────────────────────────────────
 
 const esc = s => String(s).replace(/\|/g, '\\|');
-const keysText = e => stepsOf(e.keys).map(s => displayStep(s).join('+')).join(' then ');
+const keysText = e => entryChips(e).map(s => s.join('+')).join(' then ');
 
 /** The text of docs/SHORTCUTS.md. `npm run docs:shortcuts` writes it; a unit test checks the file still equals it. */
 export function renderDocMarkdown(table = SHORTCUTS) {

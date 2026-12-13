@@ -3,6 +3,7 @@ const path = require('path');
 const S = require('./shortcuts');
 const { ESC_RANK } = require('./esc-layers');
 const { createActions } = require('./shortcut-actions');
+const { KNOWN_LANGS } = require('./langs');
 
 const E = (o) => ({ handler: 'engine', needs: null, help: false, owner: null, group: 'Anywhere', label: 'x', action: 'x', context: 'page', ...o });
 
@@ -32,7 +33,7 @@ describe('the real table', () => {
 
     test('the keys that were agreed are there', () => {
         const keys = S.SHORTCUTS.filter(e => e.handler === 'engine').map(e => e.keys).sort();
-        expect(keys).toEqual(['/', ',', '?', 'a', 'f', 's', 'g b', 'g h', 'g s', 't a c', 't a l', 't a o', 't q', 't r', 't s', 't v'].sort());
+        expect(keys).toEqual(['/', ',', '?', 'a', 'f', 's', 'g b', 'g h', 'g s', 'j', 'k', 'r', 't a c', 't a l', 't a o', 't l e n', 't l h i', 't l k n', 't q', 't r', 't s', 't v'].sort());
     });
 
     test('a plain character is never used inside a text box; only modifier combinations and named keys are', () => {
@@ -63,11 +64,15 @@ describe('the real table', () => {
 
     test('the "?" list is generated from the table: groups, shared rows and key chips', () => {
         const groups = S.helpRows({ ai: true, study: true });
-        expect(groups.map(g => g.title)).toEqual(['Anywhere', 'Book view', 'While typing']);
+        expect(groups.map(g => g.title)).toEqual(['Anywhere', 'Book view', 'Scroll view', 'While typing']);
         const rows = Object.fromEntries(groups.flatMap(g => g.rows).map(r => [r.id, r]));
         expect(rows.search.keys).toEqual([['/']]);
         expect(rows['ai-engine']).toMatchObject({ prefix: ['T', 'A'], keys: [['C'], ['L'], ['O']] });
         expect(rows['toggle-study'].keys).toEqual([['T', 'S']]);
+        expect(rows.lang).toMatchObject({ prefix: ['T', 'L'], keys: [['KN'], ['EN'], ['HI']], label: 'Turn a language on or off' });
+        expect(rows['card-jump']).toMatchObject({ prefix: null, keys: [['J'], ['K']] });
+        expect(rows['card-read'].keys).toEqual([['R']]);
+        expect(rows['pages-ends'].keys).toEqual([['Home'], ['End']]);
         expect(rows.go).toMatchObject({ prefix: ['G'], keys: [['H'], ['B'], ['S']], label: 'Go to Home, Book view or Scroll view' });
         expect(rows.zoom.keys).toEqual([['+'], ['−'], ['0']]);
         expect(rows['pages-arrows'].keys).toEqual([['←'], ['→']]);
@@ -219,12 +224,88 @@ describe('matching sequences', () => {
     });
 
     test('the hint after T lists what can follow, Ask AI first; after T A it lists the three engines', () => {
-        expect(S.continuations(['t'], ctx).map(c => `${c.token}:${c.label}`)).toEqual(['a:Ask AI', 's:Study', 'r:Read ticks', 'v:Videos', 'q:QR codes']);
+        expect(S.continuations(['t'], ctx).map(c => `${c.token}:${c.label}`)).toEqual(['a:Ask AI', 's:Study', 'r:Read ticks', 'v:Videos', 'q:QR codes', 'l:Languages']);
         expect(S.continuations(['t', 'a'], ctx).map(c => c.token)).toEqual(['c', 'l', 'o']);
         expect(S.continuations(['t', 'a'], ctx)[0].label).toMatch(/sends your question to a server/);
         expect(S.continuations(['t', 'a'], ctx)[1].label).toMatch(/downloads a model/);
         expect(S.chipHead(['t'])).toBe('T…');
         expect(S.chipHead(['t', 'a'])).toBe('Ask AI:');
+    });
+});
+
+describe('language keys', () => {
+    test('every language in langs.js has its keys T L + code, and the key cap, hint name and docs say the same', () => {
+        for (const lang of KNOWN_LANGS) {
+            const e = S.SHORTCUTS.find(x => x.arg === lang.code);
+            expect([lang.code, !!e]).toEqual([lang.code, true]);
+            expect(e.keys).toBe(`t l ${lang.code[0]} ${lang.code[1]}`);
+            expect(e.cap).toBe(lang.code.toUpperCase());
+            expect(e.chip).toBe(lang.label);
+        }
+        expect(S.SHORTCUTS.filter(x => x.action === 'toggleLang')).toHaveLength(KNOWN_LANGS.length);
+    });
+
+    test('the hint after T L shows each code as ONE key cap; after the first letter only that language is left, with its typed letter counted', () => {
+        expect(S.continuations(['t', 'l'], ['page'])).toEqual([
+            { token: 'k', cap: 'KN', typed: 0, label: 'ಕನ್ನಡ' },
+            { token: 'e', cap: 'EN', typed: 0, label: 'English' },
+            { token: 'h', cap: 'HI', typed: 0, label: 'हिन्दी' },
+        ]);
+        expect(S.continuations(['t', 'l', 'k'], ['page'])).toEqual([{ token: 'n', cap: 'KN', typed: 1, label: 'ಕನ್ನಡ' }]);
+        expect(S.chipHead(['t', 'l'])).toBe('Languages:');
+        expect(S.chipHead(['t', 'l', 'k'])).toBe('Languages:');
+    });
+
+    test('T L K N runs; a wrong letter does not', () => {
+        expect(S.matchToken('l', ['t'], ['page'])).toEqual({ kind: 'pending', pending: ['t', 'l'] });
+        expect(S.matchToken('k', ['t', 'l'], ['page'])).toEqual({ kind: 'pending', pending: ['t', 'l', 'k'] });
+        expect(S.matchToken('n', ['t', 'l', 'k'], ['page']).entry.id).toBe('lang-kn');
+        expect(S.matchToken('i', ['t', 'l', 'h'], ['page']).entry.id).toBe('lang-hi');
+        expect(S.matchToken('x', ['t', 'l'], ['page'])).toEqual({ kind: 'none' });
+        expect(S.matchToken('i', ['t', 'l', 'k'], ['page'])).toEqual({ kind: 'none' });
+    });
+
+    test('a cap must be the last two keys written together', () => {
+        const base = { handler: 'engine', action: 'x', group: 'Anywhere', label: 'x', context: 'page', needs: null };
+        expect(S.validateTable([{ ...base, id: 'a', keys: 't l k n', cap: 'KN' }])).toEqual([]);
+        expect(S.validateTable([{ ...base, id: 'a', keys: 't l k n', cap: 'KE' }]).join()).toMatch(/key cap/);
+        expect(S.validateTable([{ ...base, id: 'a', keys: 'k n', cap: 'KN' }]).join()).toMatch(/key cap/);
+    });
+
+    test('the chips of a capped entry end in the cap; docs and list use them', () => {
+        const kn = S.SHORTCUTS.find(e => e.id === 'lang-kn');
+        expect(S.entryChips(kn)).toEqual([['T'], ['L'], ['KN']]);
+        expect(S.renderDocMarkdown()).toContain('`T then L then KN`');
+    });
+});
+
+describe('scroll view and book view keys', () => {
+    test('J, K and R are active only in Scroll view', () => {
+        expect(S.matchToken('j', [], ['page'])).toEqual({ kind: 'none' });
+        expect(S.matchToken('r', [], ['page'])).toEqual({ kind: 'none' });
+        expect(S.matchToken('j', [], ['page', 'scroll']).entry.id).toBe('card-next');
+        expect(S.matchToken('k', [], ['page', 'scroll']).entry.id).toBe('card-prev');
+        expect(S.matchToken('r', [], ['page', 'scroll']).entry.id).toBe('card-read');
+        expect(S.matchToken('j', [], ['page', 'book'])).toEqual({ kind: 'none' });
+    });
+
+    test('R and the sequence T R do not get in each other\'s way', () => {
+        expect(S.matchToken('t', [], ['page', 'scroll'])).toEqual({ kind: 'pending', pending: ['t'] });
+        expect(S.matchToken('r', ['t'], ['page', 'scroll']).entry.id).toBe('toggle-read');
+    });
+
+    test('Home and End are listed for the book, and a `book` key must not repeat a `page` key', () => {
+        const home = S.SHORTCUTS.find(e => e.id === 'page-first');
+        expect(home).toMatchObject({ keys: 'Home', context: 'book', handler: 'component' });
+        const clash = [{ ...S.SHORTCUTS.find(e => e.id === 'search'), keys: 'j' }, S.SHORTCUTS.find(e => e.id === 'card-next')];
+        expect(S.validateTable(clash).join()).toMatch(/both use/);
+    });
+
+    test('Esc: a list inside a menu is its own, innermost-first step', () => {
+        expect(S.ESC_ORDER.map(o => o.rank)).toEqual(expect.arrayContaining(['SUBMENU']));
+        const order = S.ESC_ORDER.map(o => o.rank);
+        expect(order.indexOf('SUBMENU')).toBeLessThan(order.indexOf('MENU'));
+        expect(order.indexOf('SEARCH')).toBeLessThan(order.indexOf('SUBMENU'));
     });
 });
 

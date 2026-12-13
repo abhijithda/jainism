@@ -207,6 +207,119 @@ test.describe('sequences', () => {
     });
 });
 
+test.describe('languages', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+    test.beforeEach(async ({ page }) => { await open(page); });
+
+    test('T L then KN, EN or HI turns that language on or off; each code is one key in the hint', async ({ page }) => {
+        await page.keyboard.press('t'); await page.keyboard.press('l');
+        const chip = page.locator('#shortcut-chip');
+        await expect(chip.locator('kbd')).toHaveText(['KN', 'EN', 'HI', 'Esc']);
+        await page.keyboard.press('e');
+        await expect(chip.locator('kbd')).toHaveText(['EN', 'Esc']);        // only the language you are typing is left
+        await page.keyboard.press('n');
+        await expect(page.locator('#lang-chk-en')).not.toBeChecked();
+        await expect(page.locator('#shortcut-toast')).toHaveText('Kannada');
+    });
+
+    test('at least one stays on, two at most, and the toast says why', async ({ page }) => {
+        const press = async keys => { for (const k of keys) await page.keyboard.press(k); };
+        await press(['t', 'l', 'e', 'n']);                                    // English off: Kannada only
+        await press(['t', 'l', 'k', 'n']);
+        await expect(page.locator('#shortcut-toast')).toHaveText('At least one language stays on');
+        await expect(page.locator('#lang-chk-kn')).toBeChecked();
+        await press(['t', 'l', 'h', 'i']);
+        await expect(page.locator('#shortcut-toast')).toHaveText('Kannada + Hindi');
+        await press(['t', 'l', 'e', 'n']);
+        await expect(page.locator('#shortcut-toast')).toHaveText('Two languages at most. Turn one off first.');
+    });
+
+    test('Esc closes the language list first, then Settings', async ({ page }) => {
+        await page.keyboard.press(',');
+        await page.locator('#lang-trigger').click();
+        await expect(page.locator('#lang-panel')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#lang-panel')).toBeHidden();
+        await expect(page.locator('#settings-menu')).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#settings-menu')).toBeHidden();
+    });
+});
+
+test.describe('Book view: Home and End', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+
+    test('End goes to the last spread and Home back to the first', async ({ page }) => {
+        await open(page);
+        const left = page.locator('#book-page-num-left');
+        const first = await left.textContent();
+        await page.keyboard.press('End');
+        await expect(left).not.toHaveText(first);
+        await expect(page.locator('#book-next')).toBeDisabled();
+        await page.keyboard.press('Home');
+        await expect(left).toHaveText(first);
+    });
+});
+
+test.describe('Scroll view: J, K and R', () => {
+    test.use({ viewport: { width: 1280, height: 800 } });
+    test.beforeEach(async ({ page }) => {
+        await open(page, { view: 'scroll' });
+        await page.keyboard.press('t'); await page.keyboard.press('r');          // read ticks on
+        await expect(page.locator('#toggle-read-tracking')).toBeChecked();
+    });
+    const current = page => page.locator('#scroll-container .block-row.kb-current');
+
+    test('they do nothing in Book view', async ({ page }) => {
+        await page.keyboard.press('g'); await page.keyboard.press('b');
+        await page.keyboard.press('j');
+        await expect(page.locator('.kb-current')).toHaveCount(0);
+    });
+
+    test('J jumps to the next card and puts it just under the header; K comes back', async ({ page }) => {
+        await page.keyboard.press('j');
+        await expect(current(page)).toHaveCount(1);
+        const header = await page.locator('.app-header').boundingBox();
+        const box = await current(page).boundingBox();
+        expect(box.y).toBeGreaterThanOrEqual(header.y + header.height - 2);
+        expect(box.y).toBeLessThan(header.y + header.height + 60);
+        const firstId = await current(page).getAttribute('id');
+        await page.keyboard.press('j');
+        const secondId = await current(page).getAttribute('id');
+        expect(secondId).not.toBe(firstId);
+        await page.keyboard.press('k');
+        await expect(current(page)).toHaveAttribute('id', firstId);
+    });
+
+    test('R marks the current card read and unread, and says which', async ({ page }) => {
+        await page.keyboard.press('j');
+        const row = current(page);
+        await page.keyboard.press('r');
+        await expect(row.locator('.read-tick')).toHaveClass(/read/);
+        await expect(page.locator('#shortcut-toast')).toContainText('Marked read');
+        await page.keyboard.press('r');
+        await expect(row.locator('.read-tick')).not.toHaveClass(/read/);
+        await expect(page.locator('#shortcut-toast')).toContainText('Marked unread');
+    });
+
+    test('the marker follows the arrow keys, and goes away when the mouse is used', async ({ page }) => {
+        await page.keyboard.press('j');
+        const before = await current(page).getAttribute('id');
+        for (let i = 0; i < 25; i++) await page.keyboard.press('ArrowDown');
+        await expect.poll(async () => current(page).getAttribute('id')).not.toBe(before);
+        await page.mouse.move(400, 300);
+        await page.mouse.move(520, 380);
+        await expect(page.locator('.kb-current')).toHaveCount(0);
+    });
+
+    test('with the keys switched off in Settings they do nothing', async ({ page }) => {
+        await page.evaluate(() => { const s = JSON.parse(localStorage.getItem('settings') || '{}'); s.keyboardShortcuts = false; localStorage.setItem('settings', JSON.stringify(s)); });
+        await page.reload();
+        await page.keyboard.press('j');
+        await expect(page.locator('.kb-current')).toHaveCount(0);
+    });
+});
+
 test.describe('the Settings switch', () => {
     test.use({ viewport: { width: 1280, height: 800 } });
     test.beforeEach(async ({ page }) => { await open(page); });

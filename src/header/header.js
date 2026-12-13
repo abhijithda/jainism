@@ -192,6 +192,9 @@ export function initLangPicker(onLangChange, prefix = '') {
         }
     });
 
+    // Esc closes this list first and the menu around it on the next press (core/esc-layers.js).
+    registerEscLayer({ id: `${prefix}lang-panel`, rank: ESC_RANK.SUBMENU, isOpen: () => !panel.hidden, close: () => { closePanel(); trigger.focus(); } });
+
     if (search) search.addEventListener('input', () => renderList(search.value));
 
     renderList('');

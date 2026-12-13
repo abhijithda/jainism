@@ -34,6 +34,8 @@ function boot() {
     resetEscLayers();
     header.initHeaderDropdown();
     header.initZenModeControl();
+    header.initLangPicker(() => {});
+    header.initLangPicker(() => {}, 'home-');
     initProgressButton();
     initOmnibox({ data, getLangs: () => ['en'], onPick() {}, onAsk() {} });
     ai.initAi({ data, onCite() {} });
@@ -140,6 +142,23 @@ describe('Esc closes one thing per press', () => {
         expect([popOpen(), studyOpen()]).toEqual([false, true]);
         esc();
         expect(studyOpen()).toBe(false);
+    });
+
+    test('the language list inside Settings closes first, then the Settings menu', () => {
+        $('settings-btn').click();
+        $('lang-trigger').click();
+        expect([menuOpen(), $('lang-panel').hidden]).toEqual([true, false]);
+        esc();
+        expect([menuOpen(), $('lang-panel').hidden]).toEqual([true, true]);
+        esc();
+        expect(menuOpen()).toBe(false);
+    });
+
+    test('the same on the Home screen copy of the list', () => {
+        $('home-lang-trigger').click();
+        expect($('home-lang-panel').hidden).toBe(false);
+        esc();
+        expect($('home-lang-panel').hidden).toBe(true);
     });
 
     test('the share dialog over the Ask panel: only the dialog closes (the panel behind it stays)', () => {

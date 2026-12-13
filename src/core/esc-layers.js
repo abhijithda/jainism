@@ -13,6 +13,7 @@
 //   11  Study: the answer box is left (the typed text stays)
 //   12  a panel with focus INSIDE it closes (before any menu or full screen)
 //   20  search results / the phone search bar
+//   25  a list inside a menu (the language list in Settings): it closes before the menu around it
 //   30  menus and popups (Settings, progress, book zoom, account)
 //   35  the header peeked in with a key (/ or ,) while in full screen: it hides again
 //   40  full screen is left
@@ -30,6 +31,7 @@ export const ESC_RANK = Object.freeze({
     PANEL_BOX: 11,
     PANEL_FOCUSED: 12,
     SEARCH: 20,
+    SUBMENU: 25,
     MENU: 30,
     PEEK: 35,
     FULL_SCREEN: 40,

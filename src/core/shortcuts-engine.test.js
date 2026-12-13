@@ -81,8 +81,8 @@ describe('the engine', () => {
         calls = [];
         enabled = true;
         ui = { showChip: jest.fn(), hideChip: jest.fn() };
-        const names = ['search', 'settings', 'ask', 'study', 'fullscreen', 'help', 'toggleStudy', 'toggleReadTicks', 'toggleVideos', 'toggleQrs', 'aiCloud', 'aiLocal', 'aiOff', 'goHome', 'goBook', 'goScroll'];
-        actions = Object.fromEntries(names.map(n => [n, () => calls.push(n)]));
+        const names = ['search', 'settings', 'ask', 'study', 'fullscreen', 'help', 'toggleStudy', 'toggleReadTicks', 'toggleVideos', 'toggleQrs', 'aiCloud', 'aiLocal', 'aiOff', 'goHome', 'goBook', 'goScroll', 'toggleLang', 'cardNext', 'cardPrev', 'cardRead'];
+        actions = Object.fromEntries(names.map(n => [n, (e, entry) => calls.push(entry && entry.arg ? `${n}:${entry.arg}` : n)]));
         engine = initShortcutsEngine({ doc: document, actions, isEnabled: () => enabled, ui });
     });
     afterEach(() => { engine.dispose(); jest.useRealTimers(); });
@@ -141,7 +141,7 @@ describe('the engine', () => {
         press('t');
         expect(engine.pending()).toEqual(['t']);
         expect(ui.showChip).toHaveBeenLastCalledWith(expect.objectContaining({ head: 'T…' }));
-        expect(ui.showChip.mock.calls.at(-1)[0].items.map(i => i.token)).toEqual(['a', 's', 'r', 'v', 'q']);
+        expect(ui.showChip.mock.calls.at(-1)[0].items.map(i => i.token)).toEqual(['a', 's', 'r', 'v', 'q', 'l']);
         press('s');
         expect(calls).toEqual(['toggleStudy']);
         expect(engine.pending()).toEqual([]);
@@ -161,6 +161,35 @@ describe('the engine', () => {
         expect(ui.showChip.mock.calls.at(-1)[0].items.map(i => i.token)).toEqual(['c', 'l', 'o']);
         press('l');
         expect(calls).toEqual(['aiLocal']);
+    });
+
+    test.each([['k', 'n', 'kn'], ['e', 'n', 'en'], ['h', 'i', 'hi']])('T L %s%s toggles the language "%s": two presses, one cap in the hint', (a, b, code) => {
+        press('t'); press('l');
+        const afterL = ui.showChip.mock.calls.at(-1)[0];
+        expect(afterL.head).toBe('Languages:');
+        expect(afterL.items.map(i => i.cap)).toEqual(['KN', 'EN', 'HI']);
+        press(a);
+        expect(ui.showChip.mock.calls.at(-1)[0].items).toEqual([expect.objectContaining({ cap: code.toUpperCase(), typed: 1, token: b })]);
+        expect(calls).toEqual([]);
+        press(b);
+        expect(calls).toEqual([`toggleLang:${code}`]);
+        expect(engine.pending()).toEqual([]);
+    });
+
+    test('a wrong second letter of a language cancels it and does nothing', () => {
+        press('t'); press('l'); press('k'); press('x');
+        expect(calls).toEqual([]);
+        expect(engine.pending()).toEqual([]);
+    });
+
+    test('J, K and R do nothing unless Scroll view is the screen on show', () => {
+        press('j'); press('k'); press('r');
+        expect(calls).toEqual([]);
+        const scroll = initShortcutsEngine({ doc: document, actions, isEnabled: () => true, getContexts: () => ['page', 'scroll'], ui });
+        engine.dispose();
+        press('j'); press('k'); press('r');
+        expect(calls).toEqual(['cardNext', 'cardPrev', 'cardRead']);
+        scroll.dispose();
     });
 
     test.each([['h', 'goHome'], ['b', 'goBook'], ['s', 'goScroll']])('G then %s runs %s, and the hint after G lists the three', (key, action) => {
@@ -332,6 +361,56 @@ describe('the actions press the real controls', () => {
         document.querySelectorAll('.view-toggle-btn').forEach(b => b.addEventListener('click', () => pressed.push(b.dataset.view)));
         actions.goHome(); actions.goBook(); actions.goScroll();
         expect(pressed).toEqual(['home', 'book', 'scroll']);
+    });
+
+    describe('language and card keys', () => {
+        const boxes = () => [...document.querySelectorAll('#lang-list input')];
+        beforeEach(() => {
+            const list = document.createElement('div');
+            list.id = 'lang-list';
+            ['kn', 'en', 'hi'].forEach(c => { const b = document.createElement('input'); b.type = 'checkbox'; b.id = `lang-chk-${c}`; list.appendChild(b); });
+            document.body.appendChild(list);
+            // the same rules as the real list (header.js): two at most, one at least
+            list.addEventListener('change', e => {
+                const on = boxes().filter(b => b.checked);
+                if (on.length === 0) e.target.checked = true;
+                boxes().forEach(b => { b.disabled = !b.checked && boxes().filter(x => x.checked).length >= 2; });
+            });
+            $('lang-chk-kn').checked = true;
+            $('lang-chk-en').checked = true;
+            $('lang-chk-hi').disabled = true;
+            actions = createActions({ doc: document, openAsk() {}, openStudy() {}, closeStudy() {}, peekHeader() {}, openHelp() {}, toast: t => toasts.push(t),
+                langs: [{ code: 'kn', name: 'Kannada' }, { code: 'en', name: 'English' }, { code: 'hi', name: 'Hindi' }] });
+        });
+
+        test('turning one off says what is left; at least one stays on', () => {
+            actions.toggleLang(null, { arg: 'en' });
+            expect($('lang-chk-en').checked).toBe(false);
+            actions.toggleLang(null, { arg: 'kn' });
+            expect($('lang-chk-kn').checked).toBe(true);
+            expect(toasts).toEqual(['Kannada', 'At least one language stays on']);
+        });
+
+        test('a third language is refused with the reason, and works once one is off', () => {
+            actions.toggleLang(null, { arg: 'hi' });
+            expect($('lang-chk-hi').checked).toBe(false);
+            actions.toggleLang(null, { arg: 'en' });
+            actions.toggleLang(null, { arg: 'hi' });
+            expect($('lang-chk-hi').checked).toBe(true);
+            expect(toasts).toEqual(['Two languages at most. Turn one off first.', 'Kannada', 'Kannada + Hindi']);
+        });
+
+        test('J, K and R go to the reading keys, but not from inside the Ask or Study panel or Settings', () => {
+            const reading = { next: jest.fn(), prev: jest.fn(), toggleRead: jest.fn() };
+            const a = createActions({ doc: document, toast() {}, reading });
+            a.cardNext({ target: document.body }); a.cardPrev({ target: document.body }); a.cardRead({ target: document.body });
+            expect([reading.next, reading.prev, reading.toggleRead].map(f => f.mock.calls.length)).toEqual([1, 1, 1]);
+            const drawer = document.body.appendChild(document.createElement('div'));
+            drawer.id = 'study-drawer';
+            const inside = drawer.appendChild(document.createElement('button'));
+            a.cardNext({ target: inside }); a.cardRead({ target: inside });
+            expect([reading.next, reading.toggleRead].map(f => f.mock.calls.length)).toEqual([1, 1]);
+        });
     });
 
     test('T S, T V and T Q press the Settings switches and say the result', () => {

@@ -406,6 +406,27 @@ describe('Navigation: goToPrevSpread / goToNextSpread', () => {
             expect(page()).toBe('3');
         });
 
+        test('End goes to the last spread and Home back to the first; neither works from inside a text box', () => {
+            const k = (key, target = document.body) => target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+            k('End');
+            expect(page()).toBe('5');
+            k('Home');
+            expect(page()).toBe('1');
+            const box = document.createElement('input');
+            document.body.appendChild(box);
+            k('End', box);
+            expect(page()).toBe('1');
+            box.remove();
+        });
+
+        test('Home and End pause while a dialog is open', () => {
+            const { registerEscLayer, ESC_RANK } = require('../../core/esc-layers.js');
+            const off = registerEscLayer({ id: 'test-dialog', rank: ESC_RANK.MODAL, isOpen: () => true, close: () => {} });
+            document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }));
+            expect(page()).toBe('1');
+            off();
+        });
+
         // The "?" list, the share sheet and the video dialog are modal: PgUp/PgDn scroll the list, and the book behind must not move.
         test.each(['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'])('does not turn the page on %s while a dialog is open, and turns it again after', key => {
             const { registerEscLayer, ESC_RANK } = require('../../core/esc-layers.js');
