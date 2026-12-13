@@ -89,3 +89,18 @@ test('the close button gives focus back to the Ask AI button', async ({ page }) 
     await expect(page.locator('#ai-drawer')).toBeHidden();
     await expect(page.locator('#ai-btn')).toBeFocused();
 });
+
+test('the Settings menu opens on top of the Ask AI panel, not behind it', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await start(page, 'scroll');
+    await page.locator('#ai-btn').click();
+    await expect(page.locator('#ai-drawer')).toBeVisible();
+    await page.locator('#settings-btn').click();
+    const menu = page.locator('#settings-menu');
+    await expect(menu).toBeVisible();
+    const box = await menu.boundingBox();
+    const drawer = await page.locator('#ai-drawer').boundingBox();
+    expect(box.x + box.width).toBeGreaterThan(drawer.x);     // the menu hangs over the panel...
+    const onTop = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('#settings-menu'), { x: box.x + box.width - 20, y: box.y + 20 });
+    expect(onTop).toBe(true);                                // ...and what is under its corner is the menu, not the panel
+});

@@ -139,3 +139,18 @@ describe('closing', () => {
         expect(document.activeElement).not.toBe($('ai-btn'));
     });
 });
+
+describe('menus', () => {
+    test('with the panel pushed, the header (and so the Settings menu) is stacked above the panel, but below the dialogs', () => {
+        const css = fs.readFileSync(path.join(__dirname, 'panel-layout.css'), 'utf8');
+        const panelCss = fs.readFileSync(path.join(__dirname, '..', 'ai', 'ai-panel.css'), 'utf8');
+        const z = (text, selectorStart) => {
+            const rule = text.slice(text.indexOf(selectorStart));
+            return parseInt(rule.slice(0, rule.indexOf('}')).match(/z-index:\s*(\d+)/)[1], 10);
+        };
+        const header = z(css, 'body.panel-push .app-header { z-index');
+        expect(header).toBeGreaterThan(z(panelCss, '.ai-drawer {'));
+        expect(header).toBeLessThan(z(panelCss, '.ai-config-overlay'));
+        expect(css).not.toMatch(/(^|\n)\.app-header\s*\{[^}]*z-index/);   // never raised when the panel is only an overlay
+    });
+});

@@ -18,5 +18,9 @@ body.panel-push[data-paper-size="a3"] .book-nav {
 /* The header keeps the full window width and the panel starts under it, so Study, Settings and Full screen stay reachable. */
 body.panel-push .app-header { margin-right: calc(-1 * var(--panel-push, 0px)); }
 body.panel-push .ai-drawer { top: var(--panel-top, 0px); padding-top: 0; }
+/* The header is a stacking context (z-index 100), so the Settings menu and the other menus that drop out of it would open
+   BEHIND the panel (z-index 1000), which sits right under the header. With the panel pushed, the header goes above it. Only
+   then: as an overlay the panel covers the header, and the header must stay under it. Under the dialogs (config overlay 2000). */
+body.panel-push .app-header { z-index: 1002; }
 
 @media print { body.panel-push, body.panel-push .app-header { margin-right: 0 !important; } }
