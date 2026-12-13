@@ -1,26 +1,8 @@
-/* study/study-panel.css — Study companion: header button, nudge and slide-over
-   panel. On a wide window study-panel.js adds body.study-push and the page makes room
-   for the panel (header at full width, panel under it) so the ticks, share icons and
-   thumbnails stay in view. The book view re-measures its pages for the room that is
-   left (body.study-single: one page when there is too little room for two, see
-   book-view.css). On a narrow window and on phones the panel is an overlay.
-   Never printed.
+/* study/study-panel.css — Study companion: header button, nudge and the panel's own
+   contents. How the open panel treats the page (push on a wide window, overlay on a
+   narrow one, one book page when room is short) is shared with the Ask AI panel:
+   see core/panel-layout.css. Never printed.
    The panel reuses .ai-drawer / .ai-head / .ai-cite / .ai-passage styles. */
-
-body.study-push { margin-right: var(--study-push, 0px); }
-/* Full screen: the Exit full screen button (top right) would end up under the open panel, so it moves to its left. */
-@media (min-width: 701px) {
-    body.zen-mode.study-open .zen-exit-btn { right: calc(var(--study-panel-w, 0px) + 12px); }
-}
-/* The A4 / A3 Prev / Next bar is pinned to the middle of the screen: keep it in the middle of the room that is left. */
-body.study-push[data-paper-size="a4"] .book-nav,
-body.study-push[data-paper-size="a3"] .book-nav {
-    left: calc(50% - var(--study-push, 0px) / 2);
-    max-width: calc(100vw - var(--study-push, 0px) - 20px);
-}
-/* The header keeps the full window width and the panel starts under it, so Study, Settings and Full screen stay reachable. */
-body.study-push .app-header { margin-right: calc(-1 * var(--study-push, 0px)); }
-body.study-push .study-drawer { top: var(--study-top, 0px); padding-top: 0; }
 
 /* Read tracking while Study is on: looks locked, and a click on it explains why (study-panel.js). */
 input[data-locked="1"] + .slider { opacity: .55; cursor: not-allowed; }
@@ -106,7 +88,6 @@ input[data-locked="1"] + .slider { opacity: .55; cursor: not-allowed; }
     .study-actions button, .study-more { padding: 0 14px; font-size: 1em; }
     .study-check input { width: 22px; height: 22px; }
     .study-link { padding: 0 4px; }
-    .study-drawer .ai-close, .study-drawer .ai-expand { width: 44px; height: 44px; }
     .study-nudge-dismiss { min-width: 44px; min-height: 44px; }
 }
 @media (max-width: 700px) {
@@ -119,4 +100,4 @@ input[data-locked="1"] + .slider { opacity: .55; cursor: not-allowed; }
     .study-nudge-open::after { content: "Open"; flex: none; margin-left: auto; padding: 0 14px; line-height: 36px; border-radius: 6px; background: #2e7d32; color: #fff; }
 }
 
-@media print { body.study-push, body.study-push .app-header { margin-right: 0 !important; } .study-drawer, .study-nudge, #study-btn { display: none !important; } }
+@media print { .study-drawer, .study-nudge, #study-btn { display: none !important; } }

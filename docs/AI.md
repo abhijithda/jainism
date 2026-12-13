@@ -1170,8 +1170,9 @@ the core requirement without needing a separate render pass.
 
 Opt-in (**Settings → AI assistant: Off | Cloud | Local**, with a Configure button for Cloud and Local, setting `aiEngine`
 in `src/core/settings.js`, default `off`). An **Ask AI** chip inside the header search box appears only when
-the chosen engine is usable; it opens an overlay drawer (an overlay, never a
-column, so book pagination is unaffected; hidden in print).
+the chosen engine is usable; it opens the side panel (hidden in print). The panel
+behaves exactly like the Study panel, because both use `src/core/panel-layout.js`: on a window at least 1000px wide the page
+makes room for it and the header keeps its full width; on a narrower window or a phone it is an overlay.
 
 ```
 ai/
@@ -1179,7 +1180,7 @@ ai/
 ├── retrieval.js       in-browser BM25 + tag boost over data.json, spelling-folded Latin terms (no build step)
 ├── prompt.js          system rules, message building, [A-3.1] citation parsing
 ├── rag.js             single-shot RAG: retrieve -> one engine call
-├── ai-panel.js / .css Settings picker, Ask button, drawer, citation chips
+├── ai-panel.js / .css Settings picker, Ask button, drawer, citation chips (page layout: core/panel-layout.js / .css)
 ├── engines/           cloud.js (via proxy), custom.js (reader's own service + key), local.js (WebLLM/WebGPU), index.js
 ├── ai-config.js       the Configure dialog (on-device size; own service and key)
 └── proxy/             worker.js (+ test), wrangler.toml, README.md — the Cloud proxy (deployed separately, not part of the site)
@@ -1276,6 +1277,7 @@ ai/
   Once compatibility mode has worked it is remembered (localStorage key `aiLocalCompat`,
   expires after 30 days, tied to the model id) so reloads skip the failing build.
 - **Drawer behaviour:**
+  - Only one of the Ask AI and Study panels is open at a time (opening one closes the other). Closing with the close button or Esc from inside the panel puts focus back on the Ask AI button.
   - Resize by dragging its left edge (arrow keys too; double-click or Home resets), or the ⤢ button for a wide reading size. Width is saved in Settings (`aiPanelWidth`).
   - A citation chip opens the passage in the view the reader is already using (Book turns to the right spread; Scroll scrolls to it). If the drawer would sit on top of that passage it steps aside to a "Back to answer" button instead of vanishing; one tap restores the same conversation.
   - "Show N more matching passages" lists further matches (up to 12) for broad one-word queries.

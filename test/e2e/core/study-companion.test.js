@@ -285,10 +285,10 @@ test('scroll view on a wide window: the open panel pushes the page, so nothing i
     const overlap = await page.evaluate(left => [...document.querySelectorAll('#scroll-container .card')].some(c => c.getBoundingClientRect().right > left + 1), drawer.x);
     expect(overlap).toBe(false);
     await page.locator('#study-drawer .ai-close').click();
-    expect(await hasClass(page.locator('body'), 'study-push')).toBe(false);
+    expect(await hasClass(page.locator('body'), 'panel-push')).toBe(false);
     await page.locator('.view-toggle-btn[data-view="book"]').click();
     await page.locator('#study-btn').click();
-    expect(await hasClass(page.locator('body'), 'study-push')).toBe(true);    // the book view makes room too: its pages are re-measured
+    expect(await hasClass(page.locator('body'), 'panel-push')).toBe(true);    // the book view makes room too: its pages are re-measured
 });
 
 test('at 360px wide (the up-to-700px layout) the nudge drops from the header (clear of the Prev button) and the buttons are finger-sized', async ({ page }) => {
@@ -336,7 +336,7 @@ test('full screen: the header slides away, so the panel starts at the top; leavi
     expect((await page.locator('#study-drawer').boundingBox()).y).toBeGreaterThanOrEqual(header.y + header.height - 1);
     await page.locator('#zen-mode-btn').click();
     await expect.poll(async () => (await page.locator('#study-drawer').boundingBox()).y).toBeLessThanOrEqual(1);
-    expect(await hasClass(page.locator('body'), 'study-push')).toBe(true);     // the page still makes room for it
+    expect(await hasClass(page.locator('body'), 'panel-push')).toBe(true);     // the page still makes room for it
     const exit = await page.locator('#zen-exit-btn').boundingBox();
     expect(exit.x + exit.width).toBeLessThanOrEqual((await page.locator('#study-drawer').boundingBox()).x);   // the button is not under the panel
     await page.locator('#zen-exit-btn').click();

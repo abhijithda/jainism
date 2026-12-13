@@ -67,7 +67,7 @@ test('scroll view, 1600px wide: nudge, panel pushing the page, passages, History
     await expect(page).toHaveScreenshot('study-scroll-1600-1-nudge.png', SHOT);
 
     await page.locator('#study-nudge .study-nudge-open').click();
-    expect(await bodyHas(page, 'study-push')).toBe(true);
+    expect(await bodyHas(page, 'panel-push')).toBe(true);
     const header = await page.locator('.app-header').boundingBox();
     const drawer = await page.locator('#study-drawer').boundingBox();
     expect(header.x + header.width).toBeGreaterThan(1500);                 // the header keeps the full width
@@ -91,9 +91,9 @@ test('scroll view, 1600px wide: nudge, panel pushing the page, passages, History
     await page.getByRole('button', { name: /^Delete$/ }).click();
 
     await page.locator('#study-drawer .ai-expand').click();                  // 900px wide: at 1600px that still leaves 700px, so it pushes
-    expect(await bodyHas(page, 'study-push')).toBe(true);
+    expect(await bodyHas(page, 'panel-push')).toBe(true);
     await page.setViewportSize({ width: 1400, height: 900 });                // 500px left would be too little for the page: overlay
-    await expect.poll(() => bodyHas(page, 'study-push')).toBe(false);
+    await expect.poll(() => bodyHas(page, 'panel-push')).toBe(false);
     await expect(page).toHaveScreenshot('study-scroll-1400-7-wide-panel-overlays.png', SHOT);
 });
 
@@ -107,8 +107,8 @@ test('book view, 1600px wide: two pages beside the panel; the nudge stands above
     await expect(page).toHaveScreenshot('study-book-1600-1-nudge-above-bar.png', SHOT);
 
     await page.locator('#study-nudge .study-nudge-open').click();
-    expect(await bodyHas(page, 'study-push')).toBe(true);
-    expect(await bodyHas(page, 'study-single')).toBe(false);                // 1180px left: room for two pages
+    expect(await bodyHas(page, 'panel-push')).toBe(true);
+    expect(await bodyHas(page, 'panel-single')).toBe(false);                // 1180px left: room for two pages
     const spread = await page.locator('#book-spread').boundingBox();
     const drawer = await page.locator('#study-drawer').boundingBox();
     expect(spread.x + spread.width).toBeLessThanOrEqual(drawer.x);          // the pages are not under the panel
@@ -120,12 +120,12 @@ test('book view, 1280px wide: one page beside the panel, and two again when it c
     await startStudy(page, 'book');
     await tickInBook(page);
     await page.locator('#study-nudge .study-nudge-open').click();
-    expect(await bodyHas(page, 'study-single')).toBe(true);                 // 860px left: one page, not two cramped ones
+    expect(await bodyHas(page, 'panel-single')).toBe(true);                 // 860px left: one page, not two cramped ones
     await expect(page.locator('#book-page-num-right')).toBeHidden();         // one page: no second page number
     await expect(page.locator('#book-page-num-left')).toHaveText(/^\d+$/);   // and not the cover
     await expect(page).toHaveScreenshot('study-book-1280-1-one-page-beside-panel.png', SHOT);
     await page.locator('#study-drawer .ai-close').click();
-    expect(await bodyHas(page, 'study-single')).toBe(false);
+    expect(await bodyHas(page, 'panel-single')).toBe(false);
     await expect(page.locator('#book-page-num-right')).toHaveText(/^\d+$/);  // the spread is back, on the same content
 });
 
@@ -133,8 +133,8 @@ test('book view in A4, 1600px wide: the real-size pages scroll sideways beside t
     await page.setViewportSize({ width: 1600, height: 900 });
     await startStudy(page, 'book', 'a4');
     await page.locator('#study-btn').click();
-    expect(await bodyHas(page, 'study-push')).toBe(true);
-    expect(await bodyHas(page, 'study-single')).toBe(false);                // A4 never gets one page
+    expect(await bodyHas(page, 'panel-push')).toBe(true);
+    expect(await bodyHas(page, 'panel-single')).toBe(false);                // A4 never gets one page
     const nav = await page.locator('.book-nav').boundingBox();
     const drawer = await page.locator('#study-drawer').boundingBox();
     expect(nav.x + nav.width).toBeLessThanOrEqual(drawer.x);                // not under the panel
@@ -166,7 +166,7 @@ test('scroll view, 1280px wide: the panel pushes the page and the header stays w
     await startStudy(page, 'scroll');
     await tickInScroll(page);
     await page.locator('#study-nudge .study-nudge-open').click();
-    expect(await bodyHas(page, 'study-push')).toBe(true);
+    expect(await bodyHas(page, 'panel-push')).toBe(true);
     await expect(page).toHaveScreenshot('study-scroll-1280-1-panel-pushes-page.png', SHOT);
 });
 

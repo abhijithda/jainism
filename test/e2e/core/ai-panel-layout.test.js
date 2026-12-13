@@ -1,0 +1,87 @@
+const { test, expect } = require('@playwright/test');
+const path = require('path');
+const fs = require('fs');
+const { hasClass } = require('../test-utils');
+
+// The Ask AI panel and the Study panel share one layout (src/core/panel-layout.js): on a wide window both push the page
+// and start under the full-width header, on a narrow one both overlay, and only one is open at a time.
+// Uses the same small test book as the Study tests (test/study-data.json) and a stubbed Cloud address, so nothing
+// leaves the machine.
+
+const DATA = path.join(__dirname, '..', '..', 'study-data.json');
+const CONFIG = path.join(__dirname, '..', '..', 'study-config.json');
+const CLOUD = 'https://pooja-ai-proxy.abhijith-da.workers.dev/**';
+const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+
+test.beforeEach(async ({ page }) => {
+    await page.route('**/data.json', route => route.fulfill({ path: DATA }));
+    await page.route('**/study-config.json', route => route.fulfill({ path: CONFIG }));
+    await page.route(CLOUD, route => route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify({ text: 'An answer [A-1.1].' }) }));
+});
+
+async function start(page, view) {
+    await page.goto('/');
+    await page.locator(`.view-toggle-btn[data-view="${view}"]`).click();
+    await page.locator('#home-ai-engine-select').selectOption('cloud');
+    await expect(page.locator('#ai-btn')).toBeVisible();
+}
+
+test('wide window, scroll view: Ask AI pushes the page and starts under the header, like Study', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await start(page, 'scroll');
+    await page.locator('#ai-btn').click();
+    await expect(page.locator('#ai-drawer')).toBeVisible();
+    expect(await hasClass(page.locator('body'), 'panel-push')).toBe(true);
+    const header = await page.locator('.app-header').boundingBox();
+    const drawer = await page.locator('#ai-drawer').boundingBox();
+    expect(drawer.y).toBeGreaterThanOrEqual(header.y + header.height - 1);          // under the header, which keeps the full width
+    expect(header.x + header.width).toBeGreaterThanOrEqual(1600 - 2);
+    const content = await page.locator('#scroll-container').boundingBox();
+    expect(content.x + content.width).toBeLessThanOrEqual(drawer.x + 1);            // the page is not under the panel
+});
+
+test('opening Study closes Ask AI (and the other way round); the panel starts in the same place either way', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await start(page, 'scroll');
+    await page.locator('#settings-btn').click();
+    await page.locator('#toggle-study').check();
+    await page.locator('#settings-btn').click();
+    await page.locator('#ai-btn').click();
+    const aiBox = await page.locator('#ai-drawer').boundingBox();
+    await page.locator('#study-btn').click();
+    await expect(page.locator('#ai-drawer')).toBeHidden();
+    await expect(page.locator('#study-drawer')).toBeVisible();
+    const studyBox = await page.locator('#study-drawer').boundingBox();
+    expect(studyBox.x).toBeCloseTo(aiBox.x, 0);
+    expect(studyBox.y).toBeCloseTo(aiBox.y, 0);
+    await page.locator('#ai-btn').click();
+    await expect(page.locator('#study-drawer')).toBeHidden();
+    await expect(page.locator('#ai-drawer')).toBeVisible();
+});
+
+test('narrow window: Ask AI is an overlay over the page', async ({ page }) => {
+    await page.setViewportSize({ width: 800, height: 900 });
+    await start(page, 'scroll');
+    await page.locator('#ai-btn').click();
+    await expect(page.locator('#ai-drawer')).toBeVisible();
+    expect(await hasClass(page.locator('body'), 'panel-push')).toBe(false);
+});
+
+test('full screen: the Exit full screen button stands clear of the Ask AI panel', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await start(page, 'scroll');
+    await page.locator('#ai-btn').click();
+    await page.locator('#zen-mode-btn').click();
+    await expect.poll(async () => (await page.locator('#ai-drawer').boundingBox()).y).toBeLessThanOrEqual(1);
+    const exit = await page.locator('#zen-exit-btn').boundingBox();
+    expect(exit.x + exit.width).toBeLessThanOrEqual((await page.locator('#ai-drawer').boundingBox()).x);
+});
+
+test('the close button gives focus back to the Ask AI button', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await start(page, 'scroll');
+    await page.locator('#ai-btn').click();
+    await page.locator('#ai-drawer .ai-close').click();
+    await expect(page.locator('#ai-drawer')).toBeHidden();
+    await expect(page.locator('#ai-btn')).toBeFocused();
+});

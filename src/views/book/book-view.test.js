@@ -773,12 +773,12 @@ describe('text-only insert pages (front matter, dividers)', () => {
     });
 });
 
-describe('One page beside the Study panel (body.study-single)', () => {
+describe('One page beside the Study panel (body.panel-single)', () => {
     const data = [{ id: 'a_100', type: 'answer', references: null, blocks: [baseBlock({ id: 'a_100_b_1' })] }];
-    afterEach(() => { document.body.classList.remove('study-single'); delete document.body.dataset.paperSize; });
+    afterEach(() => { document.body.classList.remove('panel-single'); delete document.body.dataset.paperSize; });
 
     test('Dynamic shows one page at a time and keeps its own saved position (bookPage, not bookSpread)', () => {
-        document.body.classList.add('study-single');
+        document.body.classList.add('panel-single');
         initBookView(data, ['kn', 'en']);
         mockSpreadLayout({ spreadWidth: 500, columnsScrollWidth: 1500 });   // three pages of 500px
         renderCurrentSpread();
@@ -790,7 +790,7 @@ describe('One page beside the Study panel (body.study-single)', () => {
     });
 
     test('A4 and A3 keep the two-page spread even then', () => {
-        document.body.classList.add('study-single');
+        document.body.classList.add('panel-single');
         document.body.dataset.paperSize = 'a4';
         initBookView(data, ['kn', 'en']);
         mockSpreadLayout({ spreadWidth: 800, columnsScrollWidth: 1600 });

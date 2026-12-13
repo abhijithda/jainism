@@ -1,5 +1,5 @@
-/* ai/ai-panel.css — Assistant drawer. An overlay on purpose: it must never
-   change the width the book view paginates against. Never printed. */
+/* ai/ai-panel.css — Assistant drawer (the Study panel reuses it). A fixed panel at the right edge: on a narrow window an
+   overlay, on a wide one the page makes room for it (core/panel-layout.css, shared by both panels). Never printed. */
 
 .ai-drawer {
     position: fixed; top: 0; right: 0; bottom: 0; z-index: 1000;
@@ -81,6 +81,12 @@ body.ai-resizing { user-select: none; cursor: ew-resize; }
 .ai-back[hidden] { display: none; }
 
 @media (max-width: 700px) { .ai-resize, .ai-expand { display: none; } }
+
+/* Phones and touch screens: finger-sized targets (44px), the same in the Ask AI and Study panels. */
+@media (pointer: coarse), (max-width: 700px) {
+    .ai-drawer .ai-close, .ai-drawer .ai-expand, #ai-send { width: 44px; height: 44px; }
+    .ai-more, .ai-retry, .ai-watch { min-height: 44px; }
+}
 
 @media print { .ai-drawer, .ai-back, #ai-btn, #omnibox, .search-toggle { display: none !important; } }
 

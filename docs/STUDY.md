@@ -90,20 +90,21 @@ key by design; this report is the same kind of step, and could be added to its P
 
 * **Two questions at a time.** More wait behind "N more waiting \u2014 show" (up to 6 queued); answering one
   brings the next up.
-* **Push or overlay.** On a window at least 1000px wide, the open panel pushes the page left by its own width
-  (`body.study-push`, a right margin), so the ticks, share icons and video thumbnails stay in view. The header keeps
+* **Push or overlay (shared with the Ask AI panel).** This layout lives in `src/core/panel-layout.js` / `.css` and is the
+  same for both panels: Ask AI pushes the page, starts under the header, and falls back to an overlay exactly as described
+  here. Opening one panel closes the other. On a window at least 1000px wide, the open panel pushes the page left by its own width
+  (`body.panel-push`, a right margin), so the ticks, share icons and video thumbnails stay in view. The header keeps
   the full window width and the panel starts under it, so Study, Settings and Full screen stay usable. In the **scroll
   view** the card at the top of the screen is kept where it was. In the **book view** the pages are re-measured for the
   room that is left (the panel sends the same `pooja:layout-changed` signal a paper-size change does, and the book
   keeps the reader on the same content): **Dynamic** shows **two pages** while at least 900px is left beside the panel
-  and **one page** below that (`body.study-single`: `pagesPerSpread()` in `book-view.js` returns 1, and the phone
-  layout at the end of `book-view.css` is repeated there under `body.study-single`; `node scripts/sync-study-single-css.js`
+  and **one page** below that (`body.panel-single`: `pagesPerSpread()` in `book-view.js` returns 1, and the phone
+  layout at the end of `book-view.css` is repeated there under `body.panel-single`; `node scripts/sync-panel-single-css.js`
   regenerates the copy and `book-view-study-css.test.js` fails if the two drift apart). **A4 / A3** keep their real-size two-page spread and simply scroll sideways in
   the room that is left; their pinned Prev / Next bar is re-centred in it. Closing the panel gives the pages back.
   It stays an **overlay** on narrower windows and phones, and when the panel is dragged so wide that less than 560px
   would be left for the page. It follows the panel's width, the window size, the view, the paper size and full screen (the header is hidden there, so the
   panel starts at the top, and the Exit full screen button moves to the left of the panel) while open.
-  The Ask panel is still always an overlay.
 * **Width like the Ask panel:** drag the panel's left edge (arrow keys too, double-click or Home resets) or use
   the width button (wider / narrower, hidden on phones). The width is the same saved setting as the Ask panel's.
 * **Touch:** on phones and touch screens the buttons, the close button and the chip's dismiss button are at least 44px tall.

@@ -1,0 +1,22 @@
+/* core/panel-layout.css — What an open side panel (Ask AI, Study companion; both are .ai-drawer) does to the page.
+   On a wide window core/panel-layout.js adds body.panel-push and the page makes room for the panel (header at full
+   width, panel under it) so the ticks, share icons and thumbnails stay in view. The book view re-measures its pages for
+   the room that is left (body.panel-single: one page when there is too little room for two, see book-view.css). On a
+   narrow window and on phones the panel is an overlay (position: fixed in ai-panel.css). Never printed. */
+
+body.panel-push { margin-right: var(--panel-push, 0px); }
+/* Full screen: the Exit full screen button (top right) would end up under the open panel, so it moves to its left. */
+@media (min-width: 701px) {
+    body.zen-mode.panel-open .zen-exit-btn { right: calc(var(--panel-w, 0px) + 12px); }
+}
+/* The A4 / A3 Prev / Next bar is pinned to the middle of the screen: keep it in the middle of the room that is left. */
+body.panel-push[data-paper-size="a4"] .book-nav,
+body.panel-push[data-paper-size="a3"] .book-nav {
+    left: calc(50% - var(--panel-push, 0px) / 2);
+    max-width: calc(100vw - var(--panel-push, 0px) - 20px);
+}
+/* The header keeps the full window width and the panel starts under it, so Study, Settings and Full screen stay reachable. */
+body.panel-push .app-header { margin-right: calc(-1 * var(--panel-push, 0px)); }
+body.panel-push .ai-drawer { top: var(--panel-top, 0px); padding-top: 0; }
+
+@media print { body.panel-push, body.panel-push .app-header { margin-right: 0 !important; } }

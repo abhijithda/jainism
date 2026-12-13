@@ -129,3 +129,19 @@ test('an engine that cannot be used (Cloud with no address) is not called: the r
     expect(document.getElementById('ai-send').disabled).toBe(false);
     mockEngine.available = real;
 });
+
+test('after an answer the panel shows its beginning, not its end (a long answer is read from the top)', async () => {
+    const list = document.getElementById('ai-messages');
+    let top = 0;
+    Object.defineProperty(list, 'scrollTop', { get: () => top, set: v => { top = v; }, configurable: true });
+    const rect = t => ({ top: t, bottom: t, left: 0, right: 0, width: 0, height: 0 });
+    const spy = jest.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function () {
+        if (this === list) return rect(100);
+        if (this.classList?.contains('ai-msg--assistant')) return rect(900);   // the answer starts 800px below the top of the list
+        return rect(0);
+    });
+    mockEngine.generate.mockResolvedValue('The book says this is wrong [A-1.1].');
+    await ask('what is the result of worshipping shasana devata as bhagawan');
+    spy.mockRestore();
+    expect(top).toBe(792);     // 800px down, less a little air: the answer's first line is at the top
+});
