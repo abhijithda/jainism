@@ -13,6 +13,7 @@
 import { loadSettings, saveSettings, AI_LOCAL_TIERS, AI_LOCAL_SERVER_DEFAULT_URL } from '../core/settings.js';
 import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 import { LOCAL_TIERS } from './config.js';
+import { tierUpdateStatus, skipVersion } from './engines/model-update.js';
 import { PROVIDER_INFO, normalizeBaseUrl, isLocalBaseUrl, createKeyStore } from './engines/custom.js';
 import { listServerModels } from './engines/local-server.js';
 import {
@@ -45,6 +46,7 @@ function field(label, control, hint) {
 let visible = { local: true, cloud: true };
 let keyStore = null;
 let onSavedCb = null;
+let onUpdateCb = null;
 let lastFocus = null;
 let refreshFolderButton = null;   // set when the dialog is built: shows the "Forget remembered folder" button only if one is remembered
 
@@ -68,6 +70,14 @@ function build() {
                 el('span', { className: 'ai-config-hint', text: `${t.size} download \u00b7 needs ${t.gpu} of graphics memory` })),
             el('span', { className: 'ai-config-tags', id: `ai-tier-status-${id}` })));
     });
+    // A newer model for a size the reader already holds: shown for the selected size only (see engines/model-update.js).
+    const updateNote = el('span', { id: 'ai-config-update-note' });
+    const updateNow = el('button', { type: 'button', id: 'ai-config-update-now', className: 'ai-config-small', text: 'Update now' });
+    const skipUpdate = el('button', { type: 'button', id: 'ai-config-skip-update', className: 'ai-config-small', text: 'Skip this version' });
+    const updateRow = el('div', { id: 'ai-config-update', className: 'ai-config-update', hidden: true },
+        el('p', { className: 'ai-config-hint' }, updateNote),
+        el('div', { className: 'ai-config-row' }, updateNow, skipUpdate));
+    tierList.append(updateRow);
     // The browser keeps the model until its data is cleared; a copy in a folder survives that.
     const folderName = el('span', { id: 'ai-config-folder-name', className: 'ai-config-folder-name' });
     const chooseFolder = el('button', { type: 'button', id: 'ai-config-choose-folder', className: 'ai-config-small', text: 'Choose folder\u2026' });
@@ -209,16 +219,20 @@ function build() {
 
     // What is where, for the size list and the buttons: which sizes are in the browser, and (when the browser allows
     // reading the remembered folder) which are in the folder. Looking never downloads or loads anything.
-    const view = { handle: null, access: null, folderIds: null, browser: {} };
+    const view = { handle: null, access: null, folderIds: null, browser: {}, update: {} };
     const tags = (id, texts) => {
         const box = tierList.querySelector(`#ai-tier-status-${id}`);
         box.textContent = '';
-        texts.forEach(([text, ok]) => box.append(el('span', { className: ok ? 'ai-config-tag ai-config-tag--ok' : 'ai-config-tag', text })));
+        texts.forEach(([text, kind]) => box.append(el('span', { className: kind === 'warn' ? 'ai-config-tag ai-config-tag--warn' : kind ? 'ai-config-tag ai-config-tag--ok' : 'ai-config-tag', text })));
     };
     const render = () => {
         const { handle, access, folderIds } = view;
         const inFolder = id => (folderIds ? folderIds.some(m => m === LOCAL_TIERS[id].model || m === LOCAL_TIERS[id].compat) : null);
         AI_LOCAL_TIERS.forEach(id => {
+            // An older build in the browser is the reader's model: say so, instead of "Not downloaded".
+            const U = view.update[id]?.state;
+            if (U === 'update') { tags(id, [['Update available', 'warn']]); return; }
+            if (U === 'skipped') { tags(id, [['Older version in use', true]]); return; }
             const B = !!view.browser[id], F = inFolder(id);
             tags(id, [B ? ['In browser', true] : [F ? 'Not in browser' : 'Not downloaded', false], ...(F ? [['In folder', true]] : [])]);
         });
@@ -232,6 +246,12 @@ function build() {
         checkFolder.hidden = !(handle && access === 'prompt');
         const tierId = selectedTierId(), T = LOCAL_TIERS[tierId];
         const B = !!view.browser[tierId], F = inFolder(tierId);
+        const US = view.update[tierId]?.state;
+        updateRow.hidden = !(US === 'update' || US === 'skipped');
+        updateNote.textContent = US === 'skipped'
+            ? `A newer ${T.label} model is available (${T.size}). You chose to skip it, so the one you have is still used.`
+            : `A newer ${T.label} model is available (${T.size}). The one you have keeps working until you update.`;
+        skipUpdate.hidden = US !== 'update';
         loadNow.textContent = `Load ${T.label} now`;
         downloadNow.textContent = `Download ${T.label} into folder`;
         saveFolder.textContent = `Save ${T.label} to folder`;
@@ -248,13 +268,16 @@ function build() {
     let statusRun = 0;
     const refreshStatus = async () => {
         const run = ++statusRun;
-        const next = { handle: await recallFolder(), access: null, folderIds: null, browser: {} };
+        const next = { handle: await recallFolder(), access: null, folderIds: null, browser: {}, update: {} };
         if (next.handle) {
             next.access = await folderAccess(next.handle);
             if (next.access === 'granted') next.folderIds = await listFolderModels(folderSource(next.handle));
         }
         if (window.caches) {
-            for (const id of AI_LOCAL_TIERS) next.browser[id] = (await isModelCached(LOCAL_TIERS[id].model, window.caches)) || (await isModelCached(LOCAL_TIERS[id].compat, window.caches));
+            for (const id of AI_LOCAL_TIERS) {
+                next.browser[id] = (await isModelCached(LOCAL_TIERS[id].model, window.caches)) || (await isModelCached(LOCAL_TIERS[id].compat, window.caches));
+                next.update[id] = await tierUpdateStatus(id, LOCAL_TIERS[id], window.caches, localStorage);
+            }
         }
         if (run !== statusRun) return;           // a newer look is under way
         Object.assign(view, next);
@@ -262,6 +285,16 @@ function build() {
     };
     refreshFolderButton = refreshStatus;
     tierList.querySelectorAll('input[name="ai-local-tier"]').forEach(r => r.addEventListener('change', render));
+    skipUpdate.addEventListener('click', () => {
+        const id = selectedTierId();
+        skipVersion(localStorage, id, LOCAL_TIERS[id]);
+        refreshStatus();
+    });
+    updateNow.addEventListener('click', () => {
+        const id = selectedTierId();
+        closeAiConfig();
+        if (onUpdateCb) onUpdateCb(id);     // the assistant panel runs the update, in the chat, with its progress
+    });
 
     saveFolder.addEventListener('click', async () => {
         if (!canSaveToFolder()) {
@@ -455,10 +488,12 @@ function populate() {
  * @param {{section?: 'local'|'cloud', onSaved?: () => void}} [opts]
  *   section: show only that engine's settings (anything else shows both).
  *   onSaved runs after a save or after the key is forgotten.
+ *   onUpdate(tierId) runs when the reader presses "Update now" on a size that has a newer model; the dialog has closed.
  */
-export function openAiConfig({ section, onSaved } = {}) {
+export function openAiConfig({ section, onSaved, onUpdate } = {}) {
     build();
     onSavedCb = onSaved || null;
+    onUpdateCb = onUpdate || null;
     visible = { local: section !== 'cloud', cloud: section !== 'local' };
     lastFocus = document.activeElement;
     populate();

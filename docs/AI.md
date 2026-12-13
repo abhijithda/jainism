@@ -1597,3 +1597,21 @@ network anyway; offline, the passage's own video is still named).
   playing at the right second (no network access to YouTube from where this was built).
 - **Idea, not built:** a mark editor, i.e. "open the player, press a key to copy the current time" for writing marks.
   (follow-up/search tools for Cloud), embeddings only if the eval shows a gap.
+
+## Updating the on-device model
+
+The models Local offers, and the WebLLM version that runs them, are data in `src/ai/local-models.js` (the steps are at the top of that file). Nothing updates by itself, on purpose: a model is a 1–5 GB download, a new WebLLM can change GPU behaviour, and a different model can answer differently from the one the prompts in `rag.js` were tuned on.
+
+**What readers see.** When a size's model id changes, a reader who already downloaded the old build (listed under `previous`) is asked before anything downloads:
+
+- in the chat, on their next question with Local: **Update model** or **Skip this version**;
+- in the model dialog (Choose model…): an "Update available" tag on that size, with **Update now** and **Skip this version**.
+
+*Skip this version* keeps the older build running and is remembered for that model id only, on that device (`aiLocalSkip` in localStorage, not in the settings that sync). The next new model is offered again. *Update* downloads the current model, and only after it has loaded is the older build removed from the browser's cache. A failed update loses nothing. A copy saved in a download folder is never touched. A reader with nothing downloaded just gets the current model; a reader using a model server is never asked.
+
+**What you do.**
+- Swap a model: edit `local-models.js` (move the current ids to `previous`, put the new ids in, update `size` and `gpu`), run `npm run webllm:check`, and try real questions on a GPU first. List an old build under `previous` only while it still exists in the pinned WebLLM's list.
+- New WebLLM versions: the weekly workflow (`.github/workflows/webllm-check.yml`, also runnable by hand) opens a Pull Request that changes only the `WEBLLM_VERSION` line when every model id still exists in the newer release (releases younger than 14 days are ignored). The description lists the newer models in that release for you to try. If an id has disappeared the run fails and says which.
+
+Tests: `engines/model-update.test.js`, `ai-panel-update.test.js`, `ai-config-update.test.js`, `local-models.test.js`, `scripts/check-webllm.test.js`.
+
