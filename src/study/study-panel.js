@@ -11,6 +11,7 @@
 // Everything from the book or a model goes on the page as text nodes, never innerHTML.
 
 import { loadSettings, saveSettings } from '../core/settings.js';
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 import { icon } from '../core/icons.js';
 import { notifyLayoutChanged } from '../core/layout-signal.js';
 import { getReadBlocks } from '../core/read-tracking.js';
@@ -291,6 +292,15 @@ function cardNode(entry) {
     box.placeholder = 'Your answer (optional) / ನಿಮ್ಮ ಉತ್ತರ';
     box.value = entry.text;
     box.addEventListener('input', () => { entry.text = box.value; saveSession(); if (check) check.disabled = entry.busy || !box.value.trim(); });
+    // Ctrl/Cmd+Enter presses the card's one main button (Show, then I got it), so a typed answer needs no mouse.
+    // A modifier combination is the only kind of key that may act inside a text box (core/shortcuts.js).
+    box.addEventListener('keydown', e => {
+        if (!(e.ctrlKey || e.metaKey) || e.key !== 'Enter' || e.isComposing || e.repeat) return;
+        const main = card.querySelector('.study-primary');
+        if (!main || main.disabled) return;
+        e.preventDefault();
+        main.click();
+    });
     card.appendChild(box);
 
     if (!entry.revealed && !entry.feedback) card.appendChild(el('div', 'study-hint', 'Then compare with what the FAQs say to finish.'));
@@ -748,14 +758,6 @@ export function refreshStudyLog() {
 /**
  * @param {{data: Array, onCite: (blockId: string) => void, config?: Object}} args  config: from loadStudyConfig()
  */
-/** A document keydown listener that replaces its earlier version if initStudy runs again (hot reload, tests) instead of stacking. */
-function listenOnce(key, handler, capture = false) {
-    const store = (document.__studyKeydown ||= {});
-    if (store[key]) document.removeEventListener('keydown', store[key].handler, store[key].capture);
-    store[key] = { handler, capture };
-    document.addEventListener('keydown', handler, capture);
-}
-
 export function initStudy({ data, onCite, config }) {
     state.data = data;
     state.config = config || createStudyConfig({});   // the book's names, aliases and title words (study-config.json)
@@ -776,26 +778,27 @@ export function initStudy({ data, onCite, config }) {
     //                             else the panel closes;
     //   with focus elsewhere:     the page's own Esc comes first (a menu closes, full screen is left); the panel closes
     //                             only when nothing else was closed by that press.
-    let escWasInFullScreen = false;
-    // A dialog on top (the video, the share sheet) takes its own Esc, whatever has focus behind it.
-    const dialogOpen = () => !!document.querySelector('[role="dialog"][aria-modal="true"]:not([hidden])');
-    listenOnce('esc-in-panel', e => {
-        if (e.key !== 'Escape') return;
-        escWasInFullScreen = document.body.classList.contains('zen-mode');
-        const drawer = $('study-drawer');
-        if (e.defaultPrevented || dialogOpen() || !drawerOpen() || !drawer.contains(document.activeElement)) return;
-        e.preventDefault();
-        e.stopPropagation();
-        if (state.histConfirm) { state.histConfirm = null; render(); return; }
-        const a = document.activeElement;
-        if (a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT')) { drawer.querySelector('.ai-close')?.focus(); return; }
-        closeStudy();
-    }, true);
-    listenOnce('esc-on-page', e => {
-        if (e.key !== 'Escape' || e.defaultPrevented || dialogOpen() || !drawerOpen() || escWasInFullScreen) return;
-        const menus = [$('settings-menu')?.style.display === 'block', $('progress-pop') && !$('progress-pop').hidden, $('book-zoom-menu') && !$('book-zoom-menu').hidden];
-        if (menus.some(Boolean)) return;                    // that press closes the menu; the next one closes the panel
-        closeStudy({ returnFocus: false });
+    // The same order now holds for the whole app: these are three layers of core/esc-layers.js.
+    const focusInPanel = e => { const d = $('study-drawer'); return !!d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))); };
+    registerEscLayer({
+        id: 'study-confirm', rank: ESC_RANK.PANEL_CONFIRM,
+        isOpen: e => drawerOpen() && !!state.histConfirm && focusInPanel(e),
+        close: () => { state.histConfirm = null; render(); },
+    });
+    registerEscLayer({
+        id: 'study-box', rank: ESC_RANK.PANEL_BOX,
+        isOpen: e => {
+            if (!drawerOpen() || !focusInPanel(e)) return false;
+            const a = document.activeElement;
+            return !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && $('study-drawer').contains(a);
+        },
+        close: () => { $('study-drawer').querySelector('.ai-close')?.focus(); },
+    });
+    registerEscLayer({
+        id: 'study-panel',
+        rank: e => (focusInPanel(e) ? ESC_RANK.PANEL_FOCUSED : ESC_RANK.PANEL),
+        isOpen: () => drawerOpen(),
+        close: e => closeStudy({ returnFocus: focusInPanel(e) }),
     });
 
     $('toggle-study')?.addEventListener('change', e => {

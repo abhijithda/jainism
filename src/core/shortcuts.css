@@ -1,0 +1,79 @@
+/* shortcuts.css — The "?" list, the toast, the hint that waits for the next key, and the Settings link. Not printed. */
+
+.sc-k {
+    display: inline-block;
+    min-width: 22px;
+    box-sizing: border-box;
+    padding: 1px 6px;
+    margin-right: 4px;
+    border: 1px solid #cdbb9c;
+    border-bottom-width: 2px;
+    border-radius: 5px;
+    background: #fff;
+    color: #2b2118;
+    font: 600 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    text-align: center;
+}
+
+/* ── The list ── */
+.sc-backdrop { position: fixed; inset: 0; background: rgba(43, 33, 24, 0.45); z-index: 2000; }
+.sc-backdrop[hidden], .sc-dialog[hidden], .sc-toast[hidden], .sc-chip[hidden] { display: none; }
+.sc-dialog {
+    position: fixed;
+    z-index: 2001;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    box-sizing: border-box;
+    width: min(460px, calc(100vw - 24px));
+    max-height: calc(100vh - 32px);
+    display: flex;
+    flex-direction: column;
+    padding: 14px 18px 16px;
+    background: #fbf6ec;
+    color: #2b2118;
+    border: 1px solid #d9c9aa;
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+    font: 15px/1.4 system-ui, sans-serif;
+}
+.sc-head { display: flex; align-items: center; justify-content: space-between; }
+.sc-title { margin: 0; font-size: 18px; font-weight: 600; }
+.sc-close { width: 40px; height: 40px; border: 0; background: transparent; font-size: 22px; color: #7a2e1f; cursor: pointer; }
+.sc-body { overflow-y: auto; margin-top: 2px; }
+.sc-group { margin: 14px 0 2px; font-size: 12px; font-weight: 600; letter-spacing: 0.02em; color: #6b5b4a; }
+.sc-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 7px 0; border-top: 1px solid #e6d9bf; font-size: 14px; }
+.sc-group + .sc-row { border-top: 0; }
+.sc-label { min-width: 0; }
+.sc-keys { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.sc-keygroup + .sc-keygroup { margin-left: 6px; }
+.sc-then { margin: 0 6px 0 2px; font-size: 12px; color: #6b5b4a; }
+.sc-off { opacity: 0.55; }
+.sc-note { font-size: 12px; }
+.sc-foot { margin: 12px 0 0; font-size: 12px; line-height: 1.5; color: #6b5b4a; }
+.sc-link { padding: 0; border: 0; background: none; font: inherit; color: #7a2e1f; text-decoration: underline; cursor: pointer; }
+.sc-close:focus-visible, .sc-link:focus-visible { outline: 2px solid #7a2e1f; outline-offset: 2px; }
+
+/* ── Toast and the hint that waits for the next key ── */
+.sc-toast, .sc-chip {
+    position: fixed;
+    z-index: 2002;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    max-width: calc(100vw - 24px);
+    background: #2b2118;
+    color: #fbf6ec;
+    font: 13px/1.5 system-ui, sans-serif;
+    border-radius: 8px;
+    pointer-events: none;
+}
+.sc-toast { left: 50%; transform: translateX(-50%); padding: 7px 14px; }
+.sc-chip { left: 16px; padding: 6px 10px; }
+.sc-chip .sc-k { margin-right: 4px; background: #4a3b2e; border-color: #8a7660; color: #fbf6ec; }
+.sc-chip-head { margin-right: 8px; font-weight: 600; }
+.sc-chip-label { margin-right: 2px; }
+.sc-chip-dot { margin: 0 6px; opacity: 0.6; }
+
+/* ── The Settings row's link to the list ── */
+.sc-settings-link { display: block; margin: 4px 0 2px; padding: 6px 0; border: 0; background: none; font: inherit; font-size: 13px; color: #7a2e1f; text-decoration: underline; cursor: pointer; text-align: left; }
+
+@media print { .sc-backdrop, .sc-dialog, .sc-toast, .sc-chip { display: none !important; } }

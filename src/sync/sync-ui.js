@@ -9,6 +9,7 @@
 
 import { SYNCED_PREFS } from './sync-merge.js';
 import { icon, cloudIcon, googleG } from './icons.js';
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago". */
 export function formatAgo(ms, now = Date.now()) {
@@ -202,12 +203,12 @@ export function initSyncUi({ engine, auth, doc = document, win = typeof window !
     };
     doc.addEventListener('click', onClick);
 
-    const onKey = e => {
-        if (e.key !== 'Escape') return;
-        const open = parts.find(p => !p.menu.hidden);
-        if (open) { closeMenus(); open.buttons.account.focus(); }
-    };
-    doc.addEventListener('keydown', onKey);
+    // Esc closes the account menu and nothing else (core/esc-layers.js).
+    const offEsc = registerEscLayer({
+        id: 'sync-menu', rank: ESC_RANK.MENU,
+        isOpen: () => parts.some(p => !p.menu.hidden),
+        close: () => { const open = parts.find(p => !p.menu.hidden); closeMenus(); open?.buttons.account.focus(); },
+    });
 
     // Keep "Synced 5 min ago" fresh without waiting for a status change.
     const timer = setInterval(() => { if (!doc.hidden) render(); }, 60 * 1000);
@@ -217,7 +218,7 @@ export function initSyncUi({ engine, auth, doc = document, win = typeof window !
         dispose() {
             clearInterval(timer);
             doc.removeEventListener('click', onClick);
-            doc.removeEventListener('keydown', onKey);
+            offEsc();
             WARM_EVENTS.forEach(ev => doc.removeEventListener(ev, warm));
         },
     };

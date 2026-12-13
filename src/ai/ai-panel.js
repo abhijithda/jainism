@@ -18,6 +18,7 @@ import { openAiConfig } from './ai-config.js';
 import { loadTranscripts, createVideoIndex, findMoments } from './video-nav.js';
 import { formatTime } from '../core/video-time.js';
 import { icon } from '../core/icons.js';
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 
 // Short on purpose: it sits under the picker in the Settings menu.
 function privacyNote(choice, settings) {
@@ -740,7 +741,14 @@ export function initAi({ data, onCite, onWatch, getDraft = () => '', clearDraft 
         if (typed) { clearDraft(); openDrawer({ prefill: typed }); return; }
         if ($('ai-drawer').hidden) openDrawer(); else closeDrawer();
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+    // Esc closes the panel: before any menu or full screen when focus is inside it, after them when focus is elsewhere
+    // (core/esc-layers.js). One press does one thing.
+    registerEscLayer({
+        id: 'ask-ai',
+        rank: e => { const d = $('ai-drawer'); return d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))) ? ESC_RANK.PANEL_FOCUSED : ESC_RANK.PANEL; },
+        isOpen: () => { const d = $('ai-drawer'); return !!d && !d.hidden; },
+        close: () => closeDrawer(),
+    });
     applyAiSetting();
     // Bring the panel back if it was open (applyAiSetting has by now closed it if the assistant is off or unusable).
     if (saved?.open && $('ai-btn') && !$('ai-btn').hidden) openDrawer({ focus: false });

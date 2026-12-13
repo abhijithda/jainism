@@ -142,6 +142,31 @@ describe('keys', () => {
     });
 });
 
+describe('the Keyboard shortcuts switch in Settings', () => {
+    test('+ - 0 are single-character shortcuts, so switching the shortcuts off switches them off too (WCAG 2.1.4)', () => {
+        setup();
+        localStorage.setItem('settings', JSON.stringify({ keyboardShortcuts: false }));
+        key('+'); key('-'); key('0');
+        expect(localStorage.getItem(ZOOM_KEY)).toBeNull();
+        localStorage.setItem('settings', JSON.stringify({ keyboardShortcuts: true }));
+        key('+');
+        expect(localStorage.getItem(ZOOM_KEY)).toBe('1.1');
+    });
+
+    test('Esc closes the size menu through the Esc layers, and does nothing when it is shut', () => {
+        const { btn, menu } = setup();
+        btn.click();
+        expect(menu.hidden).toBe(false);
+        const e = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        document.body.dispatchEvent(e);
+        expect(menu.hidden).toBe(true);
+        expect(e.defaultPrevented).toBe(true);
+        const again = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
+        document.body.dispatchEvent(again);
+        expect(again.defaultPrevented).toBe(false);
+    });
+});
+
 describe('defaults', () => {
     test('with no choice it is 100%; in Full screen it is Fit both pages, until the reader chooses', () => {
         setup();

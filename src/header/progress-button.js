@@ -5,6 +5,8 @@
 // (#study-btn, owned by study/study-panel.js): same visibility, same count, and pressing the row presses it.
 // On a phone the real Study button is hidden and this row is the way in; the ring carries the same count.
 
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
+
 /** Wires the ring button, its card and the Study row. Safe to call when the markup is absent. */
 export function initProgressButton() {
     const btn = document.getElementById('progress-btn');
@@ -24,7 +26,8 @@ export function initProgressButton() {
 
     btn.addEventListener('click', e => { e.stopPropagation(); setOpen(pop.hidden); });
     document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) setOpen(false); });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !pop.hidden) { setOpen(false); btn.focus(); } });
+    // Esc closes the card and nothing else (core/esc-layers.js).
+    registerEscLayer({ id: 'progress-pop', rank: ESC_RANK.MENU, isOpen: () => !pop.hidden, close: () => { setOpen(false); btn.focus(); } });
 
     function mirror() {
         const count = studyBadge ? studyBadge.textContent : '';

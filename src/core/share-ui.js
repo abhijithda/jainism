@@ -7,6 +7,7 @@
 // the link; the receiving page is built in app.js from core/share.js.
 
 import { buildShareUrl, shareTarget } from './share.js';
+import { registerEscLayer, ESC_RANK } from './esc-layers.js';
 
 let shareData = null;
 let openSheet = null;   // { close } of the sheet on screen, if any
@@ -158,7 +159,6 @@ export function openShareSheet({ blockId, itemId, anchor }) {
     }
 
     function onKey(e) {
-        if (e.key === 'Escape') { e.preventDefault(); close(); return; }
         if (e.key !== 'Tab') return;
         const focusable = [...panel.querySelectorAll('button, input')];
         const first = focusable[0], last = focusable[focusable.length - 1];
@@ -167,6 +167,7 @@ export function openShareSheet({ blockId, itemId, anchor }) {
     }
     function close() {
         document.removeEventListener('keydown', onKey, true);
+        offEsc();
         backdrop.remove();
         panel.remove();
         openSheet = null;
@@ -175,6 +176,8 @@ export function openShareSheet({ blockId, itemId, anchor }) {
     closeBtn.addEventListener('click', close);
     backdrop.addEventListener('click', close);
     document.addEventListener('keydown', onKey, true);
+    // Esc closes the sheet and nothing behind it (core/esc-layers.js).
+    const offEsc = registerEscLayer({ id: 'share-sheet', rank: ESC_RANK.MODAL, isOpen: () => panel.isConnected, close });
     openSheet = { close };
 
     document.body.append(backdrop, panel);

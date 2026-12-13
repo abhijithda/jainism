@@ -15,6 +15,7 @@
 
 import { extractYouTubeId } from './media.js';
 import { buildEmbedUrl, buildWatchUrl, formatTime, parseStartSeconds } from './video-time.js';
+import { registerEscLayer, ESC_RANK } from './esc-layers.js';
 
 let modal = null;       // the one dialog element, created on first use
 let opener = null;      // what had focus before, so it gets it back on close
@@ -25,12 +26,7 @@ function focusables(root) {
 
 function onKeydown(e) {
     if (!modal) return;
-    if (e.key === 'Escape') {
-        // Stop here: the assistant drawer also listens for Esc and must stay open under the video.
-        e.preventDefault();
-        e.stopPropagation();
-        closeVideoModal();
-    } else if (e.key === 'Tab') {
+    if (e.key === 'Tab') {
         // Keep Tab inside the dialog (the iframe itself is not a Tab stop we can manage).
         const items = focusables(modal);
         if (!items.length) return;
@@ -111,6 +107,8 @@ export function openVideoModal({ videoId, start = 0, label = '', trigger } = {})
     modal.hidden = false;
     document.body.classList.add('video-modal-open');
     document.addEventListener('keydown', onKeydown, true);
+    // Esc closes the video and nothing behind it: the assistant drawer must stay open under it (core/esc-layers.js).
+    registerEscLayer({ id: 'video-modal', rank: ESC_RANK.MODAL, isOpen: () => isVideoModalOpen(), close: closeVideoModal });
     modal.querySelector('.video-modal__close').focus();
     return true;
 }

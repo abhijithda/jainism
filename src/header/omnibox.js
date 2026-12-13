@@ -7,6 +7,7 @@
 
 import { icon } from '../core/icons.js';
 import { searchBlocks, MIN_QUERY_LENGTH } from '../core/search.js';
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 
 const PHONE_QUERY = '(max-width: 700px)';
 const PLACEHOLDER_SEARCH = 'Search topics - ಅಭಿಷೇಕ, Daana...';
@@ -118,10 +119,16 @@ export function initOmnibox({ data, getLangs, onPick, onAsk }) {
         onAsk(question);
     }
 
+    // Esc in the search box closes the results (on a phone: the whole search bar), and nothing else (core/esc-layers.js).
+    registerEscLayer({
+        id: 'omnibox', rank: ESC_RANK.SEARCH,
+        isOpen: e => !!e && e.target === input && (!menu.hidden || isPhone()),
+        close: () => closeSearch({ clear: isPhone() }),
+    });
+
     input.addEventListener('input', render);
     input.addEventListener('focus', () => { if (draft()) render(); });
     input.addEventListener('keydown', e => {
-        if (e.key === 'Escape') { if (!menu.hidden || isPhone()) { e.stopPropagation(); closeSearch({ clear: isPhone() }); } return; }
         if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && askOn() && draft()) { e.preventDefault(); handOff(draft()); return; }
         if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
             const r = rows();
