@@ -405,6 +405,19 @@ describe('Navigation: goToPrevSpread / goToNextSpread', () => {
             press(document.body);
             expect(page()).toBe('3');
         });
+
+        // The "?" list, the share sheet and the video dialog are modal: PgUp/PgDn scroll the list, and the book behind must not move.
+        test.each(['ArrowRight', 'ArrowLeft', 'PageDown', 'PageUp'])('does not turn the page on %s while a dialog is open, and turns it again after', key => {
+            const { registerEscLayer, ESC_RANK } = require('../../core/esc-layers.js');
+            const open = { v: true };
+            const off = registerEscLayer({ id: 'test-dialog', rank: ESC_RANK.MODAL, isOpen: () => open.v, close: () => { open.v = false; } });
+            document.body.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+            expect(page()).toBe('1');
+            open.v = false;
+            document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+            expect(page()).toBe('3');
+            off();
+        });
     });
 });
 

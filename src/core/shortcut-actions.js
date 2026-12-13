@@ -93,6 +93,11 @@ export function createActions({ doc = document, openAsk, openStudy, closeStudy, 
         toggleVideos() { flip('toggle-videos', 'Videos on', 'Videos off'); },
         toggleQrs() { flip('toggle-qrs', 'QR codes on', 'QR codes off'); },
 
+        // Go to: press the real header buttons, so the screen, its highlight and the saved last screen all follow the usual path.
+        goHome() { $('home-btn')?.click(); },
+        goBook() { doc.querySelector('.view-toggle-btn[data-view="book"]')?.click(); },
+        goScroll() { doc.querySelector('.view-toggle-btn[data-view="scroll"]')?.click(); },
+
         aiCloud() { setEngine('cloud'); },
         aiLocal() { setEngine('local'); },
         aiOff() { setEngine('off'); },

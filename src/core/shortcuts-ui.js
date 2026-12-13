@@ -11,13 +11,16 @@ import { createActions } from './shortcut-actions.js';
 /** The Settings switch. On by default (WCAG 2.1.4: a shortcut made of single characters can be turned off). */
 export function shortcutsEnabled() { return loadSettings().keyboardShortcuts !== false; }
 
-// Buttons that get their key in the tooltip: element id -> table entry id.
+// Buttons that get their key in the tooltip: selector -> table entry id.
 const HINTS = [
-    ['search-toggle', 'search'],
-    ['ai-btn', 'ask'],
-    ['study-btn', 'study'],
-    ['zen-mode-btn', 'fullscreen'],
-    ['settings-btn', 'settings'],
+    ['#search-toggle', 'search'],
+    ['#ai-btn', 'ask'],
+    ['#study-btn', 'study'],
+    ['#zen-mode-btn', 'fullscreen'],
+    ['#settings-btn', 'settings'],
+    ['#home-btn', 'go-home'],
+    ['.view-toggle-btn[data-view="book"]', 'go-book'],
+    ['.view-toggle-btn[data-view="scroll"]', 'go-scroll'],
 ];
 
 /** 'Full screen (Esc to exit)' + 'F' -> 'Full screen (F, Esc to exit)'; 'Search' + '/' -> 'Search (/)'. */
@@ -129,6 +132,9 @@ export function createShortcutsUi({ doc = document, onOpenSettings = () => {}, g
         head.append(title, close);
 
         body = make(doc, 'div', 'sc-body');
+        body.tabIndex = 0;                       // a scrolling area must be reachable by keyboard
+        body.setAttribute('role', 'region');
+        body.setAttribute('aria-label', 'Keyboard shortcuts');
 
         const foot = make(doc, 'p', 'sc-foot');
         foot.append('Single keys pause while you type or while a dialog is open. On a Mac, Ctrl is Cmd. ');
@@ -140,8 +146,14 @@ export function createShortcutsUi({ doc = document, onOpenSettings = () => {}, g
         dialog.append(head, body, foot);
         backdrop.addEventListener('click', closeHelp);
         dialog.addEventListener('keydown', e => {
+            // PgUp and PgDn scroll this list wherever focus is inside the dialog (the page behind pauses while a dialog is open).
+            if ((e.key === 'PageDown' || e.key === 'PageUp') && !e.altKey && !e.ctrlKey && !e.metaKey) {
+                e.preventDefault();
+                body.scrollTop += (e.key === 'PageDown' ? 1 : -1) * Math.max(40, body.clientHeight * 0.9);
+                return;
+            }
             if (e.key !== 'Tab') return;
-            const items = [...dialog.querySelectorAll('button')];
+            const items = [...dialog.querySelectorAll('button, [tabindex="0"]')];
             if (!items.length) return;
             const first = items[0], last = items[items.length - 1];
             if (e.shiftKey && doc.activeElement === first) { e.preventDefault(); last.focus(); }
@@ -177,15 +189,16 @@ export function createShortcutsUi({ doc = document, onOpenSettings = () => {}, g
 
 /** Puts the key in the tooltip of each header button (and aria-keyshortcuts), or takes it out when the switch is off. */
 export function applyHints(enabled, doc = document) {
-    for (const [elId, entryId] of HINTS) {
-        const el = doc.getElementById(elId);
+    for (const [selector, entryId] of HINTS) {
+        const el = doc.querySelector(selector);
         if (!el) continue;
         if (el.dataset.scBase === undefined) el.dataset.scBase = el.getAttribute('title') || '';
         const base = el.dataset.scBase;
         const hint = hintFor(entryId);
         if (enabled && hint) {
             el.setAttribute('title', withHint(base, hint));
-            el.setAttribute('aria-keyshortcuts', hint);
+            // aria-keyshortcuts reads a space as "or", so a sequence (G then H) must not be written into it.
+            if (hint.includes(' ')) el.removeAttribute('aria-keyshortcuts'); else el.setAttribute('aria-keyshortcuts', hint);
         } else {
             if (base) el.setAttribute('title', base); else el.removeAttribute('title');
             el.removeAttribute('aria-keyshortcuts');

@@ -200,6 +200,16 @@ describe('Esc closes one thing per press', () => {
         expect(menuOpen()).toBe(false);
     });
 
+    test('a half-typed G… is cancelled first, then the menu', () => {
+        $('settings-btn').click();
+        key('g');
+        expect($('shortcut-chip').hidden).toBe(false);
+        esc();
+        expect([$('shortcut-chip').hidden, menuOpen()]).toEqual([true, true]);
+        esc();
+        expect(menuOpen()).toBe(false);
+    });
+
     test('everything open at once: each press closes exactly one thing, and the panel is last', () => {
         ai.openDrawer({ focus: false });
         enterFullScreen();

@@ -23,6 +23,9 @@ Settings → Keyboard shortcuts turns the single keys off (WCAG 2.1.4). That als
 | `A` | Ask AI: open it and type a question | Anywhere on the page; Ask AI is on |
 | `S` | Study questions: open the panel | Anywhere on the page; Study questions are on |
 | `F` | Full screen on or off | Anywhere on the page |
+| `G then H` | Go to Home, Book view or Scroll view | Anywhere on the page |
+| `G then B` | Go to Home, Book view or Scroll view | Anywhere on the page |
+| `G then S` | Go to Home, Book view or Scroll view | Anywhere on the page |
 | `?` | Show this list | Anywhere on the page |
 | `T then A then C` | Ask AI: Cloud, Local or Off | Anywhere on the page |
 | `T then A then L` | Ask AI: Cloud, Local or Off | Anywhere on the page |

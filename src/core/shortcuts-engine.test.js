@@ -81,7 +81,7 @@ describe('the engine', () => {
         calls = [];
         enabled = true;
         ui = { showChip: jest.fn(), hideChip: jest.fn() };
-        const names = ['search', 'settings', 'ask', 'study', 'fullscreen', 'help', 'toggleStudy', 'toggleReadTicks', 'toggleVideos', 'toggleQrs', 'aiCloud', 'aiLocal', 'aiOff'];
+        const names = ['search', 'settings', 'ask', 'study', 'fullscreen', 'help', 'toggleStudy', 'toggleReadTicks', 'toggleVideos', 'toggleQrs', 'aiCloud', 'aiLocal', 'aiOff', 'goHome', 'goBook', 'goScroll'];
         actions = Object.fromEntries(names.map(n => [n, () => calls.push(n)]));
         engine = initShortcutsEngine({ doc: document, actions, isEnabled: () => enabled, ui });
     });
@@ -161,6 +161,21 @@ describe('the engine', () => {
         expect(ui.showChip.mock.calls.at(-1)[0].items.map(i => i.token)).toEqual(['c', 'l', 'o']);
         press('l');
         expect(calls).toEqual(['aiLocal']);
+    });
+
+    test.each([['h', 'goHome'], ['b', 'goBook'], ['s', 'goScroll']])('G then %s runs %s, and the hint after G lists the three', (key, action) => {
+        press('g');
+        expect(ui.showChip.mock.calls.at(-1)[0]).toMatchObject({ head: 'G…' });
+        expect(ui.showChip.mock.calls.at(-1)[0].items.map(i => i.token)).toEqual(['h', 'b', 's']);
+        press(key);
+        expect(calls).toEqual([action]);
+    });
+
+    test('S right after G goes to Scroll view, not to Study; and G alone does nothing', () => {
+        press('g');
+        expect(calls).toEqual([]);
+        press('s');
+        expect(calls).toEqual(['goScroll']);
     });
 
     test.each([['c', 'aiCloud'], ['l', 'aiLocal'], ['o', 'aiOff']])('T A %s runs %s', (key, action) => {
@@ -309,6 +324,14 @@ describe('the actions press the real controls', () => {
     test('? opens the list', () => {
         actions.help();
         expect(opened).toEqual(['help']);
+    });
+
+    test('G H, G B and G S press the real Home, Book and Scroll buttons', () => {
+        const pressed = [];
+        $('home-btn').addEventListener('click', () => pressed.push('home'));
+        document.querySelectorAll('.view-toggle-btn').forEach(b => b.addEventListener('click', () => pressed.push(b.dataset.view)));
+        actions.goHome(); actions.goBook(); actions.goScroll();
+        expect(pressed).toEqual(['home', 'book', 'scroll']);
     });
 
     test('T S, T V and T Q press the Settings switches and say the result', () => {

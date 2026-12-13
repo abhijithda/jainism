@@ -32,7 +32,7 @@ describe('the real table', () => {
 
     test('the keys that were agreed are there', () => {
         const keys = S.SHORTCUTS.filter(e => e.handler === 'engine').map(e => e.keys).sort();
-        expect(keys).toEqual(['/', ',', '?', 'a', 'f', 's', 't a c', 't a l', 't a o', 't q', 't r', 't s', 't v'].sort());
+        expect(keys).toEqual(['/', ',', '?', 'a', 'f', 's', 'g b', 'g h', 'g s', 't a c', 't a l', 't a o', 't q', 't r', 't s', 't v'].sort());
     });
 
     test('a plain character is never used inside a text box; only modifier combinations and named keys are', () => {
@@ -68,6 +68,7 @@ describe('the real table', () => {
         expect(rows.search.keys).toEqual([['/']]);
         expect(rows['ai-engine']).toMatchObject({ prefix: ['T', 'A'], keys: [['C'], ['L'], ['O']] });
         expect(rows['toggle-study'].keys).toEqual([['T', 'S']]);
+        expect(rows.go).toMatchObject({ prefix: ['G'], keys: [['H'], ['B'], ['S']], label: 'Go to Home, Book view or Scroll view' });
         expect(rows.zoom.keys).toEqual([['+'], ['−'], ['0']]);
         expect(rows['pages-arrows'].keys).toEqual([['←'], ['→']]);
         expect(rows['search-ask'].keys).toEqual([['Ctrl', 'Enter']]);
@@ -87,6 +88,9 @@ describe('the real table', () => {
         expect(S.hintFor('ask')).toBe('A');
         expect(S.hintFor('fullscreen')).toBe('F');
         expect(S.hintFor('toggle-study')).toBe('T S');
+        expect(S.hintFor('go-home')).toBe('G H');
+        expect(S.hintFor('go-book')).toBe('G B');
+        expect(S.hintFor('go-scroll')).toBe('G S');
         expect(S.hintFor('study-submit')).toBe('Ctrl+Enter');
         expect(S.hintFor('nothing')).toBe('');
     });
@@ -196,6 +200,16 @@ describe('matching sequences', () => {
         expect(S.matchToken('l', ['t', 'a'], ctx).entry.id).toBe('ai-local');
         expect(S.matchToken('o', ['t', 'a'], ctx).entry.id).toBe('ai-off');
         expect(S.matchToken('s', ['t', 'a'], ctx)).toEqual({ kind: 'none' });
+    });
+
+    test('G then H, B or S goes to Home, Book view or Scroll view; S after G is not Study', () => {
+        expect(S.matchToken('g', [], ctx)).toEqual({ kind: 'pending', pending: ['g'] });
+        expect(S.matchToken('h', ['g'], ctx).entry.id).toBe('go-home');
+        expect(S.matchToken('b', ['g'], ctx).entry.id).toBe('go-book');
+        expect(S.matchToken('s', ['g'], ctx).entry.id).toBe('go-scroll');
+        expect(S.matchToken('x', ['g'], ctx)).toEqual({ kind: 'none' });
+        expect(S.continuations(['g'], ctx).map(c => `${c.token}:${c.label}`)).toEqual(['h:Home', 'b:Book view', 's:Scroll view']);
+        expect(S.chipHead(['g'])).toBe('G…');
     });
 
     test('keys that other code handles are not the engine\'s', () => {
