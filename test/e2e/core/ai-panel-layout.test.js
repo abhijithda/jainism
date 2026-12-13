@@ -9,20 +9,26 @@ const { hasClass } = require('../test-utils');
 // leaves the machine.
 
 const DATA = path.join(__dirname, '..', '..', 'study-data.json');
+const data = JSON.parse(fs.readFileSync(DATA, 'utf8'));
+const lokaNote = data.flatMap(i => i.blocks || []).find(b => /Loka Moodhata/.test((b.content?.en || []).join(' ')));
 const CONFIG = path.join(__dirname, '..', '..', 'study-config.json');
 const CLOUD = 'https://pooja-ai-proxy.abhijith-da.workers.dev/**';
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 
 test.beforeEach(async ({ page }) => {
+    // One block already read, so the Study button has something to offer (as in the Study tests).
+    await page.addInitScript(id => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify([id])); sessionStorage.setItem('seededRead', '1'); } }, lokaNote.id);
     await page.route('**/data.json', route => route.fulfill({ path: DATA }));
     await page.route('**/study-config.json', route => route.fulfill({ path: CONFIG }));
     await page.route(CLOUD, route => route.fulfill({ status: 200, headers: CORS, contentType: 'application/json', body: JSON.stringify({ text: 'An answer [A-1.1].' }) }));
 });
 
+// The AI assistant and the Study companion are switched on from the Home page (as in the other e2e tests), then a view is opened.
 async function start(page, view) {
     await page.goto('/');
-    await page.locator(`.view-toggle-btn[data-view="${view}"]`).click();
     await page.locator('#home-ai-engine-select').selectOption('cloud');
+    await page.locator('#home-toggle-study').check();
+    await page.locator(`.view-toggle-btn[data-view="${view}"]`).click();
     await expect(page.locator('#ai-btn')).toBeVisible();
 }
 
@@ -43,11 +49,9 @@ test('wide window, scroll view: Ask AI pushes the page and starts under the head
 test('opening Study closes Ask AI (and the other way round); the panel starts in the same place either way', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await start(page, 'scroll');
-    await page.locator('#settings-btn').click();
-    await page.locator('#toggle-study').check();
-    await page.locator('#settings-btn').click();
     await page.locator('#ai-btn').click();
     const aiBox = await page.locator('#ai-drawer').boundingBox();
+    await expect(page.locator('#study-btn')).toBeVisible();
     await page.locator('#study-btn').click();
     await expect(page.locator('#ai-drawer')).toBeHidden();
     await expect(page.locator('#study-drawer')).toBeVisible();
