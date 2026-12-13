@@ -18,6 +18,8 @@ const DATA = path.join(__dirname, '..', '..', 'data.json');
 const STUDY_DATA = path.join(__dirname, '..', '..', 'study-data.json');
 const STUDY_CONFIG = path.join(__dirname, '..', '..', 'study-config.json');
 const studyData = JSON.parse(fs.readFileSync(STUDY_DATA, 'utf8'));
+// Questions only use what has been read, so (as in study-companion.test.js) the note that names Loka Moodhata starts as read
+// and each test ticks the Deva Moodhata block itself: a block seeded as read would be UN-ticked by that click.
 const devaBlock = studyData.flatMap(i => i.blocks || []).find(b => (b.tags || []).includes('Deva Moodhata') && !(b.tags || []).includes('Shasana Devata'));
 const lokaNote = studyData.flatMap(i => i.blocks || []).find(b => /Loka Moodhata/.test((b.content?.en || []).join(' ')));
 const SHOT = { timeout: 20000 };
@@ -199,7 +201,7 @@ test.describe('the Study answer box', () => {
 
     test('Ctrl+Enter presses the main button: Show, then I got it', async ({ page }) => {
         await page.route('**/study-config.json', route => route.fulfill({ path: STUDY_CONFIG }));
-        await page.addInitScript(ids => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify(ids)); sessionStorage.setItem('seededRead', '1'); } }, [devaBlock.id, lokaNote.id]);
+        await page.addInitScript(ids => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify(ids)); sessionStorage.setItem('seededRead', '1'); } }, [lokaNote.id]);
         await open(page, { view: 'scroll', data: STUDY_DATA });
         await page.keyboard.press('t'); await page.keyboard.press('s');
         await expect(page.locator('#study-btn')).toBeVisible();
@@ -216,18 +218,21 @@ test.describe('the Study answer box', () => {
         await expect(page.locator('#study-body .ai-passage').first()).toBeVisible();   // "Show what the FAQs say"
         await box.focus();
         await page.keyboard.press('Control+Enter');
-        await expect(page.locator('#study-body .study-card')).toHaveCount(0);           // "I got it"
+        await expect(page.locator('#study-body .ai-passage')).toHaveCount(0);           // "I got it": this question is done (a next one, if any, starts closed)
     });
 
     test('Esc in the box leaves the box first (the panel stays), then closes the panel', async ({ page }) => {
         await page.route('**/study-config.json', route => route.fulfill({ path: STUDY_CONFIG }));
-        await page.addInitScript(ids => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify(ids)); sessionStorage.setItem('seededRead', '1'); } }, [devaBlock.id, lokaNote.id]);
+        await page.addInitScript(ids => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify(ids)); sessionStorage.setItem('seededRead', '1'); } }, [lokaNote.id]);
         await open(page, { view: 'scroll', data: STUDY_DATA });
         await page.keyboard.press('t'); await page.keyboard.press('s');
         await page.locator(`#${devaBlock.id} .read-tick`).scrollIntoViewIfNeeded();
         await page.locator(`#${devaBlock.id} .read-tick`).click();
+        await expect(page.locator('#study-nudge')).toBeVisible();
         await page.keyboard.press('s');
+        await expect(page.locator('#study-drawer')).toBeVisible();
         const box = page.locator('#study-body .study-answer').first();
+        await expect(box).toBeVisible();
         await box.focus();
         await page.keyboard.press('Escape');
         await expect(box).not.toBeFocused();
