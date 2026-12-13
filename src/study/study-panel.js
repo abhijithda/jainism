@@ -15,8 +15,7 @@ import { watchPanel, syncPanelLayout } from '../core/panel-layout.js';
 import { getReadBlocks } from '../core/read-tracking.js';
 import { createIndex } from '../ai/retrieval.js';
 import { getEngine } from '../ai/engines/index.js';
-import { closeDrawer as closeAiDrawer, buildResizeHandle, setPanelWidth, currentPanelWidth, WIDE_PANEL } from '../ai/ai-panel.js';
-import { AI_PANEL_WIDTH_DEFAULT } from '../core/settings.js';
+import { closeDrawer as closeAiDrawer, buildResizeHandle, buildPanelHead } from '../ai/ai-panel.js';
 import { buildStudyModel, buildSuggestion, suggestionsForRead, blockText } from './study-questions.js';
 import { createStudyConfig } from './study-config.js';
 import { loadStudyLog, saveStudyLog, recordResult, reviewList } from './study-log.js';
@@ -572,24 +571,8 @@ function buildDrawer() {
     drawer.id = 'study-drawer';
     drawer.hidden = true;
     drawer.setAttribute('aria-label', 'Study questions');
-    const head = el('div', 'ai-head');
-    const close = el('button', 'ai-close');
-    close.type = 'button';
-    close.appendChild(icon(document, 'x'));
-    close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', closeStudy);
-    // Same width controls as the Ask panel (and the same saved width): drag the left edge, or the width button.
-    const expand = el('button', 'ai-expand');
-    expand.type = 'button';
-    expand.appendChild(icon(document, 'arrows-diagonal'));   // the same icon as the Ask panel's width button
-    expand.title = 'Wider / narrower';
-    expand.setAttribute('aria-label', 'Make the panel wider or narrower');
-    expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
-    const title = el('strong');
-    const cap = el('span', 'ic');
-    cap.appendChild(icon(document, 'school'));
-    title.append(cap, 'Study companion');
-    head.append(title, expand, close);
+    // The same top bar as the Ask panel (and the same saved width): drag the left edge, or use the width button.
+    const head = buildPanelHead({ iconName: 'school', title: 'Study companion', onClose: closeStudy });
     const tabs = el('div', 'study-tabs');
     tabs.id = 'study-tabs';
     tabs.setAttribute('role', 'tablist');

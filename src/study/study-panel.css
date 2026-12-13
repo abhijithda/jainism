@@ -10,11 +10,9 @@ input[data-locked="1"] + .slider { opacity: .55; cursor: not-allowed; }
 .rt-lock-note[hidden] { display: none; }
 .rt-lock-flash { background: #ffd98a; outline: 2px solid #e09b00; }
 
-#study-btn[hidden], .study-nudge[hidden], .study-drawer[hidden] { display: none; }
+#study-btn[hidden], .study-nudge[hidden] { display: none; }
 #study-btn { position: relative; }
 #study-btn-pop[hidden] { display: none; }
-/* .ai-drawer adds its 1px border outside its width; on a phone that is 1px of sideways scroll. */
-.study-drawer { box-sizing: border-box; }
 .study-badge {
     display: inline-block; min-width: 16px; margin-left: 4px; padding: 0 4px; border-radius: 8px;
     background: #2e7d32; color: #fff; font-size: 11px; line-height: 16px; text-align: center;

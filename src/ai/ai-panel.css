@@ -1,17 +1,7 @@
-/* ai/ai-panel.css — Assistant drawer (the Study panel reuses it). A fixed panel at the right edge: on a narrow window an
-   overlay, on a wide one the page makes room for it (core/panel-layout.css, shared by both panels). Never printed. */
+/* ai/ai-panel.css — Assistant drawer contents (the Study panel reuses the top bar, resize handle and message styles).
+   The panel itself, a fixed panel at the right edge, is core/panel-layout.css, shared by both panels. Never printed. */
 
-.ai-drawer {
-    position: fixed; top: 0; right: 0; bottom: 0; z-index: 1000;
-    width: min(var(--ai-width, 420px), 100vw);
-    display: flex; flex-direction: column;
-    background: #fff; border-left: 1px solid #ccc;
-    box-shadow: -4px 0 16px rgba(0, 0, 0, .15);
-    padding-top: env(safe-area-inset-top, 0px);
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-}
-.ai-drawer[hidden] { display: none; }
-
+/* The panel's frame (position, width, edge, shadow) is shared with the Study panel: see core/panel-layout.css. */
 .ai-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid #e3e6e8; }
 .ai-head strong { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 15px; }
 .ai-head strong .ic { font-size: 18px; color: var(--ui-accent, #2e7d32); }

@@ -2,7 +2,21 @@
    On a wide window core/panel-layout.js adds body.panel-push and the page makes room for the panel (header at full
    width, panel under it) so the ticks, share icons and thumbnails stay in view. The book view re-measures its pages for
    the room that is left (body.panel-single: one page when there is too little room for two, see book-view.css). On a
-   narrow window and on phones the panel is an overlay (position: fixed in ai-panel.css). Never printed. */
+   narrow window and on phones the panel is an overlay (position: fixed, below). Never printed. */
+
+/* The frame both panels share (Ask AI and Study are both .ai-drawer): a fixed panel at the right edge. On a narrow window an
+   overlay, on a wide one the page makes room for it (below). */
+.ai-drawer {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 1000;
+    width: min(var(--ai-width, 420px), 100vw);
+    box-sizing: border-box;   /* the width includes the 1px edge: the page is pushed by exactly the panel's width (core/panel-layout.js) */
+    display: flex; flex-direction: column;
+    background: #fff; border-left: 1px solid #ccc;
+    box-shadow: -4px 0 16px rgba(0, 0, 0, .15);
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.ai-drawer[hidden] { display: none; }
 
 body.panel-push { margin-right: var(--panel-push, 0px); }
 /* Full screen: the Exit full screen button (top right) would end up under the open panel, so it moves to its left. */

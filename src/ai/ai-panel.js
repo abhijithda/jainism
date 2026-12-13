@@ -336,6 +336,36 @@ export function currentPanelWidth() {
     return parseInt(document.querySelector('.ai-drawer')?.style.getPropertyValue('--ai-width'), 10) || loadSettings().aiPanelWidth;
 }
 
+/**
+ * The top bar both side panels share (Ask AI and Study): an icon and a title, the wider / narrower button and the close
+ * button. `tag` is an optional element shown after the title; `onClose` is what the close button does.
+ */
+export function buildPanelHead({ iconName, title, tag = null, onClose }) {
+    const head = document.createElement('div');
+    head.className = 'ai-head';
+    const strong = document.createElement('strong');
+    const ic = document.createElement('span');
+    ic.className = 'ic';
+    ic.appendChild(icon(document, iconName));
+    strong.append(ic, title);
+    if (tag) strong.append(tag);
+    const expand = document.createElement('button');
+    expand.type = 'button';
+    expand.className = 'ai-expand';
+    expand.appendChild(icon(document, 'arrows-diagonal'));
+    expand.title = 'Wider / narrower';
+    expand.setAttribute('aria-label', 'Make the panel wider or narrower');
+    expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'ai-close';
+    close.appendChild(icon(document, 'x'));
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', onClose);
+    head.append(strong, expand, close);
+    return head;
+}
+
 export function buildResizeHandle(id = 'ai-resize', label = 'Resize the assistant panel (drag, or use the arrow keys)') {
     const handle = document.createElement('div');
     handle.id = id;
@@ -714,30 +744,10 @@ function buildDrawer() {
     drawer.hidden = true;
     drawer.setAttribute('aria-label', 'Ask AI');
 
-    const head = document.createElement('div');
-    head.className = 'ai-head';
-    const title = document.createElement('strong');
     const tag = document.createElement('span');
     tag.id = 'ai-engine-tag';
     tag.className = 'ai-tag';
-    const sparkle = document.createElement('span');
-    sparkle.className = 'ic';
-    sparkle.appendChild(icon(document, 'sparkles'));
-    title.append(sparkle, 'Ask AI', tag);
-    const expand = document.createElement('button');
-    expand.type = 'button';
-    expand.className = 'ai-expand';
-    expand.appendChild(icon(document, 'arrows-diagonal'));
-    expand.title = 'Wider / narrower';
-    expand.setAttribute('aria-label', 'Make the panel wider or narrower');
-    expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'ai-close';
-    close.appendChild(icon(document, 'x'));
-    close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', () => closeDrawer({ returnFocus: true }));
-    head.append(title, expand, close);
+    const head = buildPanelHead({ iconName: 'sparkles', title: 'Ask AI', tag, onClose: () => closeDrawer({ returnFocus: true }) });
 
     const messages = document.createElement('div');
     messages.id = 'ai-messages';

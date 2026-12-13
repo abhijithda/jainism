@@ -149,8 +149,38 @@ describe('menus', () => {
             return parseInt(rule.slice(0, rule.indexOf('}')).match(/z-index:\s*(\d+)/)[1], 10);
         };
         const header = z(css, 'body.panel-push .app-header { z-index');
-        expect(header).toBeGreaterThan(z(panelCss, '.ai-drawer {'));
+        expect(header).toBeGreaterThan(z(css, '\n.ai-drawer {'));
         expect(header).toBeLessThan(z(panelCss, '.ai-config-overlay'));
         expect(css).not.toMatch(/(^|\n)\.app-header\s*\{[^}]*z-index/);   // never raised when the panel is only an overlay
+    });
+});
+
+describe('one width', () => {
+    test('the panel\u2019s width includes its edge, so the page is pushed by exactly as much as the panel is wide', () => {
+        const css = fs.readFileSync(path.join(__dirname, 'panel-layout.css'), 'utf8');
+        const rule = css.slice(css.indexOf('\n.ai-drawer {'));
+        expect(rule.slice(0, rule.indexOf('}'))).toMatch(/box-sizing:\s*border-box/);   // Ask AI and Study are the same size, with no 1px overlap
+    });
+});
+
+describe('one top bar', () => {
+    test('both panels build their top bar with the same code: icon and title, wider / narrower, close', () => {
+        boot();
+        study.openStudy();
+        const shape = id => [...$(id).querySelector('.ai-head').children].map(n => n.tagName + '.' + (n.className || ''));
+        expect(shape('study-drawer')).toEqual(shape('ai-drawer'));
+        expect(shape('ai-drawer')).toEqual(['STRONG.', 'BUTTON.ai-expand', 'BUTTON.ai-close']);
+        expect($('ai-drawer').querySelector('.ai-head strong').textContent).toMatch(/Ask AI/);
+        expect($('study-drawer').querySelector('.ai-head strong').textContent).toMatch(/Study companion/);
+    });
+
+    test('the width button works the same in both: it switches between the normal and the wide size', () => {
+        boot();
+        window.innerWidth = 1600;
+        study.openStudy();
+        $('study-drawer').querySelector('.ai-expand').click();
+        expect($('ai-drawer').style.getPropertyValue('--ai-width')).toBe('900px');   // one width for both panels
+        $('ai-drawer').querySelector('.ai-expand').click();
+        expect($('study-drawer').style.getPropertyValue('--ai-width')).toBe('420px');
     });
 });
