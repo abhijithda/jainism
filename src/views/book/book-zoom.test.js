@@ -153,6 +153,19 @@ describe('the Keyboard shortcuts switch in Settings', () => {
         expect(localStorage.getItem(ZOOM_KEY)).toBe('1.1');
     });
 
+    test('+ - 0 pause while a dialog is open', () => {
+        setup();
+        const { registerEscLayer, ESC_RANK } = require('../../core/esc-layers.js');
+        const open = { v: true };
+        const off = registerEscLayer({ id: 'test-dialog', rank: ESC_RANK.MODAL, isOpen: () => open.v, close: () => {} });
+        key('+');
+        expect(localStorage.getItem(ZOOM_KEY)).toBeNull();
+        open.v = false;
+        key('+');
+        expect(localStorage.getItem(ZOOM_KEY)).toBe('1.1');
+        off();
+    });
+
     test('Esc closes the size menu through the Esc layers, and does nothing when it is shut', () => {
         const { btn, menu } = setup();
         btn.click();

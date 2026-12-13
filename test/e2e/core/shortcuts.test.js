@@ -84,7 +84,47 @@ test.describe('keys on the page', () => {
         expect(await zen(page)).toBe(false);
     });
 
+    test('G then S, B and H go to Scroll view, Book view and Home', async ({ page }) => {
+        await page.keyboard.press('g');
+        await expect(page.locator('#shortcut-chip')).toContainText('Scroll view');
+        await page.keyboard.press('s');
+        await expect(page.locator('.view-toggle-btn[data-view="scroll"]')).toHaveClass(/active/);
+        await expect(page.locator('#study-drawer')).toBeHidden();            // S after G is "Scroll", not "Study"
+        await page.keyboard.press('g'); await page.keyboard.press('b');
+        await expect(page.locator('.view-toggle-btn[data-view="book"]')).toHaveClass(/active/);
+        await page.keyboard.press('g'); await page.keyboard.press('h');
+        await expect(page.locator('#home-btn')).toHaveClass(/active/);
+        await expect(page.locator('#home-view')).toBeVisible();
+    });
+
+    test('G works in full screen too, and Esc cancels a half-typed G', async ({ page }) => {
+        await page.keyboard.press('f');
+        await page.keyboard.press('g'); await page.keyboard.press('s');
+        await expect(page.locator('.view-toggle-btn[data-view="scroll"]')).toHaveClass(/active/);
+        expect(await zen(page)).toBe(true);
+        await page.keyboard.press('g');
+        await page.keyboard.press('Escape');
+        await expect(page.locator('#shortcut-chip')).toBeHidden();
+        expect(await zen(page)).toBe(true);                                   // that Esc only cancelled the G
+    });
+
+    test('with the "?" list open the book behind does not turn its pages; after Esc it does', async ({ page }) => {
+        const left = page.locator('#book-page-num-left');
+        const before = await left.textContent();
+        await page.keyboard.press('?');
+        await expect(page.locator('#shortcuts-help')).toBeVisible();
+        await page.keyboard.press('PageDown');
+        await page.keyboard.press('ArrowRight');
+        await expect(left).toHaveText(before);
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('ArrowRight');
+        await expect(left).not.toHaveText(before);
+    });
+
     test('the keys are in the tooltips', async ({ page }) => {
+        await expect(page.locator('#home-btn')).toHaveAttribute('title', /\(G H\)$/);
+        await expect(page.locator('.view-toggle-btn[data-view="book"]')).toHaveAttribute('title', /\(G B\)$/);
+        await expect(page.locator('.view-toggle-btn[data-view="scroll"]')).toHaveAttribute('title', /\(G S\)$/);
         await expect(page.locator('#zen-mode-btn')).toHaveAttribute('title', 'Full screen (F, Esc to exit)');
         await expect(page.locator('#settings-btn')).toHaveAttribute('title', 'Settings (,)');
     });

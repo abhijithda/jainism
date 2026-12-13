@@ -10,6 +10,7 @@ import { buildShareButton } from '../../core/share-ui.js';
 import { formatIdForDisplay, resolveReference, buildBlockIndex, classifyInsert, langsWithText, imageUrl } from '../../core/blocks.js';
 import { buildTitleTextWrap, titleTextGroups } from '../../core/title-text.js';
 import { foldForSearch } from '../../core/fold.js';
+import { isModalOpen } from '../../core/esc-layers.js';
 
 const state = {
     data: [],
@@ -687,6 +688,7 @@ document.addEventListener('keydown', e => {
     // study panels' answer boxes: moving the caret must not turn the page), to a control that already
     // handled the key (the panel's resize handle), and to the browser when a modifier is held (Alt+Left = Back).
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (isModalOpen()) return;     // a dialog is open (the "?" list, share, video): PgUp/PgDn scroll it and the page behind stays put
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') goToPrevSpread();
     if (e.key === 'ArrowRight' || e.key === 'PageDown') goToNextSpread();

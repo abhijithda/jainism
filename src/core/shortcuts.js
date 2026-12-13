@@ -59,6 +59,9 @@ export const SHORTCUTS = Object.freeze([
     E({ id: 'ask',         keys: 'a', context: 'page', group: 'Anywhere', label: 'Ask AI: open it and type a question', action: 'ask', needs: 'ai', help: true }),
     E({ id: 'study',       keys: 's', context: 'page', group: 'Anywhere', label: 'Study questions: open the panel', action: 'study', needs: 'study', help: true }),
     E({ id: 'fullscreen',  keys: 'f', context: 'page', group: 'Anywhere', label: 'Full screen on or off', action: 'fullscreen', help: true }),
+    E({ id: 'go-home',     keys: 'g h', context: 'page', group: 'Anywhere', row: 'go', label: 'Go to Home, Book view or Scroll view', action: 'goHome', chip: 'Home', help: true }),
+    E({ id: 'go-book',     keys: 'g b', context: 'page', group: 'Anywhere', row: 'go', label: 'Go to Home, Book view or Scroll view', action: 'goBook', chip: 'Book view', help: true }),
+    E({ id: 'go-scroll',   keys: 'g s', context: 'page', group: 'Anywhere', row: 'go', label: 'Go to Home, Book view or Scroll view', action: 'goScroll', chip: 'Scroll view', help: true }),
     E({ id: 'help',        keys: '?', context: 'page', group: 'Anywhere', label: 'Show this list', action: 'help', help: true }),
     E({ id: 'ai-cloud',    keys: 't a c', context: 'page', group: 'Anywhere', row: 'ai-engine', label: 'Ask AI: Cloud, Local or Off', action: 'aiCloud', chip: 'Cloud (sends your question to a server)', help: true }),
     E({ id: 'ai-local',    keys: 't a l', context: 'page', group: 'Anywhere', row: 'ai-engine', label: 'Ask AI: Cloud, Local or Off', action: 'aiLocal', chip: 'Local (downloads a model)', help: true }),
@@ -93,7 +96,7 @@ export const SHORTCUTS = Object.freeze([
 ]);
 
 /** Names for the prefix keys, for the hint that waits for the next key. */
-export const PREFIX_LABELS = Object.freeze({ t: 'Turn on or off', 't a': 'Ask AI' });
+export const PREFIX_LABELS = Object.freeze({ t: 'Turn on or off', 't a': 'Ask AI', g: 'Go to' });
 
 /** How long a half-typed sequence waits for its next key (ms). After the first key the hint lists short names; later ones need a decision. */
 export const SEQUENCE_TIMEOUT_MS = Object.freeze({ second: 1500, later: 5000 });

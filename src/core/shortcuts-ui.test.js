@@ -34,6 +34,17 @@ describe('tooltips carry the key', () => {
         expect($('settings-btn').getAttribute('aria-keyshortcuts')).toBe(',');
     });
 
+    test('Home, Book and Scroll show G H, G B and G S; a sequence is not written into aria-keyshortcuts (a space there means "or")', () => {
+        applyHints(true);
+        expect($('home-btn').title).toBe('Home: cover, progress and settings (G H)');
+        expect(document.querySelector('.view-toggle-btn[data-view="book"]').title).toBe('Book: page by page, like the printed book (G B)');
+        expect(document.querySelector('.view-toggle-btn[data-view="scroll"]').title).toBe('Scroll: one long page, easier for skimming (G S)');
+        expect($('home-btn').hasAttribute('aria-keyshortcuts')).toBe(false);
+        expect($('ai-btn').getAttribute('aria-keyshortcuts')).toBe('A');
+        applyHints(false);
+        expect($('home-btn').title).toBe('Home: cover, progress and settings');
+    });
+
     test('applying twice does not pile the key up, and turning the switch off puts the old tooltips back', () => {
         const before = ['ai-btn', 'study-btn', 'zen-mode-btn', 'settings-btn'].map(id => $(id).title);
         applyHints(true); applyHints(true);
@@ -143,6 +154,29 @@ describe('the "?" list', () => {
         ui.openHelp();
         document.querySelector('.sc-backdrop').click();
         expect(ui.isHelpOpen()).toBe(false);
+    });
+
+    test('PgDn and PgUp scroll the list wherever focus is in the dialog (the book behind ignores them: see book-view.test.js)', () => {
+        ui.openHelp();
+        const body = dialog().querySelector('.sc-body');
+        Object.defineProperty(body, 'clientHeight', { value: 100, configurable: true });
+        const down = press('PageDown', {}, dialog().querySelector('.sc-close'));
+        expect(down.defaultPrevented).toBe(true);
+        expect(body.scrollTop).toBe(90);
+        press('PageUp', {}, dialog().querySelector('.sc-close'));
+        expect(body.scrollTop).toBe(0);
+    });
+
+    test('the scrolling list can be reached with Tab, and Tab still stays inside the dialog', () => {
+        ui.openHelp();
+        const body = dialog().querySelector('.sc-body');
+        expect(body.tabIndex).toBe(0);
+        expect(body.getAttribute('role')).toBe('region');
+        const stops = [...dialog().querySelectorAll('button, [tabindex="0"]')];
+        expect(stops).toContain(body);
+        stops[stops.length - 1].focus();
+        press('Tab', {}, document.activeElement);
+        expect(document.activeElement).toBe(stops[0]);
     });
 
     test('Tab stays inside the dialog', () => {
