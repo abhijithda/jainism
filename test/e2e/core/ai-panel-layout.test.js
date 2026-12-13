@@ -32,6 +32,18 @@ async function start(page, view) {
     await expect(page.locator('#ai-btn')).toBeVisible();
 }
 
+// The panel slides in: measure it only once it has stopped moving (two equal readings in a row).
+async function settledBox(page, selector) {
+    let prev = null;
+    await expect.poll(async () => {
+        const b = await page.locator(selector).boundingBox();
+        const same = !!prev && !!b && prev.x === b.x && prev.y === b.y && prev.width === b.width;
+        prev = b;
+        return same;
+    }).toBe(true);
+    return page.locator(selector).boundingBox();
+}
+
 test('wide window, scroll view: Ask AI pushes the page and starts under the header, like Study', async ({ page }) => {
     await page.setViewportSize({ width: 1600, height: 900 });
     await start(page, 'scroll');
@@ -39,7 +51,7 @@ test('wide window, scroll view: Ask AI pushes the page and starts under the head
     await expect(page.locator('#ai-drawer')).toBeVisible();
     expect(await hasClass(page.locator('body'), 'panel-push')).toBe(true);
     const header = await page.locator('.app-header').boundingBox();
-    const drawer = await page.locator('#ai-drawer').boundingBox();
+    const drawer = await settledBox(page, '#ai-drawer');
     expect(drawer.y).toBeGreaterThanOrEqual(header.y + header.height - 1);          // under the header, which keeps the full width
     expect(header.x + header.width).toBeGreaterThanOrEqual(1600 - 2);
     const content = await page.locator('#scroll-container').boundingBox();
@@ -50,12 +62,12 @@ test('opening Study closes Ask AI (and the other way round); the panel starts in
     await page.setViewportSize({ width: 1600, height: 900 });
     await start(page, 'scroll');
     await page.locator('#ai-btn').click();
-    const aiBox = await page.locator('#ai-drawer').boundingBox();
+    const aiBox = await settledBox(page, '#ai-drawer');
     await expect(page.locator('#study-btn')).toBeVisible();
     await page.locator('#study-btn').click();
     await expect(page.locator('#ai-drawer')).toBeHidden();
     await expect(page.locator('#study-drawer')).toBeVisible();
-    const studyBox = await page.locator('#study-drawer').boundingBox();
+    const studyBox = await settledBox(page, '#study-drawer');
     expect(studyBox.x).toBeCloseTo(aiBox.x, 0);
     expect(studyBox.y).toBeCloseTo(aiBox.y, 0);
     await page.locator('#ai-btn').click();
@@ -99,7 +111,7 @@ test('the Settings menu opens on top of the Ask AI panel, not behind it', async 
     const menu = page.locator('#settings-menu');
     await expect(menu).toBeVisible();
     const box = await menu.boundingBox();
-    const drawer = await page.locator('#ai-drawer').boundingBox();
+    const drawer = await settledBox(page, '#ai-drawer');
     expect(box.x + box.width).toBeGreaterThan(drawer.x);     // the menu hangs over the panel...
     const onTop = await page.evaluate(({ x, y }) => !!document.elementFromPoint(x, y)?.closest('#settings-menu'), { x: box.x + box.width - 20, y: box.y + 20 });
     expect(onTop).toBe(true);                                // ...and what is under its corner is the menu, not the panel
