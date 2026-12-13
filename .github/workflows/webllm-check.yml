@@ -1,0 +1,117 @@
+# WebLLM check: once a week, looks for a newer WebLLM release (the library that runs the on-device model) and,
+# when every model id in src/ai/local-models.js still exists in it, opens a Pull Request that changes ONLY the
+# WEBLLM_VERSION line. You test Local on the PR's preview and merge. Models are never swapped automatically:
+# the PR description lists the newer models in that release, for you to try (see scripts/check-webllm.js).
+#
+# Run it by hand any time: Actions -> WebLLM check -> Run workflow (works from the phone).
+#
+# Two jobs, on purpose. The first one installs and runs the new WebLLM release to read its model list, so it has
+# NO write access. The second one has write access but runs none of that code: it takes one data file from the
+# first, refuses anything but a one-line change, and opens the Pull Request.
+#
+# Needs: Settings -> Actions -> General -> "Allow GitHub Actions to create and approve pull requests".
+# A Pull Request opened with the built-in token does not start workflows by itself, so the CI run is started here.
+# A release is only considered once it is 14 days old. Exit code 2 from the script (an id is missing from the
+# newer list) fails the first job, so you get the usual failed-run email and the reason is in the run summary.
+
+name: WebLLM check
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"      # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: webllm-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      changed: ${{ steps.latest.outputs.changed }}
+      version: ${{ steps.latest.outputs.version }}
+    steps:
+      - name: 📥 Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: ⚙️ Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: ✅ The pinned version still has every model id
+        run: node scripts/check-webllm.js --check
+
+      - name: 🔎 Look for a newer release
+        id: latest
+        run: |
+          set +e
+          node scripts/check-webllm.js --latest --write --report "$RUNNER_TEMP/webllm-report.md"
+          code=$?
+          [ -f "$RUNNER_TEMP/webllm-report.md" ] && cat "$RUNNER_TEMP/webllm-report.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $code
+
+      - name: 📦 Hand over the one changed file and the report
+        if: steps.latest.outputs.changed == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/handover"
+          cp src/ai/local-models.js "$RUNNER_TEMP/handover/local-models.js"
+          cp "$RUNNER_TEMP/webllm-report.md" "$RUNNER_TEMP/handover/report.md"
+
+      - name: ⬆️ Upload
+        if: steps.latest.outputs.changed == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: webllm-bump
+          path: ${{ runner.temp }}/handover
+          retention-days: 7
+
+  propose:
+    needs: check
+    if: needs.check.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.check.outputs.version }}
+      BASE: ${{ github.event.repository.default_branch }}
+    steps:
+      - name: 📥 Checkout the default branch
+        uses: actions/checkout@v4
+
+      - name: ⬇️ Download
+        uses: actions/download-artifact@v4
+        with:
+          name: webllm-bump
+          path: ${{ runner.temp }}/handover
+
+      - name: 🛡️ Accept only a one-line version change
+        run: |
+          case "$VERSION" in [0-9]*.[0-9]*.[0-9]*) ;; *) echo "Unexpected version: $VERSION"; exit 1;; esac
+          cp "$RUNNER_TEMP/handover/local-models.js" src/ai/local-models.js
+          [ "$(git diff --numstat -- src/ai/local-models.js | cut -f1,2)" = "$(printf '1\t1')" ] || { echo "More than one line changed; not opening a Pull Request."; git diff -- src/ai/local-models.js; exit 1; }
+          git diff -- src/ai/local-models.js | grep -q "^+export const WEBLLM_VERSION = '$VERSION';$" || { echo "The changed line is not the version line."; exit 1; }
+          [ -z "$(git status --porcelain | grep -v 'src/ai/local-models.js')" ] || { echo "Other files changed."; git status --porcelain; exit 1; }
+
+      - name: 🔀 Open the Pull Request
+        run: |
+          BRANCH="webllm-bump/${VERSION}"
+          if git ls-remote --exit-code --heads origin "$BRANCH" >/dev/null 2>&1; then echo "$BRANCH already exists: nothing to do."; exit 0; fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add src/ai/local-models.js
+          git commit -m "WebLLM ${VERSION}: update the pinned version (every model id still exists in it)"
+          git push origin "$BRANCH"
+          gh pr create --base "$BASE" --head "$BRANCH" --title "WebLLM ${VERSION}" --body-file "$RUNNER_TEMP/handover/report.md"
+          gh workflow run ci.yml --ref "$BRANCH"

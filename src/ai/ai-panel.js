@@ -13,6 +13,7 @@ import { LOCAL_TIERS } from './config.js';
 import { LOCAL_GPU_FAILED } from './engines/local.js';
 import { loadModelsFromFolder, downloadModelToFolder, folderSource, loadRecordLookup, NoSavedCopyError } from './engines/model-files.js';
 import { recallFolder, rememberFolder, folderAccess } from './engines/model-folder-memory.js';
+import { tierUpdateStatus, buildToUse, skipVersion, clearSkip, removeSuperseded } from './engines/model-update.js';
 import { destinationHost, isLocalBaseUrl, normalizeBaseUrl } from './engines/custom.js';
 import { openAiConfig } from './ai-config.js';
 import { loadTranscripts, createVideoIndex, findMoments } from './video-nav.js';
@@ -541,6 +542,66 @@ function askInChat(text, yesLabel, noLabel) {
     });
 }
 
+// A size's model id can change over time (config/local-models.js). A reader who already holds the older build is
+// asked before anything new downloads: "Update model" fetches the current one, "Skip this version" keeps the older
+// one running and remembers the choice for this model only (engines/model-update.js). Nothing downloads here.
+// Inert for the model-server source, for engines without setModels, and where the browser has no cache storage.
+async function resolveLocalBuild(engine) {
+    const settings = loadSettings();
+    if (settings.aiLocalSource === 'server' || typeof engine.setModels !== 'function' || !window.caches) return null;
+    const tierId = LOCAL_TIERS[settings.aiLocalModel] ? settings.aiLocalModel : 'small';
+    const tier = LOCAL_TIERS[tierId];
+    let status = await tierUpdateStatus(tierId, tier, window.caches, localStorage);
+    if (status.state === 'update') {
+        const yes = await askInChat(
+            `A newer ${tier.label.toLowerCase()} model is available (${tier.size}). Update now, or skip this version and keep using the one you have?`,
+            'Update model', 'Skip this version');
+        if (state.abort?.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (yes) clearSkip(localStorage, tierId);
+        else { skipVersion(localStorage, tierId, tier); status = { ...status, state: 'skipped' }; }
+    }
+    const use = buildToUse(tier, status);
+    engine.setModels(use.model, use.compat);
+    return { tierId, tier };
+}
+
+// "Update now" in the model dialog: switch to that size and load its current model, in the chat, with progress.
+// The older build is removed from the browser only after the new one has loaded, so a failed update loses nothing.
+async function updateLocalNow(tierId) {
+    const tier = LOCAL_TIERS[tierId];
+    if (!tier || state.busy) return;
+    clearSkip(localStorage, tierId);
+    saveSettings({ aiEngine: 'local', aiLocalSource: 'browser', aiLocalModel: tierId });
+    state.history = [];
+    applyAiSetting();
+    openDrawer();
+    const engine = getEngine('local');
+    if (!engine || typeof engine.setModels !== 'function' || !engine.available().ok) return;   // the note under the picker says why
+    const what = `${tier.label.toLowerCase()} model`;
+    state.busy = true;
+    $('ai-send').disabled = true;
+    state.abort = new AbortController();
+    const note = addMessage('assistant', `Updating the ${what} (${tier.size})\u2026`);
+    try {
+        engine.setModels(tier.model, tier.compat);
+        await engine.prepare(p => setStatus(p.text || 'Preparing the on-device model\u2026'), { beforeDownload: offerSavedFolder });
+        setStatus('');
+        const cleared = await removeSuperseded(tier, window.caches).catch(() => []);
+        note.textContent = `The ${what} is updated.${cleared.length ? ' The previous version was removed from this browser to free the space.' : ''} Ask your question when you\u2019re ready.`;
+    } catch (err) {
+        setStatus('');
+        note.textContent = err?.name === 'AbortError'
+            ? 'Update stopped. The model you had is still in this browser.'
+            : `${err?.message || 'The update didn\u2019t finish.'} The model you had is still in this browser.`;
+        if (err?.name !== 'AbortError') note.classList.add('ai-msg--error');
+    } finally {
+        state.busy = false;
+        state.abort = null;
+        $('ai-send').disabled = false;
+        $('ai-messages').scrollTop = $('ai-messages').scrollHeight;
+    }
+}
+
 async function ask(question, { retry = false } = {}) {
     const engine = currentEngine();
     if (state.busy) return;
@@ -566,8 +627,11 @@ async function ask(question, { retry = false } = {}) {
 
     try {
         if (engine.id === 'local') {
+            const chosen = await resolveLocalBuild(engine);
             await engine.prepare(p => setStatus(p.text || 'Preparing the on-device model…'), { beforeDownload: offerSavedFolder });
             setStatus('');
+            // The current model is loaded: an older build of this size only takes up disk space now.
+            if (chosen) removeSuperseded(chosen.tier, window.caches).catch(() => {});
         }
         state.index ||= createIndex(state.data);
         const langs = loadSettings().langs;
@@ -724,7 +788,7 @@ export function initAi({ data, onCite, onWatch, getDraft = () => '', clearDraft 
     buildDrawer();
     if (saved) restoreSession(saved);
 
-    const configure = () => openAiConfig({ section: loadSettings().aiEngine, onSaved: () => { state.history = []; applyAiSetting(); } });
+    const configure = () => openAiConfig({ section: loadSettings().aiEngine, onSaved: () => { state.history = []; applyAiSetting(); }, onUpdate: updateLocalNow });
     $('ai-engine-select')?.addEventListener('change', e => {
         saveSettings({ aiEngine: e.target.value });
         state.history = [];

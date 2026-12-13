@@ -112,6 +112,19 @@ export function createLocalEngine({
             try { e?.unload?.(); } catch (_) { /* already gone */ }
         },
 
+        /**
+         * Points the engine at a different build of the same size (the older one while the reader has skipped an
+         * update, the current one otherwise). Frees what is loaded; the next prepare() loads the new ids.
+         * Does nothing when the ids are the ones already in use.
+         */
+        setModels(model, compatModel) {
+            if (model === modelId && compatModel === compatModelId) return;
+            this.dispose();
+            modelId = model;
+            compatModelId = compatModel;
+            compat = !!storage && readCompat(storage, compatModelId, now());
+        },
+
         /** Switches to the f32 build of the model. The next prepare() loads it. */
         setCompatMode(on) {
             if (compat === !!on) return;
