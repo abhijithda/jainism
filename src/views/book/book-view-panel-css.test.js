@@ -1,7 +1,7 @@
-// The phone layout (one page, @media max-width 700px) is repeated in book-view.css under `body.study-single`, for the
-// Study panel beside the book. Two copies can drift apart, so this test rebuilds the second from the first and
+// The phone layout (one page, @media max-width 700px) is repeated in book-view.css under `body.panel-single`, for the
+// side panel (Ask AI or Study) beside the book. Two copies can drift apart, so this test rebuilds the second from the first and
 // compares them: change the phone block and this fails until the copy is updated
-// (node scripts/sync-study-single-css.js rewrites it).
+// (node scripts/sync-panel-single-css.js rewrites it).
 const fs = require('fs');
 const path = require('path');
 
@@ -22,16 +22,16 @@ function bodyOf(open, from = 0) {
     throw new Error('unbalanced braces after ' + open);
 }
 
-test('the study-single block is the phone block with body.study-single in place of body', () => {
+test('the panel-single block is the phone block with body.panel-single in place of body', () => {
     const phone = bodyOf(PHONE);
-    const mirror = bodyOf(MIRROR, css.indexOf('One page beside the Study companion'));
+    const mirror = bodyOf(MIRROR, css.indexOf('One page beside a side panel'));
     expect(phone).toContain(DYNAMIC);
-    expect(mirror).toBe(phone.split(DYNAMIC).join(DYNAMIC.replace('body:not', 'body.study-single:not')));
+    expect(mirror).toBe(phone.split(DYNAMIC).join(DYNAMIC.replace('body:not', 'body.panel-single:not')));
 });
 
-test('every rule in the study-single block is for Dynamic paper size only (A4 / A3 never get one page)', () => {
-    const mirror = bodyOf(MIRROR, css.indexOf('One page beside the Study companion'));
+test('every rule in the panel-single block is for Dynamic paper size only (A4 / A3 never get one page)', () => {
+    const mirror = bodyOf(MIRROR, css.indexOf('One page beside a side panel'));
     const selectors = mirror.split('\n').filter(l => /^\s*body\./.test(l));
     expect(selectors.length).toBeGreaterThan(10);
-    selectors.forEach(l => expect(l).toMatch(/^\s*body\.study-single:not\(\[data-paper-size="a4"\]\):not\(\[data-paper-size="a3"\]\)/));
+    selectors.forEach(l => expect(l).toMatch(/^\s*body\.panel-single:not\(\[data-paper-size="a4"\]\):not\(\[data-paper-size="a3"\]\)/));
 });

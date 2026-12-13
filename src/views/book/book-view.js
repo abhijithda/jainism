@@ -27,9 +27,9 @@ const state = {
 // end of book-view.css. matchMedia is missing in jsdom (the unit tests), where
 // this falls back to the desktop two-page behaviour.
 //
-// One more case: the Study companion is open beside the book and leaves too little room for two pages
-// (study-panel.js sets body.study-single). Then Dynamic shows one page, laid out like the phone, from the
-// mirrored `body.study-single` block at the end of book-view.css.
+// One more case: a side panel (Ask AI or Study) is open beside the book and leaves too little room for two pages
+// (core/panel-layout.js sets body.panel-single). Then Dynamic shows one page, laid out like the phone, from the
+// mirrored `body.panel-single` block at the end of book-view.css.
 const SINGLE_PAGE_QUERY = '(max-width: 700px)';
 
 function pagesPerSpread() {
@@ -38,7 +38,7 @@ function pagesPerSpread() {
     // (and let it scroll sideways) exactly as on desktop. Only Dynamic adapts.
     const paper = document.body && document.body.dataset ? document.body.dataset.paperSize : 'dynamic';
     const realPaper = paper === 'a4' || paper === 'a3';
-    if (!realPaper && document.body && document.body.classList.contains('study-single')) return 1;
+    if (!realPaper && document.body && document.body.classList.contains('panel-single')) return 1;
     if (typeof window.matchMedia !== 'function') return 2;
     if (!window.matchMedia(SINGLE_PAGE_QUERY).matches) return 2;
     return realPaper ? 2 : 1;

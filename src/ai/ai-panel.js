@@ -20,6 +20,7 @@ import { loadTranscripts, createVideoIndex, findMoments } from './video-nav.js';
 import { formatTime } from '../core/video-time.js';
 import { icon } from '../core/icons.js';
 import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
+import { watchPanel, syncPanelLayout } from '../core/panel-layout.js';
 
 // Short on purpose: it sits under the picker in the Settings menu.
 function privacyNote(choice, settings) {
@@ -249,6 +250,14 @@ export function renderMoments(container, moments, onWatch) {
     container.appendChild(box);
 }
 
+/** Scrolls the conversation so the top of `el` (an answer) is in view, not its end: a long answer with its passages open is read from the start. */
+function showStartOf(el) {
+    const list = $('ai-messages');
+    if (!list || !el) return;
+    const delta = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop += delta - 8;     // a little air above; the browser stops at the end when the answer is short
+}
+
 function addMessage(role, text = '') {
     const list = $('ai-messages');
     $('ai-empty')?.remove();
@@ -327,6 +336,36 @@ export function currentPanelWidth() {
     return parseInt(document.querySelector('.ai-drawer')?.style.getPropertyValue('--ai-width'), 10) || loadSettings().aiPanelWidth;
 }
 
+/**
+ * The top bar both side panels share (Ask AI and Study): an icon and a title, the wider / narrower button and the close
+ * button. `tag` is an optional element shown after the title; `onClose` is what the close button does.
+ */
+export function buildPanelHead({ iconName, title, tag = null, onClose }) {
+    const head = document.createElement('div');
+    head.className = 'ai-head';
+    const strong = document.createElement('strong');
+    const ic = document.createElement('span');
+    ic.className = 'ic';
+    ic.appendChild(icon(document, iconName));
+    strong.append(ic, title);
+    if (tag) strong.append(tag);
+    const expand = document.createElement('button');
+    expand.type = 'button';
+    expand.className = 'ai-expand';
+    expand.appendChild(icon(document, 'arrows-diagonal'));
+    expand.title = 'Wider / narrower';
+    expand.setAttribute('aria-label', 'Make the panel wider or narrower');
+    expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'ai-close';
+    close.appendChild(icon(document, 'x'));
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', onClose);
+    head.append(strong, expand, close);
+    return head;
+}
+
 export function buildResizeHandle(id = 'ai-resize', label = 'Resize the assistant panel (drag, or use the arrow keys)') {
     const handle = document.createElement('div');
     handle.id = id;
@@ -394,7 +433,10 @@ export function openDrawer({ focus = true, prefill } = {}) {
     // A question typed in the header's search box arrives here. It is only filled in: the reader presses Ask.
     if (input && typeof prefill === 'string' && prefill) input.value = prefill;
     if (d) {
+        // Only one panel at a time: the Study panel (study-panel.js) closes itself when it hears this.
+        window.dispatchEvent(new Event('pooja:ai-opening'));
         d.hidden = false;
+        syncPanelLayout();   // on a wide window the page makes room for it (core/panel-layout.js)
         if (focus && input) { input.focus(); input.setSelectionRange?.(input.value.length, input.value.length); }
     }
     hideBackPill();
@@ -403,18 +445,31 @@ export function openDrawer({ focus = true, prefill } = {}) {
 
 /** Opens the panel with `question` typed in (used by the header's "Ask AI" row). */
 export function askWith(question) { openDrawer({ prefill: question }); }
-export function closeDrawer() { const d = $('ai-drawer'); if (d) d.hidden = true; hideBackPill(); saveSession(); }
+/** Closes the panel. With `returnFocus`, focus goes back to the Ask AI button (as the Study panel does for its button). */
+export function closeDrawer({ returnFocus = false } = {}) {
+    const d = $('ai-drawer');
+    const wasOpen = !!d && !d.hidden;
+    if (d) d.hidden = true;
+    syncPanelLayout();
+    hideBackPill();
+    saveSession();
+    if (wasOpen && returnFocus) {
+        const b = $('ai-btn');
+        if (b && !b.hidden && getComputedStyle(b).display !== 'none') b.focus();
+    }
+}
 
 // ── Reading a cited passage ──────────────────────────────────────────────
-// The drawer is an overlay, so it can sit on top of the very passage a citation
-// just opened. Then it steps aside to a small "Back to answer" button instead of
-// vanishing: one tap brings the conversation back, exactly as it was.
+// On a narrow window the drawer is an overlay (on a wide one the page makes room for it, see core/panel-layout.js),
+// so it can sit on top of the very passage a citation just opened. Then it steps aside to a small "Back to answer"
+// button instead of vanishing: one tap brings the conversation back, exactly as it was.
 function hideBackPill() { const b = $('ai-back'); if (b) b.hidden = true; }
 
 export function collapseToPill() {
     const d = $('ai-drawer');
     if (!d || d.hidden) return;
     d.hidden = true;
+    syncPanelLayout();
     const b = $('ai-back');
     if (b) b.hidden = false;
     saveSession();
@@ -677,7 +732,7 @@ async function ask(question, { retry = false } = {}) {
         state.busy = false;
         state.abort = null;
         $('ai-send').disabled = false;
-        $('ai-messages').scrollTop = $('ai-messages').scrollHeight;
+        showStartOf(reply);   // the answer was just filled in below the question: start reading at its top
     }
 }
 
@@ -689,30 +744,10 @@ function buildDrawer() {
     drawer.hidden = true;
     drawer.setAttribute('aria-label', 'Ask AI');
 
-    const head = document.createElement('div');
-    head.className = 'ai-head';
-    const title = document.createElement('strong');
     const tag = document.createElement('span');
     tag.id = 'ai-engine-tag';
     tag.className = 'ai-tag';
-    const sparkle = document.createElement('span');
-    sparkle.className = 'ic';
-    sparkle.appendChild(icon(document, 'sparkles'));
-    title.append(sparkle, 'Ask AI', tag);
-    const expand = document.createElement('button');
-    expand.type = 'button';
-    expand.className = 'ai-expand';
-    expand.appendChild(icon(document, 'arrows-diagonal'));
-    expand.title = 'Wider / narrower';
-    expand.setAttribute('aria-label', 'Make the panel wider or narrower');
-    expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'ai-close';
-    close.appendChild(icon(document, 'x'));
-    close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', closeDrawer);
-    head.append(title, expand, close);
+    const head = buildPanelHead({ iconName: 'sparkles', title: 'Ask AI', tag, onClose: () => closeDrawer({ returnFocus: true }) });
 
     const messages = document.createElement('div');
     messages.id = 'ai-messages';
@@ -761,6 +796,7 @@ function buildDrawer() {
 
     drawer.append(buildResizeHandle(), head, messages, status, form, note);
     document.body.appendChild(drawer);
+    watchPanel(drawer);   // the page follows the panel: its width, the window's size, and which view is showing
 
     const back = document.createElement('button');
     back.type = 'button';
@@ -803,15 +839,16 @@ export function initAi({ data, onCite, onWatch, getDraft = () => '', clearDraft 
         // With something typed in the search box the chip means "ask this"; with nothing typed it opens/closes the panel.
         const typed = getDraft();
         if (typed) { clearDraft(); openDrawer({ prefill: typed }); return; }
-        if ($('ai-drawer').hidden) openDrawer(); else closeDrawer();
+        if ($('ai-drawer').hidden) openDrawer(); else closeDrawer({ returnFocus: true });
     });
     // Esc closes the panel: before any menu or full screen when focus is inside it, after them when focus is elsewhere
     // (core/esc-layers.js). One press does one thing.
+    const focusInDrawer = e => { const d = $('ai-drawer'); return !!d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))); };
     registerEscLayer({
         id: 'ask-ai',
-        rank: e => { const d = $('ai-drawer'); return d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))) ? ESC_RANK.PANEL_FOCUSED : ESC_RANK.PANEL; },
+        rank: e => (focusInDrawer(e) ? ESC_RANK.PANEL_FOCUSED : ESC_RANK.PANEL),
         isOpen: () => { const d = $('ai-drawer'); return !!d && !d.hidden; },
-        close: () => closeDrawer(),
+        close: e => closeDrawer({ returnFocus: focusInDrawer(e) }),
     });
     applyAiSetting();
     // Bring the panel back if it was open (applyAiSetting has by now closed it if the assistant is off or unusable).

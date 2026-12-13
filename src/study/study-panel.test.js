@@ -400,7 +400,7 @@ describe('layout, buttons and icons', () => {
     const realWidth = window.innerWidth;
     const settle = () => new Promise(r => setTimeout(r, 0));   // lets MutationObserver callbacks run
     const showView = (id, other) => { $(id).style.display = 'block'; $(other).style.display = 'none'; };
-    const pushing = () => document.body.classList.contains('study-push');
+    const pushing = () => document.body.classList.contains('panel-push');
     afterEach(() => { window.innerWidth = realWidth; });
 
     test('scroll view on a wide window: the open panel pushes the page left by its width; closing gives the room back', () => {
@@ -409,19 +409,19 @@ describe('layout, buttons and icons', () => {
         showView('scroll-container', 'book-container');
         panel.openStudy();
         expect(pushing()).toBe(true);
-        expect(document.body.style.getPropertyValue('--study-push')).toBe('420px');
-        expect(document.body.style.getPropertyValue('--study-top')).not.toBe('');   // where the panel starts: under the header
+        expect(document.body.style.getPropertyValue('--panel-push')).toBe('420px');
+        expect(document.body.style.getPropertyValue('--panel-top')).not.toBe('');   // where the panel starts: under the header
         panel.closeStudy();
         expect(pushing()).toBe(false);
-        expect(document.body.style.getPropertyValue('--study-push')).toBe('');
-        expect(document.body.style.getPropertyValue('--study-top')).toBe('');
+        expect(document.body.style.getPropertyValue('--panel-push')).toBe('');
+        expect(document.body.style.getPropertyValue('--panel-top')).toBe('');
     });
 
     test('book view: pushes too; Dynamic drops to one page when under 900px is left; A4 / A3 never do', () => {
         boot();
         const signals = [];
         window.addEventListener('pooja:layout-changed', () => signals.push(1));
-        const single = () => document.body.classList.contains('study-single');
+        const single = () => document.body.classList.contains('panel-single');
         showView('book-container', 'scroll-container');
         window.innerWidth = 1400;                                  // 980px left beside the panel: room for two pages
         panel.openStudy();
@@ -452,7 +452,7 @@ describe('layout, buttons and icons', () => {
         showView('book-container', 'scroll-container');
         panel.openStudy();
         expect(pushing()).toBe(false);
-        expect(document.body.classList.contains('study-single')).toBe(false);   // the overlay leaves the pages as they are
+        expect(document.body.classList.contains('panel-single')).toBe(false);   // the overlay leaves the pages as they are
     });
 
     test('it follows the panel width, the view and the paper size while the panel stays open', async () => {
@@ -469,14 +469,14 @@ describe('layout, buttons and icons', () => {
         showView('book-container', 'scroll-container');            // the reader switches to the book view
         await settle();
         expect(pushing()).toBe(true);
-        expect(document.body.classList.contains('study-single')).toBe(false);
+        expect(document.body.classList.contains('panel-single')).toBe(false);
         window.innerWidth = 1280;
         window.dispatchEvent(new Event('resize'));                 // a smaller window: now one page
         await settle();
-        expect(document.body.classList.contains('study-single')).toBe(true);
+        expect(document.body.classList.contains('panel-single')).toBe(true);
         document.body.dataset.paperSize = 'a3';                    // switching to A3 in Settings brings the spread back
         await settle();
-        expect(document.body.classList.contains('study-single')).toBe(false);
+        expect(document.body.classList.contains('panel-single')).toBe(false);
         delete document.body.dataset.paperSize;
     });
 
@@ -490,15 +490,15 @@ describe('layout, buttons and icons', () => {
         header.getBoundingClientRect = () => ({ top: bottom - 59, bottom, height: 59 });
         document.body.classList.add('zen-mode');
         panel.openStudy();
-        expect(document.body.style.getPropertyValue('--study-top')).toBe('0px');
+        expect(document.body.style.getPropertyValue('--panel-top')).toBe('0px');
         bottom = 59;                                                            // the peek button shows the header (display flex: no transition)
         document.body.classList.add('zen-header-visible');
         await settle();
-        expect(document.body.style.getPropertyValue('--study-top')).toBe('59px');
+        expect(document.body.style.getPropertyValue('--panel-top')).toBe('59px');
         bottom = 0;
         document.body.classList.remove('zen-header-visible');
         await settle();
-        expect(document.body.style.getPropertyValue('--study-top')).toBe('0px');
+        expect(document.body.style.getPropertyValue('--panel-top')).toBe('0px');
     });
 
     test('full screen hides the header, so the panel then starts at the top and starts under the header again afterwards', async () => {
@@ -509,20 +509,20 @@ describe('layout, buttons and icons', () => {
         header.style.position = 'sticky';
         header.getBoundingClientRect = () => ({ top: 0, bottom: 59, height: 59 });
         panel.openStudy();
-        expect(document.body.style.getPropertyValue('--study-top')).toBe('59px');
+        expect(document.body.style.getPropertyValue('--panel-top')).toBe('59px');
         header.getBoundingClientRect = () => ({ top: -59, bottom: 0, height: 59 });   // full screen slides the header away
         document.body.classList.add('zen-mode');
         await settle();
-        expect(document.body.style.getPropertyValue('--study-top')).toBe('0px');
+        expect(document.body.style.getPropertyValue('--panel-top')).toBe('0px');
         header.getBoundingClientRect = () => ({ top: 0, bottom: 59, height: 59 });
         document.body.classList.remove('zen-mode');
         await settle();
-        expect(document.body.style.getPropertyValue('--study-top')).toBe('59px');
-        expect(document.body.classList.contains('study-open')).toBe(true);              // lets the Exit full screen button step aside
-        expect(document.body.style.getPropertyValue('--study-panel-w')).toBe('420px');
+        expect(document.body.style.getPropertyValue('--panel-top')).toBe('59px');
+        expect(document.body.classList.contains('panel-open')).toBe(true);              // lets the Exit full screen button step aside
+        expect(document.body.style.getPropertyValue('--panel-w')).toBe('420px');
         panel.closeStudy();
-        expect(document.body.classList.contains('study-open')).toBe(false);
-        expect(document.body.style.getPropertyValue('--study-panel-w')).toBe('');
+        expect(document.body.classList.contains('panel-open')).toBe(false);
+        expect(document.body.style.getPropertyValue('--panel-w')).toBe('');
     });
 
     test('there is one primary button: Show before the passages are open, I got it after (and Hide is a quiet link)', () => {
