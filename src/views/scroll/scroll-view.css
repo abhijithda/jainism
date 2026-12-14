@@ -764,3 +764,12 @@ body[data-paper-size="a3"] #scroll-container {
         padding-top: calc(var(--print-row-pad) + 22px);
     }
 }
+
+/* ── Keyboard mode (core/reading-keys.js): the card that R would mark. Shown only after J, K or R; gone when the mouse is used. ── */
+.block-row.kb-current {
+    outline: 2px solid #7a2e1f;
+    outline-offset: 3px;
+    border-radius: 8px;
+    box-shadow: inset 4px 0 0 #7a2e1f;
+}
+@media print { .block-row.kb-current { outline: none; box-shadow: none; } }

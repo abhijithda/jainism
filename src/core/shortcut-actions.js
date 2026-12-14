@@ -18,8 +18,10 @@ const ENGINE_NAMES = { cloud: 'Cloud', local: 'Local', off: 'off' };
  * @param {() => void} deps.peekHeader                 in full screen: shows the header without leaving full screen
  * @param {() => void} deps.openHelp                   opens the "?" list
  * @param {(text: string) => void} deps.toast          says what happened (also read out by screen readers)
+ * @param {{code: string, name: string}[]} [deps.langs]  the languages (core/langs.js), for the names in messages
+ * @param {{next: () => void, prev: () => void, toggleRead: () => void}} [deps.reading]  J, K and R in Scroll view (core/reading-keys.js)
  */
-export function createActions({ doc = document, openAsk, openStudy, closeStudy, peekHeader, openHelp, toast }) {
+export function createActions({ doc = document, openAsk, openStudy, closeStudy, peekHeader, openHelp, toast, langs = [], reading = null }) {
     const $ = id => doc.getElementById(id);
     const inFullScreen = () => doc.body.classList.contains('zen-mode');
     /** The header is hidden in full screen: bring it in (once) before using something that lives in it. */
@@ -43,6 +45,24 @@ export function createActions({ doc = document, openAsk, openStudy, closeStudy, 
         const btn = $('ai-btn');
         const ready = !!btn && !btn.hidden;
         say(value === 'off' ? 'Ask AI: off' : ready ? `Ask AI: ${ENGINE_NAMES[value]}` : `Ask AI: ${ENGINE_NAMES[value]}. It needs setup: press , for Settings.`);
+    }
+
+    /** Not while typing in the Ask or Study panel or in Settings: there J, K and R belong to what is being done. */
+    const inPanel = e => !!(e && e.target && e.target.closest && e.target.closest('#study-drawer, #ai-drawer, #settings-menu'));
+
+    const langName = code => langs.find(l => l.code === code)?.name || code.toUpperCase();
+
+    /** Presses the language's own checkbox in the list, so the rules (two at most, one at least) are the list's own. */
+    function toggleLang(code) {
+        const boxes = [...doc.querySelectorAll('#lang-list input[type="checkbox"]')];
+        const box = doc.getElementById(`lang-chk-${code}`);
+        if (!box) return;
+        const on = boxes.filter(b => b.checked);
+        if (box.checked && on.length <= 1) { say('At least one language stays on'); return; }
+        if (!box.checked && box.disabled) { say('Two languages at most. Turn one off first.'); return; }
+        box.click();
+        const now = boxes.filter(b => b.checked).map(b => langName(b.id.replace('lang-chk-', '')));
+        say(now.join(' + '));
     }
 
     return {
@@ -97,6 +117,12 @@ export function createActions({ doc = document, openAsk, openStudy, closeStudy, 
         goHome() { $('home-btn')?.click(); },
         goBook() { doc.querySelector('.view-toggle-btn[data-view="book"]')?.click(); },
         goScroll() { doc.querySelector('.view-toggle-btn[data-view="scroll"]')?.click(); },
+
+        toggleLang(e, entry) { if (entry && entry.arg) toggleLang(entry.arg); },
+
+        cardNext(e) { if (!inPanel(e)) reading?.next(); },
+        cardPrev(e) { if (!inPanel(e)) reading?.prev(); },
+        cardRead(e) { if (!inPanel(e)) reading?.toggleRead(); },
 
         aiCloud() { setEngine('cloud'); },
         aiLocal() { setEngine('local'); },

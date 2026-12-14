@@ -77,3 +77,7 @@
 .sc-settings-link { display: block; margin: 4px 0 2px; padding: 6px 0; border: 0; background: none; font: inherit; font-size: 13px; color: #7a2e1f; text-decoration: underline; cursor: pointer; text-align: left; }
 
 @media print { .sc-backdrop, .sc-dialog, .sc-toast, .sc-chip { display: none !important; } }
+
+/* ── A two-key cap in the hint (KN): the typed letter stands out, the one still to press is underlined ── */
+.sc-chip .sc-typed { font-weight: 700; color: #e8c9a0; }
+.sc-chip .sc-next { opacity: 0.75; text-decoration: underline; }

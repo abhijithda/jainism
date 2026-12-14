@@ -17,7 +17,9 @@ const tickBlock = blockId => {
     localStorage.setItem('readBlocks', JSON.stringify([...set]));
     document.dispatchEvent(new CustomEvent('pooja:block-read', { detail: { blockId, read: true } }));
 };
-const devaBlock = () => data.flatMap(i => i.blocks || []).find(b => (b.tags || []).includes('Deva Moodhata') && !(b.tags || []).includes('Shasana Devata'));
+// A Deva Moodhata block from an item with several blocks: ticking just this one reads only part of its item, so the panel offers the
+// comparison and nothing else. (A one-block item is read whole by one tick, which also brings its recall question: two cards, not one.)
+const devaBlock = () => data.flatMap(i => (i.blocks || []).length > 1 ? i.blocks : []).find(b => (b.tags || []).includes('Deva Moodhata') && !(b.tags || []).includes('Shasana Devata'));
 const $ = id => document.getElementById(id);
 
 function boot({ study = true, onCite = jest.fn() } = {}) {

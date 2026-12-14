@@ -192,6 +192,12 @@ export function initLangPicker(onLangChange, prefix = '') {
         }
     });
 
+    // The header's list lives inside the Settings menu: when that closes, by any route, it folds up too.
+    if (!prefix) document.addEventListener(SETTINGS_CLOSED_EVENT, () => { if (!panel.hidden) closePanel(); });
+
+    // Esc closes this list first and the menu around it on the next press (core/esc-layers.js).
+    registerEscLayer({ id: `${prefix}lang-panel`, rank: ESC_RANK.SUBMENU, isOpen: () => !panel.hidden, close: () => { closePanel(); trigger.focus(); } });
+
     if (search) search.addEventListener('input', () => renderList(search.value));
 
     renderList('');
@@ -232,6 +238,9 @@ export function updateReadTrackingVisibility() {
 
 // ── Settings dropdown ─────────────────────────────────────────────────────
 
+/** Fired on document when the Settings menu closes (by any route), so a list inside it can fold up too. */
+export const SETTINGS_CLOSED_EVENT = 'pooja:settings-closed';
+
 export function initHeaderDropdown() {
     const btn  = document.getElementById('settings-btn');
     const menu = document.getElementById('settings-menu');
@@ -243,6 +252,9 @@ export function initHeaderDropdown() {
         menu.style.display = open ? 'block' : 'none';
         document.body.classList.toggle('settings-open', open);
         btn.setAttribute('aria-expanded', String(open));
+        // The gear (and the , key, which presses it) stops its click, so the language list inside never hears an "outside click":
+        // tell it, or it would still be expanded the next time Settings opens.
+        if (!open) document.dispatchEvent(new Event(SETTINGS_CLOSED_EVENT));
     };
 
     btn.onclick = (e) => {

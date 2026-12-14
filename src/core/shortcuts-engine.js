@@ -69,7 +69,7 @@ export function initShortcutsEngine({ doc = document, actions, isEnabled, getCon
     function run(entry, e) {
         const fn = actions[entry.action];
         if (typeof fn !== 'function') return;
-        try { fn(e); } catch (err) { if (typeof console !== 'undefined') console.error('shortcut', entry.id, err); }
+        try { fn(e, entry); } catch (err) { if (typeof console !== 'undefined') console.error('shortcut', entry.id, err); }
     }
 
     function onKeydown(e) {

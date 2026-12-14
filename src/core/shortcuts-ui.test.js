@@ -73,6 +73,19 @@ describe('the toast and the hint', () => {
         expect(t.hidden).toBe(false);
     });
 
+    test('a two-key cap (KN) is ONE key in the hint, with the typed letter marked', () => {
+        const ui = createShortcutsUi({ doc: document });
+        ui.showChip({ head: 'Languages:', items: [{ token: 'k', cap: 'KN', typed: 0, label: 'ಕನ್ನಡ' }, { token: 'e', cap: 'EN', typed: 0, label: 'English' }] });
+        const chip = $('shortcut-chip');
+        expect([...chip.querySelectorAll('kbd')].map(k => k.textContent)).toEqual(['KN', 'EN', 'Esc']);
+        expect(chip.textContent).toBe('Languages:KNಕನ್ನಡ·ENEnglish·Esccancel');
+        ui.showChip({ head: 'Languages:', items: [{ token: 'n', cap: 'KN', typed: 1, label: 'ಕನ್ನಡ' }] });
+        const cap = chip.querySelector('kbd');
+        expect(cap.querySelector('.sc-typed').textContent).toBe('K');
+        expect(cap.querySelector('.sc-next').textContent).toBe('N');
+        expect([...chip.querySelectorAll('kbd')].map(k => k.textContent)).toEqual(['KN', 'Esc']);
+    });
+
     test('the hint lists the next keys and Esc, and hides', () => {
         const ui = createShortcutsUi({ doc: document });
         ui.showChip({ head: 'T…', items: [{ token: 'a', label: 'Ask AI' }, { token: 's', label: 'Study' }] });
@@ -104,10 +117,24 @@ describe('the "?" list', () => {
         expect($('shortcuts-help-title').textContent).toBe('Keyboard shortcuts');
         const expected = helpRows(availability).flatMap(g => g.rows);
         expect(d.querySelectorAll('.sc-row')).toHaveLength(expected.length);
-        expect([...d.querySelectorAll('.sc-group')].map(h => h.textContent)).toEqual(['Anywhere', 'Book view', 'While typing']);
+        expect([...d.querySelectorAll('.sc-group')].map(h => h.textContent)).toEqual(['Anywhere', 'Book view', 'Scroll view', 'While typing']);
         expect(d.textContent).toContain('Search');
         expect(d.textContent).toContain('Ask AI: Cloud, Local or Off');
         expect(d.textContent).toContain('Study answer: check or save');
+    });
+
+    test('the language row reads: T L then KN EN HI, each code one cap', () => {
+        ui.openHelp();
+        const row = [...dialog().querySelectorAll('.sc-row')].find(r => /Turn a language on or off/.test(r.textContent));
+        expect([...row.querySelectorAll('kbd')].map(k => k.textContent)).toEqual(['T', 'L', 'KN', 'EN', 'HI']);
+    });
+
+    test('Scroll view and Book view rows are listed', () => {
+        ui.openHelp();
+        const text = dialog().textContent;
+        expect(text).toContain('Next or previous card');
+        expect(text).toContain('Mark the current card read or unread');
+        expect(text).toContain('First or last page');
     });
 
     test('the Ask AI choice row reads: T A then C L O', () => {
@@ -201,7 +228,7 @@ describe('the "?" list', () => {
     test('opening it again while open does nothing new', () => {
         ui.openHelp(); ui.openHelp();
         expect(document.querySelectorAll('#shortcuts-help')).toHaveLength(1);
-        expect(dialog().querySelectorAll('.sc-group')).toHaveLength(3);
+        expect(dialog().querySelectorAll('.sc-group')).toHaveLength(4);
     });
 });
 

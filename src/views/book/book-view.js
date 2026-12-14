@@ -428,6 +428,19 @@ export function goToNextSpread() {
     saveSpread();
 }
 
+export function goToFirstSpread() {
+    if (state.currentSpread <= 0) return;
+    state.currentSpread = 0;
+    renderCurrentSpread();
+    saveSpread();
+}
+
+export function goToLastSpread() {
+    state.currentSpread = Number.MAX_SAFE_INTEGER;     // renderCurrentSpread() clamps it to the last spread
+    renderCurrentSpread();
+    saveSpread();
+}
+
 export function jumpToPage(pageNumber) {
     // Translate the desired (real, numbered) Page Number back into a
     // Spread Index — offset by the cover's own spread when present, since
@@ -692,13 +705,15 @@ document.addEventListener('keydown', e => {
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') goToPrevSpread();
     if (e.key === 'ArrowRight' || e.key === 'PageDown') goToNextSpread();
+    if (e.key === 'Home') { e.preventDefault(); goToFirstSpread(); }
+    if (e.key === 'End') { e.preventDefault(); goToLastSpread(); }
 });
 
 // CommonJS shim for Jest
 if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, {
         initBookView, renderCurrentSpread,
-        goToPrevSpread, goToNextSpread, jumpToPage, searchBookView,
+        goToPrevSpread, goToNextSpread, goToFirstSpread, goToLastSpread, jumpToPage, searchBookView,
         onBookLangChange, renderPrintBook, attachSwipe, fitTextInserts,
     });
 }

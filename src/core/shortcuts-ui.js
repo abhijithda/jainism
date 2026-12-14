@@ -7,6 +7,8 @@ import { registerEscLayer, ESC_RANK } from './esc-layers.js';
 import { loadSettings, saveSettings } from './settings.js';
 import { initShortcutsEngine } from './shortcuts-engine.js';
 import { createActions } from './shortcut-actions.js';
+import { createReadingKeys } from './reading-keys.js';
+import { KNOWN_LANGS } from './langs.js';
 
 /** The Settings switch. On by default (WCAG 2.1.4: a shortcut made of single characters can be turned off). */
 export function shortcutsEnabled() { return loadSettings().keyboardShortcuts !== false; }
@@ -76,7 +78,13 @@ export function createShortcutsUi({ doc = document, onOpenSettings = () => {}, g
         const parts = [make(doc, 'span', 'sc-chip-head', head)];
         items.forEach((it, i) => {
             if (i) parts.push(make(doc, 'span', 'sc-chip-dot', '·'));
-            parts.push(kbd(doc, it.token.length === 1 ? it.token.toUpperCase() : it.token), make(doc, 'span', 'sc-chip-label', it.label));
+            if (it.cap) {      // two keys shown as one cap; the letters already typed are marked, the one still to press is underlined
+                const cap = kbd(doc, '');
+                cap.append(...[...it.cap].map((ch, n) => make(doc, 'span', n < (it.typed || 0) ? 'sc-typed' : 'sc-next', ch)));
+                parts.push(cap, make(doc, 'span', 'sc-chip-label', it.label));
+            } else {
+                parts.push(kbd(doc, it.token.length === 1 ? it.token.toUpperCase() : it.token), make(doc, 'span', 'sc-chip-label', it.label));
+            }
         });
         if (items.length) parts.push(make(doc, 'span', 'sc-chip-dot', '·'));
         parts.push(kbd(doc, 'Esc'), make(doc, 'span', 'sc-chip-label', 'cancel'));
@@ -216,9 +224,13 @@ export function initShortcuts({ doc = document, openAsk, openStudy, closeStudy, 
         study: !!doc.getElementById('study-btn') && !doc.getElementById('study-btn').hidden,
     });
     let actions = null;
+    const reading = createReadingKeys({ doc, win: doc.defaultView || window, toast: t => ui.toast(t) });
     const ui = createShortcutsUi({ doc, getAvailability: availability, onOpenSettings: () => { actions?.settings(); doc.getElementById('toggle-shortcuts')?.focus(); } });
-    actions = createActions({ doc, openAsk, openStudy, closeStudy, peekHeader, openHelp: ui.openHelp, toast: ui.toast });
-    const engine = initShortcutsEngine({ doc, actions, isEnabled: shortcutsEnabled, ui });
+    actions = createActions({ doc, openAsk, openStudy, closeStudy, peekHeader, openHelp: ui.openHelp, toast: ui.toast, langs: KNOWN_LANGS, reading });
+    // `page` keys work everywhere; `scroll` keys (J, K, R) only while Scroll view is the screen on show.
+    const screenOn = id => { const el = doc.getElementById(id); return !!el && !!el.style.display && el.style.display !== 'none'; };
+    const getContexts = () => (screenOn('scroll-container') ? ['page', 'scroll'] : ['page']);
+    const engine = initShortcutsEngine({ doc, actions, isEnabled: shortcutsEnabled, getContexts, ui });
 
     const sw = doc.getElementById('toggle-shortcuts');
     if (sw) {
@@ -236,5 +248,5 @@ export function initShortcuts({ doc = document, openAsk, openStudy, closeStudy, 
     });
     applyHints(shortcutsEnabled(), doc);
 
-    return { ui, actions, engine, dispose() { engine.dispose(); ui.dispose(); } };
+    return { ui, actions, engine, reading, dispose() { engine.dispose(); ui.dispose(); reading.dispose(); } };
 }

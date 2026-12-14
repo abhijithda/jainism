@@ -47,11 +47,28 @@ test.describe('Book View — using the small controlled fixture', () => {
 
             const card = page.locator('#book-ins_001');
             await expect(card).toBeVisible();
-            const cardBox = await card.boundingBox();
-            const imgBox = await card.locator('.title-style-image').boundingBox();
 
-            for (const sel of ['.title-style-text-line.lang-kn', '.title-style-text-line.lang-en']) {
-                const box = await card.locator(sel).boundingBox();
+            // All the boxes are read in ONE script turn, so they come from the same layout. Reading them one by one
+            // (boundingBox() per element) let the book's fit-to-window zoom (book-zoom.js, applied a moment after a
+            // resize) land between two reads: the card was measured at 100% and the title at the zoomed size, which
+            // put the title "outside" the card by the zoom difference on a slow runner. The coordinates are the same
+            // ones boundingBox() gives (viewport, in pixels).
+            const boxes = await page.evaluate(() => {
+                const rect = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+                const card = document.getElementById('book-ins_001');
+                const out = { card: rect(card), img: rect(card.querySelector('.title-style-image')) };
+                for (const lang of ['kn', 'en']) {
+                    const line = card.querySelector(`.title-style-text-line.lang-${lang}`);
+                    out[lang] = line ? rect(line) : null;
+                }
+                return out;
+            });
+            const cardBox = boxes.card;
+            const imgBox = boxes.img;
+
+            for (const lang of ['kn', 'en']) {
+                const sel = `.title-style-text-line.lang-${lang}`;
+                const box = boxes[lang];
                 expect(box, `${sel} should be rendered`).not.toBeNull();
                 // Same column: horizontally inside the card, and vertically
                 // below the image and above the card's bottom edge.

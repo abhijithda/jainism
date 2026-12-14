@@ -34,6 +34,9 @@ Settings → Keyboard shortcuts turns the single keys off (WCAG 2.1.4). That als
 | `T then R` | Read ticks on or off | Anywhere on the page |
 | `T then V` | Videos on or off | Anywhere on the page |
 | `T then Q` | QR codes on or off | Anywhere on the page |
+| `T then L then KN` | Turn a language on or off | Anywhere on the page |
+| `T then L then EN` | Turn a language on or off | Anywhere on the page |
+| `T then L then HI` | Turn a language on or off | Anywhere on the page |
 | `Esc` | Close the top layer, one step per press | Always, even in a dialog or a text box; handled in `src/core/esc-layers.js` |
 
 ## Book view
@@ -47,7 +50,17 @@ Settings → Keyboard shortcuts turns the single keys off (WCAG 2.1.4). That als
 | `+` | Zoom in, out, actual size | Book view; handled in `src/views/book/book-zoom.js` |
 | `−` | Zoom in, out, actual size | Book view; handled in `src/views/book/book-zoom.js` |
 | `0` | Zoom in, out, actual size | Book view; handled in `src/views/book/book-zoom.js` |
+| `Home` | First or last page | Book view; handled in `src/views/book/book-view.js` |
+| `End` | First or last page | Book view; handled in `src/views/book/book-view.js` |
 | `Enter` | Go to the page typed in the page box | In the page number box (book view); handled in `src/views/book/book-view.js` |
+
+## Scroll view
+
+| Keys | What it does | Works when |
+| --- | --- | --- |
+| `J` | Next or previous card | Scroll view |
+| `K` | Next or previous card | Scroll view |
+| `R` | Mark the current card read or unread | Scroll view |
 
 ## While typing
 
@@ -74,10 +87,11 @@ The lowest of these that is open closes; nothing else reacts to that press. Regi
 4. Study panel, focus inside it: the answer box is left (the typed text stays).
 5. Ask AI or Study panel, focus inside it: the panel closes.
 6. The search results (on a phone: the search bar).
-7. A menu or popup: Settings, progress, book zoom, account.
-8. In full screen, a header that / or , brought in hides again.
-9. Full screen is left.
-10. Ask AI or Study panel, focus elsewhere: the panel closes, only when nothing above was open.
+7. A list inside a menu: the language list in Settings closes before the menu around it.
+8. A menu or popup: Settings, progress, book zoom, account.
+9. In full screen, a header that / or , brought in hides again.
+10. Full screen is left.
+11. Ask AI or Study panel, focus elsewhere: the panel closes, only when nothing above was open.
 
 ## Sequences
 
