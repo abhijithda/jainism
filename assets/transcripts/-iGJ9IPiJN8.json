@@ -23,21 +23,21 @@
       "lang": "en",
       "source": "translated",
       "via": "gemini",
-      "model": "gemini-3.6-flash",
+      "model": "gemini-3.6-flash, gemini-3.8-flash",
       "segments": [
-        [3, "Crisis is coming, but to solve the problem, they"],
-        [10, "If you ask, inside the first Pratima it is written thus"],
-        [15, "Disaster of a Shravaka of philosophy"],
+        [3, "Crisis is coming, but to resolve the problem, they"],
+        [10, "if you ask, inside the first Pratima it is written thus"],
+        [15, "philosophy's Shravaka calamity"],
         [21, "ಕುತೋ ತಾನ್ ನಿವೃತ್ ಶಾಸನ್ ದೇವ ದಾನ್ ನಾ"],
-        [28, "The bearer of the Bhaja Pratima who wears the first idol or the first one"],
-        [33, "Not only when a Shravaka is hit by disasters, to eliminate them, the ruling deity"],
-        [41, "Not to Adik if he worships, for the idol-bearer his troubles will be resolved."],
-        [46, "Worshipping them for relief is forbidden, this is the fourth"],
-        [51, "One without a category idol may be in trouble."],
-        [57, "He prays to them for relief. Is it becoming clear who is the one having the Pratima?"],
+        [28, "the first idol or the bearer of the Pratima who wore the first"],
+        [33, "not when a Shravaka is struck by calamities, to ward them off, the ruling deity"],
+        [41, "not to Adik, if he performs Pooja, for the idol-bearer his troubles will be resolved."],
+        [46, "Worshipping them for relief is prohibited, this is the fourth"],
+        [51, "category, one who does not have an idol might be in trouble."],
+        [57, "He prays to them for relief. Is it becoming clear who has a Pratima?"],
         [64, "What does it mean that this is prohibited? I am not talking about an ordinary person."],
-        [70, "If yes, an ordinary person may sometimes do it. For crisis resolution, now questions came up in between, answers to all of them are in this"],
-        [77, "are left in five categories"]
+        [70, "If yes, an ordinary person may sometimes do it. For crisis resolution, now questions came in between, answers to all of them are in this"],
+        [77, "remain in five categories"]
       ]
     }
   ]
