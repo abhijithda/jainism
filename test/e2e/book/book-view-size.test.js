@@ -145,15 +145,44 @@ test.describe('View size', () => {
 
     test.describe('on a big screen (1920 x 1080), Auto mode', () => {
         test.use({ viewport: { width: 1920, height: 1080 } });
-        test('Fit both pages makes the page bigger and keeps the whole page and the bar on screen', async ({ page }) => {
-            await open(page);
-            const w100 = (await box(page, '#book-spread')).width;
+        const choose = async (page, zoom) => {
             await page.locator('#book-zoom-btn').click();
-            await page.locator('[data-zoom="page"]').click();
+            await page.locator(`[data-zoom="${zoom}"]`).click();
+        };
+
+        test('with no choice made, the page already fits the screen (bigger than 960 px, whole page and bar on screen)', async ({ page }) => {
+            await open(page);
+            await expect.poll(async () => (await box(page, '#book-spread')).width).toBeGreaterThan(960 * 1.15);
+            const nav = await box(page, '.book-nav');
+            expect(nav.y + nav.height).toBeLessThanOrEqual(1080);
+            expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080);
+            expect(await page.evaluate(() => localStorage.getItem('bookZoom'))).toBeNull();   // a default, not a stored choice
+        });
+
+        test('choosing 100% gives the 960 x 679 page back, and it is remembered', async ({ page }) => {
+            await open(page);
+            await choose(page, 'actual');
+            await expect.poll(async () => Math.round((await box(page, '#book-spread')).width)).toBe(960);
+            await page.reload();
+            await page.locator('.view-toggle-btn[data-view="book"]').click();
+            await expect(page.locator('#book-columns .book-card').first()).toBeVisible();
+            expect(Math.round((await box(page, '#book-spread')).width)).toBe(960);
+        });
+
+        test('Fit both pages makes the page bigger than 100% and keeps the whole page and the bar on screen', async ({ page }) => {
+            await open(page);
+            await choose(page, 'actual');
+            const w100 = (await box(page, '#book-spread')).width;
+            await choose(page, 'page');
             await expect.poll(async () => (await box(page, '#book-spread')).width).toBeGreaterThan(w100 * 1.15);
             const nav = await box(page, '.book-nav');
             expect(nav.y + nav.height).toBeLessThanOrEqual(1080);
             expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(1080);
+        });
+
+        test('A4 stays at 100% by default (a real-size preview)', async ({ page }) => {
+            await open(page, { paper: 'a4' });
+            expect(await page.evaluate(() => document.body.classList.contains('book-zoomed'))).toBe(false);
         });
     });
 });

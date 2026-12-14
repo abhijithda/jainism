@@ -8,14 +8,17 @@
 // The bar below the page is outside .book-shell, so it never scales (it only gets as wide as the page). On a phone the control is hidden and the
 // pages stay at 100% (pinch-zoom is native there).
 //
-// Remembered on this device (localStorage "bookZoom"). Nothing stored = 100%, except in Full screen where the
-// default is Fit both pages (the projector case).
+// Remembered on this device (localStorage "bookZoom"). Nothing stored: in Full screen the default is Fit both pages
+// (the projector case); in Auto (Dynamic) it is Fit both pages too, but only when that makes the page clearly bigger
+// (AUTO_FIT_MIN), so a big screen is used and a laptop keeps its 100% page (shortened to fit the window, text not
+// scaled down). In A4 and A3 the default is 100% (a real-size preview).
 
 import { loadSettings } from '../../core/settings.js';
 import { registerEscLayer, isModalOpen, ESC_RANK } from '../../core/esc-layers.js';
 
 export const ZOOM_KEY = 'bookZoom';
 export const ZOOM_STEPS = [0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+export const AUTO_FIT_MIN = 1.15;   // Auto with no choice: Fit both pages only if it grows the page by at least 15%
 const PHONE_QUERY = '(max-width: 700px)';
 
 /** "page" | "width" | "actual" | {custom: number}  ->  stored text, and back. Anything unreadable is "no choice". */
@@ -41,6 +44,11 @@ export function fitScale(mode, natural, avail) {
     const byHeight = avail.h / natural.h;
     const s = mode === 'width' ? byWidth : Math.min(byWidth, byHeight);
     return Math.min(ZOOM_STEPS[ZOOM_STEPS.length - 1], Math.max(ZOOM_STEPS[0], s));
+}
+
+/** The scale Auto uses when the reader has not chosen a size: the fit if it grows the page clearly, else 100%. */
+export function defaultFitScale(fit) {
+    return fit >= AUTO_FIT_MIN ? fit : 1;
 }
 
 /** The next size up (dir = 1) or down (dir = -1) from `current`, from the list of steps. */
@@ -72,10 +80,17 @@ function writePref(pref) {
     } catch { /* private mode: the choice just isn't remembered */ }
 }
 
-/** What applies right now: the reader's choice, else Fit both pages in Full screen, else 100%. */
+/**
+ * What applies right now: the reader's choice, else Fit both pages in Full screen, else (Auto only) Fit both pages
+ * when it clearly grows the page (`implicit`: resolved in applyBookZoom), else 100%.
+ */
 function effectivePref() {
     if (isPhone()) return { mode: 'actual' };
-    return readPref() || (document.body.classList.contains('zen-mode') ? { mode: 'page' } : { mode: 'actual' });
+    const chosen = readPref();
+    if (chosen) return chosen;
+    if (document.body.classList.contains('zen-mode')) return { mode: 'page' };
+    const pinned = /^a[34]$/.test(document.body.dataset.paperSize || '');
+    return pinned ? { mode: 'actual' } : { mode: 'page', implicit: true };
 }
 
 // --book-zoom lives on the container (not the shell) so the bar, which is a sibling, can follow the page width too.
@@ -105,14 +120,20 @@ export function applyBookZoom() {
     const shell = document.querySelector('.book-shell');
     const spread = document.getElementById('book-spread');
     if (!shell || !spread) return 1;
-    const pref = effectivePref();
+    let pref = effectivePref();
     let scale = 1;
+    if (pref.mode !== 'actual') {
+        const { natural, avail } = measure(shell, spread);
+        scale = pref.mode === 'custom' ? pref.value : fitScale(pref.mode, natural, avail);
+        if (pref.implicit) {
+            scale = defaultFitScale(scale);
+            if (scale === 1) pref = { mode: 'actual' };   // not worth it: keep the 100% page
+        }
+    }
     if (pref.mode === 'actual') {
         document.body.classList.remove('book-zoomed');
         holder().style.removeProperty('--book-zoom');
     } else {
-        const { natural, avail } = measure(shell, spread);
-        scale = pref.mode === 'custom' ? pref.value : fitScale(pref.mode, natural, avail);
         document.body.classList.add('book-zoomed');
         holder().style.setProperty('--book-zoom', String(Math.round(scale * 1000) / 1000));
     }
@@ -216,5 +237,5 @@ export function initBookZoom({ reflow } = {}) {
 
 // CommonJS shim for Jest
 if (typeof module !== 'undefined' && module.exports) {
-    Object.assign(module.exports, { ZOOM_KEY, ZOOM_STEPS, parseZoom, serializeZoom, fitScale, stepZoom, percentText, initBookZoom, applyBookZoom });
+    Object.assign(module.exports, { ZOOM_KEY, ZOOM_STEPS, AUTO_FIT_MIN, parseZoom, serializeZoom, fitScale, defaultFitScale, stepZoom, percentText, initBookZoom, applyBookZoom });
 }

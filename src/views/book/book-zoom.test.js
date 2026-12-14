@@ -1,5 +1,5 @@
 const {
-    ZOOM_KEY, ZOOM_STEPS, parseZoom, serializeZoom, fitScale, stepZoom, percentText, initBookZoom, applyBookZoom,
+    ZOOM_KEY, ZOOM_STEPS, AUTO_FIT_MIN, parseZoom, serializeZoom, fitScale, defaultFitScale, stepZoom, percentText, initBookZoom, applyBookZoom,
 } = require('./book-zoom');
 
 describe('parseZoom / serializeZoom', () => {
@@ -49,6 +49,13 @@ describe('stepZoom', () => {
         expect(stepZoom(3, 1)).toBe(3);
         expect(stepZoom(0.5, -1)).toBe(0.5);
     });
+    test('defaultFitScale: Auto with no choice uses the fit only when it grows the page clearly', () => {
+        expect(defaultFitScale(1.5)).toBe(1.5);
+        expect(defaultFitScale(AUTO_FIT_MIN)).toBe(AUTO_FIT_MIN);
+        expect(defaultFitScale(1.1)).toBe(1);        // a small gain is not worth changing the page
+        expect(defaultFitScale(0.7)).toBe(1);        // never shrinks (a short window shortens the page instead)
+    });
+
     test('percentText', () => {
         expect(percentText(1)).toBe('100%');
         expect(percentText(1.337)).toBe('134%');
@@ -180,14 +187,86 @@ describe('the Keyboard shortcuts switch in Settings', () => {
     });
 });
 
+// jsdom has no layout, so give the page, the window and the bar the sizes of a real screen.
+function fakeScreen({ width = 1920, height = 1080 } = {}) {
+    const def = (el, props) => Object.entries(props).forEach(([k, v]) => Object.defineProperty(el, k, { configurable: true, value: v }));
+    def(document.getElementById('book-spread'), { offsetWidth: 960, offsetHeight: 679 });
+    def(container(), { clientWidth: width });
+    def(document.querySelector('.book-nav'), { offsetHeight: 47 });
+    window.innerHeight = height;
+    window.innerWidth = width;
+}
+const zoomVar = () => container().style.getPropertyValue('--book-zoom');
+const checked = () => [...document.querySelectorAll('[data-zoom]')].filter(b => b.getAttribute('aria-checked') === 'true').map(b => b.dataset.zoom);
+
 describe('defaults', () => {
-    test('with no choice it is 100%; in Full screen it is Fit both pages, until the reader chooses', () => {
-        setup();
-        expect(document.body.classList.contains('book-zoomed')).toBe(false);
+    test('in Full screen it is Fit both pages, until the reader chooses 100%', () => {
         setup({ zen: true });
         expect(document.body.classList.contains('book-zoomed')).toBe(true);       // Fit both pages (a size of 1 here: no layout in jsdom)
         localStorage.setItem(ZOOM_KEY, 'actual');
         applyBookZoom();
+        expect(document.body.classList.contains('book-zoomed')).toBe(false);
+    });
+
+    test('in Auto with no layout to measure it stays at 100%', () => {
+        setup();
+        expect(document.body.classList.contains('book-zoomed')).toBe(false);
+    });
+
+    test('in Auto on a big screen, with no choice, it is Fit both pages (and the menu says so)', () => {
+        setup();
+        fakeScreen({ width: 1920, height: 1080 });
+        const scale = applyBookZoom();
+        expect(scale).toBeGreaterThan(1.4);
+        expect(document.body.classList.contains('book-zoomed')).toBe(true);
+        expect(Number(zoomVar())).toBeCloseTo(scale, 2);
+        expect(checked()).toEqual(['page']);
+        expect(localStorage.getItem(ZOOM_KEY)).toBeNull();                         // a default, not a stored choice
+    });
+
+    test('in Auto on a window where the gain is small (a laptop) it stays at 100%', () => {
+        setup();
+        fakeScreen({ width: 1366, height: 800 });                                  // fit would be about 1.01
+        expect(applyBookZoom()).toBe(1);
+        expect(document.body.classList.contains('book-zoomed')).toBe(false);
+        expect(zoomVar()).toBe('');
+        expect(checked()).toEqual(['actual']);
+    });
+
+    test('a short window is never shrunk: the page is made shorter instead', () => {
+        setup();
+        fakeScreen({ width: 1366, height: 657 });
+        expect(applyBookZoom()).toBe(1);
+        expect(document.body.classList.contains('book-zoomed')).toBe(false);
+    });
+
+    test('A4 and A3 are real-size previews: 100% by default, even on a big screen', () => {
+        ['a4', 'a3'].forEach(paper => {
+            setup({ paper });
+            fakeScreen({ width: 1920, height: 1080 });
+            expect(applyBookZoom()).toBe(1);
+            expect(document.body.classList.contains('book-zoomed')).toBe(false);
+        });
+    });
+
+    test('the reader\'s own choice wins over the Auto default, and is kept', () => {
+        setup();
+        fakeScreen({ width: 1920, height: 1080 });
+        localStorage.setItem(ZOOM_KEY, 'actual');
+        expect(applyBookZoom()).toBe(1);
+        expect(document.body.classList.contains('book-zoomed')).toBe(false);
+        expect(checked()).toEqual(['actual']);
+        localStorage.setItem(ZOOM_KEY, '1.5');
+        expect(applyBookZoom()).toBe(1.5);
+    });
+
+    test('choosing 100% by hand in Auto on a big screen keeps 100% (it is stored, not re-fitted)', () => {
+        const { menu, btn } = setup();
+        fakeScreen({ width: 1920, height: 1080 });
+        applyBookZoom();
+        btn.click();
+        menu.querySelector('[data-zoom="actual"]').click();
+        expect(localStorage.getItem(ZOOM_KEY)).toBe('actual');
         expect(document.body.classList.contains('book-zoomed')).toBe(false);
     });
 

@@ -96,8 +96,10 @@ words on Book/Scroll and Study go and the progress button is just its ring; the 
   the pages are shown (CSS `zoom` through `--book-zoom` on `#book-container`), so in A4 and A3 the pages, their
   contents and the page numbers are identical at any size (tested: A4 stays 24 pages, A3 16). In Dynamic mode the page
   height follows the window at 100%, so a zoomed page may re-flow slightly. Remembered on the device (`bookZoom`).
-  Default is 100%, except in Full screen where it is Fit both pages (for projectors). Hidden on phones, and never
-  applied in print.
+  With no choice made: in Full screen the default is Fit both pages (for projectors); in Auto it is Fit both pages
+  too, but only when that makes the page at least 15% bigger (`AUTO_FIT_MIN`), so a big screen is used and a laptop
+  keeps its 100% page, which is shortened to fit the window and never scaled down; in A4 and A3 it is 100%. That
+  default is not stored: choosing a size (even 100%) is stored and wins. Hidden on phones, and never applied in print.
 * **Phone**: the brown desk now reaches the bottom of the screen. `#book-container` is `border-box` (its min-height
   used to ignore its padding, so the Book view always had a scrollbar).
 
