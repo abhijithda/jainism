@@ -412,6 +412,12 @@ for (const width of [1280, 390]) {
             expect(box.x).toBeGreaterThanOrEqual(0);
             expect(box.x + box.width).toBeLessThanOrEqual(width);
             expect(box.y + box.height).toBeLessThanOrEqual(900);
+            // On a short window the list scrolls INSIDE the dialog, and a screenshot of the dialog only shows what is visible there
+            // (it used to stop at "First or last page"). For the picture, make the window tall enough that nothing is cut off, and
+            // fail loudly if the list ever outgrows even that, instead of quietly saving half of it.
+            await page.setViewportSize({ width, height: 2800 });
+            const hidden = await dialog.locator('.sc-body').evaluate(el => el.scrollHeight - el.clientHeight);
+            expect(hidden, 'the whole list must be visible in the screenshot').toBeLessThanOrEqual(0);
             await expect(dialog).toHaveScreenshot(`shortcuts-help-book-${width}.png`, SHOT);
         });
     });
