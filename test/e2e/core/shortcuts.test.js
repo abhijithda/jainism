@@ -23,6 +23,8 @@ const studyData = JSON.parse(fs.readFileSync(STUDY_DATA, 'utf8'));
 const devaBlock = studyData.flatMap(i => i.blocks || []).find(b => (b.tags || []).includes('Deva Moodhata') && !(b.tags || []).includes('Shasana Devata'));
 const lokaNote = studyData.flatMap(i => i.blocks || []).find(b => /Loka Moodhata/.test((b.content?.en || []).join(' ')));
 const SHOT = { timeout: 20000 };
+// The class a tick has when read is exactly "read" (core/read-tick.js). A bare /read/ would also match its "read-tick" class, so it could never fail.
+const READ = /(^|\s)read(\s|$)/;
 
 async function open(page, { view = 'book', data = DATA } = {}) {
     await page.addInitScript(() => { Object.defineProperty(Element.prototype, 'requestFullscreen', { value: undefined, configurable: true }); });
@@ -295,10 +297,10 @@ test.describe('Scroll view: J, K and R', () => {
         await page.keyboard.press('j');
         const row = current(page);
         await page.keyboard.press('r');
-        await expect(row.locator('.read-tick')).toHaveClass(/read/);
+        await expect(row.locator('.read-tick')).toHaveClass(READ);
         await expect(page.locator('#shortcut-toast')).toContainText('Marked read');
         await page.keyboard.press('r');
-        await expect(row.locator('.read-tick')).not.toHaveClass(/read/);
+        await expect(row.locator('.read-tick')).not.toHaveClass(READ);
         await expect(page.locator('#shortcut-toast')).toContainText('Marked unread');
     });
 
