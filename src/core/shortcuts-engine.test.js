@@ -163,6 +163,19 @@ describe('the engine', () => {
         expect(calls).toEqual(['aiLocal']);
     });
 
+    test('J, K and R pause while a dialog is open, like every other single key', () => {
+        const scroll = initShortcutsEngine({ doc: document, actions, isEnabled: () => true, getContexts: () => ['page', 'scroll'], ui });
+        engine.dispose();
+        const open = { v: true };
+        registerEscLayer({ id: 'dialog', rank: ESC_RANK.MODAL, isOpen: () => open.v, close: () => { open.v = false; } });
+        press('j'); press('k'); press('r');
+        expect(calls).toEqual([]);
+        press('Escape');
+        press('j');
+        expect(calls).toEqual(['cardNext']);
+        scroll.dispose();
+    });
+
     test.each([['k', 'n', 'kn'], ['e', 'n', 'en'], ['h', 'i', 'hi']])('T L %s%s toggles the language "%s": two presses, one cap in the hint', (a, b, code) => {
         press('t'); press('l');
         const afterL = ui.showChip.mock.calls.at(-1)[0];
