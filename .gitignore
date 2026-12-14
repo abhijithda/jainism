@@ -11,3 +11,4 @@ prints/
 # Local wrangler dev state (proxy)
 .wrangler/
 tmp/
+BUNDLE-INFO.txt
