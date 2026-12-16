@@ -856,6 +856,29 @@ describe('main, on a temporary copy of the project', () => {
         expect(en.segments).toHaveLength(8);
     });
 
+    test('--force starts the list of models again (none of the old cues is left), a resumed run adds to it, and several models within one run are all listed', async () => {
+        const t = read(B);
+        t.alt = [{ lang: 'kn', source: 'translated', via: 'gemini', model: 'old-model', segments: [[0, 'ಹಳೆಯದು']] }, { lang: 'en', source: 'translated', via: 'gemini', model: 'old-model', segments: [[0, 'old']] }];
+        write(B, t);
+        await run(['--ids', B, '--force'], fakeAi());
+        expect(read(B).alt.map(x => x.model)).toEqual(['fake-model', 'fake-model']);                       // not "old-model, fake-model"
+
+        const t2 = read(B);
+        t2.alt = [{ lang: 'kn', source: 'translated', via: 'gemini', model: 'old-model', segments: [[0, 'ಹಳೆಯದು']] }];
+        write(B, t2);
+        await run(['--ids', B], fakeAi());                                                                   // not forced: the old cue is kept, so its model is listed
+        expect(read(B).alt.find(x => x.lang === 'kn').model).toBe('old-model, fake-model');
+
+        let k = 0;
+        const two = fakeAi(() => { k++; return undefined; });
+        Object.defineProperty(two, 'model', { get: () => (k < 2 ? 'model-one' : 'model-two') });
+        const t3 = read(B);
+        t3.alt = [{ lang: 'kn', source: 'translated', via: 'gemini', model: 'old-model', segments: [[0, 'ಹಳೆಯದು']] }];
+        write(B, t3);
+        await run(['--ids', B, '--force', '--batch', '2'], two);
+        expect(read(B).alt.find(x => x.lang === 'kn').model).toBe('model-one, model-two');
+    });
+
     test('a Kannada-spoken video gets the glossary too: found by the Kannada spelling, given in English', async () => {
         fs.writeFileSync(path.join(root, 'scripts', 'glossary.json'), JSON.stringify({ terms: [
             { hi: ['अभिषेक'], kn: 'ಅಭಿಷೇಕ', en: 'Abhisheka' }, { hi: ['तप'], kn: 'ತಪ', en: 'Tapa' } ] }));
@@ -969,6 +992,19 @@ describe('main, on a temporary copy of the project', () => {
         await run(['--ids', A, '--batch', '3'], ai);
         expect(read(A).alt[0].model).toBe('model-one, model-two');
         expect(out.join('\n')).toMatch(/Models \(in order of preference\): model-one, model-two/);
+    });
+
+    test('withTracks never writes an empty model name: a missing one becomes "unknown", once', () => {
+        const main = [[0, 'a'], [5, 'b']];
+        const maps = new Map([['kn', new Map([[0, 'x']])]]);
+        for (const missing of [undefined, null, '']) {
+            let t = { videoId: 'v', lang: 'hi-orig', segments: main };
+            t = T.withTracks(t, main, maps, missing);
+            t = T.withTracks(t, main, maps, missing);
+            expect(t.alt[0].model).toBe('unknown');
+            t = T.withTracks(t, main, maps, 'real-model');
+            expect(t.alt[0].model).toBe('unknown, real-model');
+        }
     });
 
     test('withTracks keeps the whole list of models that made a track, in order, without repeats', () => {
