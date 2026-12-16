@@ -400,12 +400,13 @@ function statusOf(transcript, targets) {
 
 /** Puts the translated cues into the file's `alt`: one track per language that has any, replacing a track of the same
  *  language, leaving every other track and every other field as they were. */
-function withTracks(transcript, main, maps, model) {
+function withTracks(transcript, main, maps, model, restart = false) {
     const alt = [...(transcript.alt || [])];
     for (const [lang, map] of maps) {
         if (!map.size) continue;
         const at = alt.findIndex(a => a && a.lang === lang);
-        const used = at >= 0 && alt[at].via === 'gemini' && alt[at].model ? String(alt[at].model).split(', ') : [];     // the models that made this track so far
+        // the models that made this track so far; a track made again from scratch (--force) starts its list again, because none of the old cues is left in it
+        const used = !restart && at >= 0 && alt[at].via === 'gemini' && alt[at].model ? String(alt[at].model).split(', ') : [];
         if (!used.includes(model)) used.push(model);
         const entry = { lang, source: 'translated', via: 'gemini', model: used.join(', '), segments: segmentsOf(main, map) };
         if (at >= 0) alt[at] = entry; else alt.push(entry);
@@ -572,8 +573,10 @@ async function main(argv = process.argv.slice(2), root = DEFAULT_ROOT, deps = {}
         if (nums.maxRequests && ctx.maxRequests === 0) { stopped = 'max-requests'; break; }
         ctx.pauseFirst = requests > 0;                        // a pause between videos too, not only inside one
         let sinceSave = 0;
+        let restart = Boolean(args.force);                    // the first save of a forced run replaces the old track and its list of models
         const save = () => {
-            transcript = withTracks(transcript, main, maps, ctx.ai.model || model);       // the model that answered last (the shared client may have moved to the next one)
+            transcript = withTracks(transcript, main, maps, ctx.ai.model || model, restart);       // the model that answered last (the shared client may have moved to the next one)
+            restart = false;
             writeTranscript(dir, transcript);
             writeIndex(dir);
             sinceSave = 0;

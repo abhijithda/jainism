@@ -856,6 +856,29 @@ describe('main, on a temporary copy of the project', () => {
         expect(en.segments).toHaveLength(8);
     });
 
+    test('--force starts the list of models again (none of the old cues is left), a resumed run adds to it, and several models within one run are all listed', async () => {
+        const t = read(B);
+        t.alt = [{ lang: 'kn', source: 'translated', via: 'gemini', model: 'old-model', segments: [[0, 'ಹಳೆಯದು']] }, { lang: 'en', source: 'translated', via: 'gemini', model: 'old-model', segments: [[0, 'old']] }];
+        write(B, t);
+        await run(['--ids', B, '--force'], fakeAi());
+        expect(read(B).alt.map(x => x.model)).toEqual(['fake-model', 'fake-model']);                       // not "old-model, fake-model"
+
+        const t2 = read(B);
+        t2.alt = [{ lang: 'kn', source: 'translated', via: 'gemini', model: 'old-model', segments: [[0, 'ಹಳೆಯದು']] }];
+        write(B, t2);
+        await run(['--ids', B], fakeAi());                                                                   // not forced: the old cue is kept, so its model is listed
+        expect(read(B).alt.find(x => x.lang === 'kn').model).toBe('old-model, fake-model');
+
+        let k = 0;
+        const two = fakeAi(() => { k++; return undefined; });
+        Object.defineProperty(two, 'model', { get: () => (k < 2 ? 'model-one' : 'model-two') });
+        const t3 = read(B);
+        t3.alt = [{ lang: 'kn', source: 'translated', via: 'gemini', model: 'old-model', segments: [[0, 'ಹಳೆಯದು']] }];
+        write(B, t3);
+        await run(['--ids', B, '--force', '--batch', '2'], two);
+        expect(read(B).alt.find(x => x.lang === 'kn').model).toBe('model-one, model-two');
+    });
+
     test('a Kannada-spoken video gets the glossary too: found by the Kannada spelling, given in English', async () => {
         fs.writeFileSync(path.join(root, 'scripts', 'glossary.json'), JSON.stringify({ terms: [
             { hi: ['अभिषेक'], kn: 'ಅಭಿಷೇಕ', en: 'Abhisheka' }, { hi: ['तप'], kn: 'ತಪ', en: 'Tapa' } ] }));
