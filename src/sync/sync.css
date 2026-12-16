@@ -5,51 +5,51 @@
 .sync-label { display: inline-flex; align-items: center; gap: 9px; }   /* icon + 9px lines the text up with the emoji labels of the other rows */
 .sync-state { display: inline-flex; align-items: center; }
 .sync-state svg { display: block; }
-.sync-state--out, .sync-state--off { color: #8a8f98; }
-.sync-state--ok { color: #2e7d32; }
-.sync-state--sync { color: #1a73e8; }
-.sync-state--warn { color: #c77700; }
+.sync-state--out, .sync-state--off { color: var(--faint); }
+.sync-state--ok { color: var(--accent); }
+.sync-state--sync { color: var(--link); }
+.sync-state--warn { color: var(--warn-ink); }
 /* The arrows inside the cloud turn while syncing. */
 .sync-cloud-arrows { transform-box: fill-box; transform-origin: center; animation: sync-spin 1.1s linear infinite; }
 @keyframes sync-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .sync-cloud-arrows { animation: none; } }
 .sync-actions { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-.sync-btn { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid #ccc; border-radius: 6px; background: #fff; color: #222; cursor: pointer; }
-.sync-btn--primary { border-color: #4285f4; color: #1a56c4; font-weight: 600; }
+.sync-btn { font: inherit; font-size: 13px; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 6px; background: var(--surface); color: var(--ink); cursor: pointer; }
+.sync-btn--primary { border-color: var(--link); color: var(--link); font-weight: 600; }
 /* Google's light button: white, thin grey border, the G in its own colors. */
-.sync-btn--google { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 9px; background: #fff; border-color: #dadce0; color: #3c4043; font-weight: 500; }
-.sync-btn--google:hover:not(:disabled) { background: #f8f9fa; }
+.sync-btn--google { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 9px; background: var(--surface); border-color: var(--line); color: var(--ink-2); font-weight: 500; }
+.sync-btn--google:hover:not(:disabled) { background: var(--surface-soft); }
 .sync-btn:disabled { opacity: .55; cursor: default; }
-.sync-ib { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: #444; cursor: pointer; }
+.sync-ib { width: 32px; height: 32px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: none; color: var(--ink-2); cursor: pointer; }
 .sync-ib:hover, .sync-ib[aria-expanded="true"] { background: rgba(0, 0, 0, .07); }
 .sync-btn[hidden], .sync-ib[hidden] { display: none; }
 .sync-ib[data-sync-action="account"] { margin-right: -7px; }   /* (32px button - 18px icon) / 2: the icon, not its tap area, lines up with the controls above */
 /* Home rows use 15px scaled by the font-size setting; this row follows it. */
 .home-section[data-sync] { font-size: calc(15px * var(--font-scale, 1)); }
-.sync-menu { margin: 4px 0 6px 40px; padding: 6px; background: #fff; border: 1px solid #ddd; border-radius: 10px; }
+.sync-menu { margin: 4px 0 6px 40px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .sync-menu[hidden] { display: none; }
 .sync-who { display: flex; align-items: center; gap: 10px; padding: 6px 8px 8px; min-width: 0; }
-.sync-avatar { width: 26px; height: 26px; border-radius: 50%; background: #e3edfd; color: #1a56c4; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex: none; }
-.sync-email { font-size: 13px; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sync-sep { border-top: 1px solid #eee; margin: 4px 0; }
-.sync-mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 14px; color: #222; text-align: left; text-decoration: none; cursor: pointer; }
+.sync-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--info-soft); color: var(--link); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; flex: none; }
+.sync-email { font-size: 13px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-sep { border-top: 1px solid var(--line-soft); margin: 4px 0; }
+.sync-mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 38px; padding: 0 8px; border: 0; border-radius: 6px; background: none; font: inherit; font-size: 14px; color: var(--ink); text-align: left; text-decoration: none; cursor: pointer; }
 .sync-mi:hover { background: rgba(0, 0, 0, .06); }
-.sync-mi svg { color: #666; flex: none; }
-.sync-mi--danger, .sync-mi--danger svg { color: #a33; }
-.sync-hint { margin: 0 0 4px; font-size: 12.5px; line-height: 1.45; color: #555; }
+.sync-mi svg { color: var(--muted); flex: none; }
+.sync-mi--danger, .sync-mi--danger svg { color: var(--danger-ink); }
+.sync-hint { margin: 0 0 4px; font-size: 12.5px; line-height: 1.45; color: var(--ink-2); }
 /* The status dot (same idea as the Offline copy line): grey = not syncing, green = synced, blue = working, amber = needs attention. */
-.sync-hint--out::before, .sync-hint--off::before, .sync-hint--ok::before, .sync-hint--sync::before, .sync-hint--warn::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; vertical-align: 1px; background: #c4c9cd; }
-.sync-hint--ok::before { background: #2e7d32; }
-.sync-hint--sync::before { background: #1a73e8; }
-.sync-hint--warn::before { background: #c77700; }
+.sync-hint--out::before, .sync-hint--off::before, .sync-hint--ok::before, .sync-hint--sync::before, .sync-hint--warn::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; vertical-align: 1px; background: var(--dot-off); }
+.sync-hint--ok::before { background: var(--accent-fill); }
+.sync-hint--sync::before { background: var(--info-fill); }
+.sync-hint--warn::before { background: var(--warn-fill); }
 .sync-hint[hidden] { display: none; }
-.sync-hint a, .sync-link { color: #1a56c4; }
+.sync-hint a, .sync-link { color: var(--link); }
 .sync-link { font: inherit; padding: 0; border: 0; background: none; text-decoration: underline; cursor: pointer; }
 /* Hover hints (desktop). Touch has no hover, so nothing here is the only way to learn something. */
 [data-sync] [data-tip] { position: relative; }
 [data-sync] [data-tip]:hover::after, [data-sync] [data-tip]:focus-visible::after {
     content: attr(data-tip); position: absolute; bottom: calc(100% + 6px); right: 0; z-index: 20; width: max-content; max-width: 230px;
-    padding: 6px 9px; border-radius: 6px; background: #222; color: #fff; font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal;
+    padding: 6px 9px; border-radius: 6px; background: var(--solid); color: var(--on-solid); font-size: 12px; font-weight: 400; line-height: 1.4; text-align: left; white-space: normal;
 }
 [data-sync] .tl:hover::after, [data-sync] .tl:focus-visible::after, [data-sync] .sync-state:hover::after, [data-sync] .sync-state:focus-visible::after { left: 0; right: auto; }
 @media (max-width: 700px) { .sync-ib { width: 40px; height: 40px; } .sync-ib[data-sync-action="account"] { margin-right: -11px; } .sync-btn { font-size: 14px; padding: 9px 12px; } .sync-mi { height: 44px; } }

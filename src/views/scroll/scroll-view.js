@@ -10,6 +10,7 @@ import { buildTitleTextWrap } from '../../core/title-text.js';
 import { activeLangCodes } from '../../core/langs.js';
 import { buildShareButton } from '../../core/share-ui.js';
 import { el } from '../../core/dom.js';
+import { scrollBehavior } from '../../core/motion.js';
 
 // ── Back-navigation stack (verbatim from master) ──────────────────────────
 let backStack = [];
@@ -20,14 +21,14 @@ export function jumpToReference(blockId) {
     backStack.push(window.scrollY);
     const backBtn = document.getElementById('back-to-message');
     if (backBtn) backBtn.style.display = 'block';
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     target.classList.add('jump-highlight');
     setTimeout(() => target.classList.remove('jump-highlight'), 1500);
 }
 
 export function goBackToMessage() {
     const prevY = backStack.pop();
-    if (prevY !== undefined) window.scrollTo({ top: prevY, behavior: 'smooth' });
+    if (prevY !== undefined) window.scrollTo({ top: prevY, behavior: scrollBehavior() });
     const backBtn = document.getElementById('back-to-message');
     if (backBtn && backStack.length === 0) backBtn.style.display = 'none';
 }
@@ -44,9 +45,9 @@ export function renderScrollView(data, container, lang = 'all', opts = {}) {
     const indexData = opts.indexData || data;
     const { blockById, itemById } = buildBlockIndex(indexData);
 
-    const readBlocks      = getReadBlocks();
+    const readBlocks = getReadBlocks();
     const totalBlockCount = countTrackableBlocks(indexData);
-    const langs           = activeLangCodes(lang);   // ['kn','hi'] (the picker's choice); a code or 'all' also works
+    const langs = activeLangCodes(lang);   // ['kn','hi'] (the picker's choice); a code or 'all' also works
 
     data.forEach(item => {
         const card = document.createElement('div');
@@ -182,9 +183,9 @@ export function renderScrollView(data, container, lang = 'all', opts = {}) {
             const row = document.createElement('div');
             // .media-only = no text at all; distinct from isBlockTrackable —
             // a video-only block has no text (gets this class) but IS trackable.
-            const hasText   = hasAnyText(block, langs);
+            const hasText = hasAnyText(block, langs);
             const trackable = isBlockTrackable(block);
-            const isRead    = trackable && readBlocks.has(block.id);
+            const isRead = trackable && readBlocks.has(block.id);
             row.className = `block-row ${block.type}${hasText ? '' : ' media-only'}${isRead ? ' read' : ''}`;
             row.id = block.id;
 

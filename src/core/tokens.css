@@ -1,0 +1,206 @@
+/* tokens.css — Colour tokens for the whole app, in one place.
+
+   Every screen stylesheet reads these instead of writing hex colours. Light is the default and is
+   what the app looked like before tokens existed. Dark values apply only on SCREEN:
+     - when the reader picked Dark in Settings (core/theme.js sets <html data-theme="dark">), or
+     - when they picked Auto (core/theme.js leaves data-theme off) and the device prefers dark.
+   Picking Light (data-theme="light") always wins over the device.
+
+   PRINT IS ALWAYS LIGHT. The dark values live inside `@media screen`, so printing and saving a PDF
+   never see them, whatever the theme (the printed book must look the same for everyone).
+
+   The two dark blocks below must stay identical (tokens.test.js checks it); change one, change both.
+
+   Groups: page and surfaces, ink (text), lines, accent (green), solid (inverse buttons), link and
+   info (blue), warn, danger, mark (highlights), bars and card types (question, answer, images,
+   shloka, mantra), paper (the warm book-page palette and the desk behind it), brand. */
+
+:root {
+    color-scheme: light;
+    --page: #f4f7f6;
+    --surface: #fff;
+    --surface-soft: #f1f3f4;
+    --surface-sunk: #e9edef;
+    --glass: rgba(255, 255, 255, 0.55);
+    --ink: #222;
+    --ink-2: #555;
+    --muted: #666;
+    --faint: #999;
+    --line: #e3e6e8;
+    --line-soft: #eee;
+    --line-strong: #ccc;
+    --dot-off: #c4c9cd;
+    --accent: #2e7d32;
+    --accent-fill: #2e7d32;
+    --accent-fill-hover: #256528;
+    --accent-ink: #1b5e20;
+    --accent-soft: #e8f5e9;
+    --accent-soft-2: #d6ecd8;
+    --accent-line: #8fbf92;
+    --progress: #a5d6a7;
+    --on-fill: #fff;
+    --solid: #2b2f33;
+    --solid-hover: #111;
+    --on-solid: #fff;
+    --link: #1a56c4;
+    --info-fill: #1a73e8;
+    --info-soft: #e3f2fd;
+    --info-soft-2: #bbdefb;
+    --warn: #c77700;
+    --warn-fill: #c77700;
+    --warn-ink: #7a4b00;
+    --warn-soft: #fff6e5;
+    --danger: #d32f2f;
+    --danger-ink: #b3261e;
+    --danger-soft: #fdecea;
+    --danger-line: #d9a3a3;
+    --mark: #fff0a6;
+    --mark-strong: #ffd98a;
+    --bar-q: #d32f2f;
+    --bar-a: #4caf50;
+    --bar-img: #607d8b;
+    --shloka: #fff9c4;
+    --shloka-soft: #fffde7;
+    --mantra: #f97e03;
+    --mantra-bar: #f00;
+    --mantra-ink: #1a0d00;
+    --paper: #fbf6ec;
+    --paper-2: #fdfaf2;
+    --paper-ink: #2b2118;
+    --paper-muted: #6b5b4a;
+    --paper-line: #d9c9aa;
+    --paper-tint: #f4e2c4;
+    --desk: #7a6a58;
+    --brand: #7a2e1f;
+    --brand-fill: #7a2e1f;
+    --on-brand: #fbf6ec;
+    --gold: #b38f4f;
+}
+
+@media screen {
+    :root[data-theme="dark"] {
+        --page: #121413;
+        --surface: #1c1f1e;
+        --surface-soft: #252928;
+        --surface-sunk: #2d3231;
+        --glass: rgba(18, 20, 19, 0.6);
+        --ink: #e6e8e7;
+        --ink-2: #c3c8c5;
+        --muted: #a2a8a5;
+        --faint: #7d8380;
+        --line: #2e3331;
+        --line-soft: #262a28;
+        --line-strong: #454b48;
+        --dot-off: #555b58;
+        --accent: #81c784;
+        --accent-fill: #2e7d32;
+        --accent-fill-hover: #256528;
+        --accent-ink: #a5d6a7;
+        --accent-soft: #1f3a22;
+        --accent-soft-2: #27472b;
+        --accent-line: #3d6b41;
+        --progress: #4f8f55;
+        --on-fill: #fff;
+        --solid: #e6e8e7;
+        --solid-hover: #fff;
+        --on-solid: #111;
+        --link: #8ab4f8;
+        --info-fill: #1a73e8;
+        --info-soft: #14283f;
+        --info-soft-2: #1d3a5c;
+        --warn: #e6a23c;
+        --warn-fill: #c77700;
+        --warn-ink: #f2c879;
+        --warn-soft: #3b2f14;
+        --danger: #ef5350;
+        --danger-ink: #f28b82;
+        --danger-soft: #3a1f1d;
+        --danger-line: #7a3a38;
+        --mark: #4d3f0f;
+        --mark-strong: #6b5217;
+        --bar-q: #ef5350;
+        --bar-a: #66bb6a;
+        --bar-img: #8fa6b2;
+        --shloka: #3b3512;
+        --shloka-soft: #33300f;
+        --mantra: #7a3d05;
+        --mantra-bar: #ff5252;
+        --mantra-ink: #ffe9d6;
+        --paper: #211b14;
+        --paper-2: #2a2319;
+        --paper-ink: #e9dcc4;
+        --paper-muted: #b5a58c;
+        --paper-line: #4a3f30;
+        --paper-tint: #3a2f20;
+        --desk: #2a241d;
+        --brand: #e0907c;
+        --brand-fill: #7a2e1f;
+        --on-brand: #fbf6ec;
+        --gold: #c9a45c;
+        color-scheme: dark;
+    }
+
+    @media (prefers-color-scheme: dark) {
+        :root:not([data-theme="light"]):not([data-theme="dark"]) {
+            --page: #121413;
+            --surface: #1c1f1e;
+            --surface-soft: #252928;
+            --surface-sunk: #2d3231;
+            --glass: rgba(18, 20, 19, 0.6);
+            --ink: #e6e8e7;
+            --ink-2: #c3c8c5;
+            --muted: #a2a8a5;
+            --faint: #7d8380;
+            --line: #2e3331;
+            --line-soft: #262a28;
+            --line-strong: #454b48;
+            --dot-off: #555b58;
+            --accent: #81c784;
+            --accent-fill: #2e7d32;
+            --accent-fill-hover: #256528;
+            --accent-ink: #a5d6a7;
+            --accent-soft: #1f3a22;
+            --accent-soft-2: #27472b;
+            --accent-line: #3d6b41;
+            --progress: #4f8f55;
+            --on-fill: #fff;
+            --solid: #e6e8e7;
+            --solid-hover: #fff;
+            --on-solid: #111;
+            --link: #8ab4f8;
+            --info-fill: #1a73e8;
+            --info-soft: #14283f;
+            --info-soft-2: #1d3a5c;
+            --warn: #e6a23c;
+            --warn-fill: #c77700;
+            --warn-ink: #f2c879;
+            --warn-soft: #3b2f14;
+            --danger: #ef5350;
+            --danger-ink: #f28b82;
+            --danger-soft: #3a1f1d;
+            --danger-line: #7a3a38;
+            --mark: #4d3f0f;
+            --mark-strong: #6b5217;
+            --bar-q: #ef5350;
+            --bar-a: #66bb6a;
+            --bar-img: #8fa6b2;
+            --shloka: #3b3512;
+            --shloka-soft: #33300f;
+            --mantra: #7a3d05;
+            --mantra-bar: #ff5252;
+            --mantra-ink: #ffe9d6;
+            --paper: #211b14;
+            --paper-2: #2a2319;
+            --paper-ink: #e9dcc4;
+            --paper-muted: #b5a58c;
+            --paper-line: #4a3f30;
+            --paper-tint: #3a2f20;
+            --desk: #2a241d;
+            --brand: #e0907c;
+            --brand-fill: #7a2e1f;
+            --on-brand: #fbf6ec;
+            --gold: #c9a45c;
+            color-scheme: dark;
+        }
+    }
+}

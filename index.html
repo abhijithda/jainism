@@ -5,6 +5,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#ffffff">
+    <!-- Applies a saved Light/Dark choice before the first paint, so a dark reader never sees a white flash.
+         'Auto' (the default) sets nothing: tokens.css follows the device. Same rule as core/theme.js applyTheme(). -->
+    <script>try{var t=JSON.parse(localStorage.getItem('settings')).theme;if(t==='dark'||t==='light'){document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m&&t==='dark')m.setAttribute('content','#1c1f1e');}}catch(e){}</script>
     <title>ಜೈನ ಪೂಜೆ ಪ್ರಶ್ನೋತ್ತರಗಳು | Jainism FAQs on Pooja</title>
     <meta name="description" content="Questions and answers on Jaina pooja, in Kannada and English. Read it as a book or as one long page; works offline.">
 
@@ -28,6 +31,8 @@
     <meta property="og:image:alt" content="Jainism FAQs on Pooja: a carved stone relief of a seated Tirthankara">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="privacy-policy" href="privacy.html">
+    <link rel="stylesheet" href="src/core/tokens.css">
+    <link rel="stylesheet" href="src/core/motion.css">
     <link rel="stylesheet" href="src/header/header.css">
     <link rel="stylesheet" href="src/home/home.css">
     <link rel="stylesheet" href="src/core/media.css">
@@ -143,6 +148,15 @@
                                 <option value="dynamic">Auto</option>
                                 <option value="a4">A4</option>
                                 <option value="a3">A3</option>
+                            </select>
+                        </div>
+                        <div class="set-row">
+                            <span class="ic" data-icon="moon"></span>
+                            <label class="set-text" for="theme-select">Theme<span class="set-sub">Screen only. Printing stays light.</span></label>
+                            <select id="theme-select">
+                                <option value="auto">Auto</option>
+                                <option value="light">Light</option>
+                                <option value="dark">Dark</option>
                             </select>
                         </div>
                     </div>
@@ -275,6 +289,15 @@
                             <option value="dynamic">Auto</option>
                             <option value="a4">A4</option>
                             <option value="a3">A3</option>
+                        </select>
+                    </div>
+                    <div class="set-row">
+                        <span class="ic" data-icon="moon"></span>
+                        <label class="set-text" for="home-theme-select">Theme<span class="set-sub">Auto follows your device. Screen only: printing stays light.</span></label>
+                        <select id="home-theme-select">
+                            <option value="auto">Auto</option>
+                            <option value="light">Light</option>
+                            <option value="dark">Dark</option>
                         </select>
                     </div>
                 </div>

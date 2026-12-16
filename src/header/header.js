@@ -9,6 +9,7 @@
 import { KNOWN_LANGS, MAX_ACTIVE_LANGS } from '../core/langs.js';
 import { SETTINGS_KEY, loadSettings, saveSettings } from '../core/settings.js';
 import { PAPER_SIZES, applyPaperSize, initPaperSizeControl } from '../core/paper-size.js';
+import { initThemeControl } from '../core/theme.js';
 import {
     FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP,
     applyFontScale, changeFontScale, initFontScaleControl,
@@ -393,9 +394,10 @@ export function initHeaderControls(onLangChange, onReadToggle) {
     initLangPicker(onLangChange, 'home-');   // the same picker on the Home page
     initHeaderDropdown();
     initPaperSizeControl();
+    initThemeControl();
     initFontScaleControl();
-    // The page-size and AI choices are a row of buttons instead of a drop-down (the <select> stays underneath).
-    initSegmented(['paper-size-select', 'home-paper-size-select', 'ai-engine-select', 'home-ai-engine-select']);
+    // The page-size, theme and AI choices are a row of buttons instead of a drop-down (the <select> stays underneath).
+    initSegmented(['paper-size-select', 'home-paper-size-select', 'theme-select', 'home-theme-select', 'ai-engine-select', 'home-ai-engine-select']);
     initZenModeControl();
     updateMediaVisibility();
     updateReadTrackingVisibility();

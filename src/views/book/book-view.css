@@ -9,7 +9,7 @@
     gap: 14px;   /* between the page(s) and the bar */
     padding: 20px 20px 32px;
     min-height: calc(100vh - 59px);   /* 59px = the header, so the brown desk reaches the bottom exactly */
-    background: #7a6a58;
+    background: var(--desk);
     /* A4/A3 below use a true fixed width (not max-width), so a genuine
        physical page never shrinks to fit the viewport/zoom level — it
        scrolls horizontally instead, same as a real print-preview would.
@@ -109,7 +109,7 @@ body[data-paper-size="a3"] .book-nav {
        content-independent height, so full containment is safe here. */
     container-type: size;
 
-    background: #f8f5f0;
+    background: var(--paper-2);
     border-radius: 2px;
     position: relative;
     box-shadow: -6px 6px 22px rgba(0, 0, 0, 0.5), 6px 6px 22px rgba(0, 0, 0, 0.5);
@@ -123,7 +123,7 @@ body[data-paper-size="a3"] .book-nav {
     bottom: 0;
     width: 4px;
     transform: translateX(-50%);
-    background: linear-gradient(to right, rgba(0, 0, 0, 0.22), rgba(255, 255, 255, 0.55) 40%, rgba(255, 255, 255, 0.55) 60%, rgba(0, 0, 0, 0.18));
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.22), var(--glass) 40%, var(--glass) 60%, rgba(0, 0, 0, 0.18));
     z-index: 10;
     pointer-events: none;
 }
@@ -136,20 +136,20 @@ body[data-paper-size="a3"] .book-nav {
     font-family: Georgia, serif;
     /* CQI scaling: shrinks and grows, but never gets smaller than 7px or larger than 10px */
     font-size: clamp(calc(7px * var(--font-scale)), calc(1cqi * var(--font-scale)), calc(10px * var(--font-scale)));
-    color: #bbb;
+    color: var(--faint);
     letter-spacing: 0.1em;
 }
 
 .book-static-head {
     top: 14px;
     text-transform: uppercase;
-    border-bottom: 0.5px solid #ddd;
+    border-bottom: 0.5px solid var(--line);
     padding-bottom: 4px;
 }
 
 .book-static-foot {
     bottom: 14px;
-    border-top: 0.5px solid #ddd;
+    border-top: 0.5px solid var(--line);
     padding-top: 5px;
 }
 
@@ -185,11 +185,11 @@ body[data-paper-size="a3"] .book-nav {
     break-inside: auto;
     page-break-inside: auto;
 
-    background: white;
-    border-left: 3px solid #ccc;
-    border-top: 0.5px solid #eee;
-    border-right: 0.5px solid #eee;
-    border-bottom: 0.5px solid #eee;
+    background: var(--surface);
+    border-left: 3px solid var(--line-strong);
+    border-top: 0.5px solid var(--line-soft);
+    border-right: 0.5px solid var(--line-soft);
+    border-bottom: 0.5px solid var(--line-soft);
     padding: 5px 7px 6px;
     margin-bottom: 4px;
     font-size: calc(11px * var(--font-scale));
@@ -207,7 +207,7 @@ body[data-paper-size="a3"] .book-nav {
     display: block;
     font-family: monospace;
     font-weight: bold;
-    color: #444;
+    color: var(--ink-2);
     line-height: 1.2;
     margin-bottom: 3px;
     font-size: clamp(calc(10px * var(--font-scale)), calc(1.35cqi * var(--font-scale)), calc(14px * var(--font-scale)));
@@ -219,18 +219,18 @@ body[data-paper-size="a3"] .book-nav {
 }
 
 .book-lang-line.lang-kn {
-    color: #111;
+    color: var(--ink);
     font-size: clamp(calc(10px * var(--font-scale)), calc(1.35cqi * var(--font-scale)), calc(14px * var(--font-scale)));
 }
 
 .book-lang-line.lang-en {
-    color: #555;
+    color: var(--ink-2);
     font-size: clamp(calc(9.5px * var(--font-scale)), calc(1.25cqi * var(--font-scale)), calc(13px * var(--font-scale)));
 }
 
 /* Hindi (Devanagari): the Kannada size, in the second-language colour. */
 .book-lang-line.lang-hi {
-    color: #555;
+    color: var(--ink-2);
     font-size: clamp(calc(10px * var(--font-scale)), calc(1.35cqi * var(--font-scale)), calc(14px * var(--font-scale)));
 }
 
@@ -244,7 +244,7 @@ body.show-read-tracking .book-lang-line {
 
 .book-lang-sep {
     height: 0.5px;
-    background: #ebebeb;
+    background: var(--line-soft);
     margin: 3px 0;
 }
 
@@ -253,7 +253,7 @@ body.show-read-tracking .book-lang-line {
     padding: 3px 8px;
     margin: -6px -8px 6px;
     border-bottom: 0.5px solid rgba(0, 0, 0, 0.07);
-    color: #999;
+    color: var(--faint);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -266,7 +266,7 @@ body.show-read-tracking .book-lang-line {
 .book-ref {
     font-family: monospace;
     font-weight: bold;
-    color: #1565c0;
+    color: var(--link);
     flex-shrink: 0;
     font-size: clamp(calc(7.5px * var(--font-scale)), calc(1cqi * var(--font-scale)), calc(11px * var(--font-scale)));
 }
@@ -335,7 +335,7 @@ body:not(.show-videos):not(.show-qrs) .book-card .media-wrap {
     object-fit: cover;
     display: block;
     border-radius: 3px;
-    border: 0.5px solid #ddd;
+    border: 0.5px solid var(--line);
 }
 
 .book-card .qr-code {
@@ -362,7 +362,7 @@ body.show-qrs .book-card .qr-code {
     width: 60px;
     height: 60px;
     display: block;
-    border: 0.5px solid #ddd;
+    border: 0.5px solid var(--line);
     border-radius: 2px;
 }
 
@@ -402,7 +402,7 @@ body.show-qrs .book-card .qr-code {
 
     display: block;
     border-radius: 3px;
-    border: 0.5px solid #ddd;
+    border: 0.5px solid var(--line);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
     object-fit: contain;
 
@@ -426,7 +426,7 @@ body.show-qrs .book-card .qr-code {
 
 .book-image-caption {
     font-size: calc(9px * var(--font-scale));
-    color: #777;
+    color: var(--muted);
     text-align: center;
     font-style: italic;
     margin: 2px 0 0 0;
@@ -446,11 +446,11 @@ body.show-qrs .book-card .qr-code {
     -webkit-column-break-after: always;
 
     /* Keeps the white card background and border styling you wanted */
-    background: white;
-    border-left: 3px solid #607d8b;
-    border-top: 0.5px solid #eee;
-    border-right: 0.5px solid #eee;
-    border-bottom: 0.5px solid #eee;
+    background: var(--surface);
+    border-left: 3px solid var(--bar-img);
+    border-top: 0.5px solid var(--line-soft);
+    border-right: 0.5px solid var(--line-soft);
+    border-bottom: 0.5px solid var(--line-soft);
     padding: 8px;
 
     display: flex;
@@ -504,7 +504,7 @@ body.show-qrs .book-card .qr-code {
     margin-top: 8px;
     font-size: calc(11px * var(--font-scale));
     text-align: center;
-    color: #555;
+    color: var(--ink-2);
 }
 
 /* The id badge stays left-aligned, matching every normal Q&A card's
@@ -548,11 +548,11 @@ body.show-qrs .book-card .qr-code {
     page-break-after: always;
     -webkit-column-break-after: always;
 
-    background: white;
-    border-left: 3px solid #607d8b;
-    border-top: 0.5px solid #eee;
-    border-right: 0.5px solid #eee;
-    border-bottom: 0.5px solid #eee;
+    background: var(--surface);
+    border-left: 3px solid var(--bar-img);
+    border-top: 0.5px solid var(--line-soft);
+    border-right: 0.5px solid var(--line-soft);
+    border-bottom: 0.5px solid var(--line-soft);
     padding: 8px;
 
     display: flex;
@@ -653,7 +653,7 @@ body.show-qrs .book-card .qr-code {
 .title-style-text-rule {
     width: 32px;
     height: 2px;
-    background: #607d8b;
+    background: var(--bar-img);
 }
 
 .title-style-text-line {
@@ -663,17 +663,17 @@ body.show-qrs .book-card .qr-code {
 
 .title-style-text-line.lang-kn {
     font-size: calc(clamp(calc(18px * var(--font-scale)), calc(3.2cqi * var(--font-scale)), calc(28px * var(--font-scale))) * var(--ts-scale, 1));
-    color: #111;
+    color: var(--ink);
 }
 
 .title-style-text-line.lang-en {
     font-size: calc(clamp(calc(13px * var(--font-scale)), calc(2.2cqi * var(--font-scale)), calc(19px * var(--font-scale))) * var(--ts-scale, 1));
-    color: #555;
+    color: var(--ink-2);
 }
 
 .title-style-text-line.lang-hi {
     font-size: calc(clamp(calc(15px * var(--font-scale)), calc(2.6cqi * var(--font-scale)), calc(22px * var(--font-scale))) * var(--ts-scale, 1));
-    color: #555;
+    color: var(--ink-2);
 }
 
 /* Same font step-down as any additional stacked line elsewhere in the
@@ -711,7 +711,7 @@ body.show-qrs .book-card .qr-code {
 .book-zoom { position: relative; }
 .book-zoom-btn { width: 38px; padding: 0 !important; justify-content: center; border-radius: 50%; }
 .book-zoom-btn .ic { font-size: 19px; }
-.book-zoom-btn[aria-expanded="true"] { border-color: #2e7d32; box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.35); }
+.book-zoom-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.35); }
 .book-zoom-menu {
     position: absolute;
     right: 0;
@@ -719,10 +719,10 @@ body.show-qrs .book-card .qr-code {
     z-index: 60;
     width: 232px;
     overflow: hidden;
-    background: #fff;
+    background: var(--surface);
     border-radius: 12px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-    color: #222;
+    color: var(--ink);
     font-size: 14px;
 }
 .book-zoom-menu[hidden] { display: none; }
@@ -735,27 +735,27 @@ body.show-qrs .book-card .qr-code {
     min-height: 44px;
     padding: 0 14px;
     border: 0;
-    border-top: 0.5px solid #eee;
-    background: #fff;
+    border-top: 0.5px solid var(--line-soft);
+    background: var(--surface);
     color: inherit;
     font: inherit;
     text-align: left;
     cursor: pointer;
 }
 .book-zoom-row:first-child { border-top: 0; }
-.book-zoom-row:hover { background: #f4f7f6; }
-.book-zoom-row > .ic:first-child { font-size: 19px; color: #555; width: 22px; }
+.book-zoom-row:hover { background: var(--page); }
+.book-zoom-row > .ic:first-child { font-size: 19px; color: var(--ink-2); width: 22px; }
 .book-zoom-row > span:not(.ic) { flex: 1; }
-.book-zoom-row em { font-style: normal; font-size: 12px; color: #666; }
-.book-zoom-check { visibility: hidden; color: #1b5e20; font-size: 17px; }
-.book-zoom-row.on { background: #e8f5e9; color: #1b5e20; font-weight: 600; }
-.book-zoom-row.on > .ic:first-child { color: #1b5e20; }
+.book-zoom-row em { font-style: normal; font-size: 12px; color: var(--muted); }
+.book-zoom-check { visibility: hidden; color: var(--accent-ink); font-size: 17px; }
+.book-zoom-row.on { background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; }
+.book-zoom-row.on > .ic:first-child { color: var(--accent-ink); }
 .book-zoom-row.on .book-zoom-check { visibility: visible; }
-.book-zoom-step { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-top: 0.5px solid #eee; background: #f6f7f8; }
+.book-zoom-step { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-top: 0.5px solid var(--line-soft); background: var(--surface-soft); }
 .book-zoom-step b { flex: 1; text-align: center; font-weight: 600; }
-.book-zoom-step button { width: 34px; height: 32px; border: 0.5px solid #ccc; border-radius: 8px; background: #fff; color: #222; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; }
-.book-zoom-step button:hover { background: #f1f3f4; }
-.book-zoom-row:focus-visible, .book-zoom-step button:focus-visible { outline: 2px solid #2e7d32; outline-offset: -2px; }
+.book-zoom-step button { width: 34px; height: 32px; border: 0.5px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 17px; }
+.book-zoom-step button:hover { background: var(--surface-soft); }
+.book-zoom-row:focus-visible, .book-zoom-step button:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .book-progress { grid-column: 1 / -1; }
 
 .book-nav-btn {
@@ -764,27 +764,27 @@ body.show-qrs .book-card .qr-code {
     gap: 4px;
     height: 38px;
     padding: 0 14px 0 8px;
-    border: 0.5px solid #ddd;
+    border: 0.5px solid var(--line);
     border-radius: 19px;
-    background: #fff;
+    background: var(--surface);
     cursor: pointer;
     font: inherit;
     font-size: 13px;
-    color: #222;
+    color: var(--ink);
     transition: background 0.15s;
 }
 .book-nav-btn#book-next { padding: 0 8px 0 14px; }
 .book-nav-btn .ic { font-size: 18px; }
 
 .book-nav-btn:hover:not(:disabled) {
-    background: #f1f3f4;
+    background: var(--surface-soft);
 }
 
 .book-nav-btn:disabled {
     opacity: 0.4;
     cursor: default;
 }
-.book-nav-btn:focus-visible, .book-jump-go:focus-visible, #book-jump-input:focus-visible { outline: 2px solid #2e7d32; outline-offset: 2px; }
+.book-nav-btn:focus-visible, .book-jump-go:focus-visible, #book-jump-input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .book-jump {
     display: flex;
@@ -793,14 +793,14 @@ body.show-qrs .book-card .qr-code {
     height: 38px;
     box-sizing: border-box;
     padding: 0 6px 0 14px;
-    border: 0.5px solid #ddd;
+    border: 0.5px solid var(--line);
     border-radius: 19px;
-    background: #fff;
+    background: var(--surface);
 }
 
 .book-jump-label {
     font-size: 13px;
-    color: #555;
+    color: var(--ink-2);
     white-space: nowrap;
 }
 
@@ -808,9 +808,9 @@ body.show-qrs .book-card .qr-code {
     width: 52px;
     padding: 3px 6px;
     border-radius: 7px;
-    border: 0.5px solid #ccc;
-    background: #fff;
-    color: #222;
+    border: 0.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
     font: inherit;
     font-size: 13px;
     text-align: center;
@@ -827,13 +827,13 @@ body.show-qrs .book-card .qr-code {
     padding: 0 12px;
     border: 0;
     border-radius: 14px;
-    background: #2e7d32;
+    background: var(--accent-fill);
     cursor: pointer;
     font: inherit;
     font-size: 12.5px;
-    color: #fff;
+    color: var(--on-fill);
 }
-.book-jump-go:hover { background: #256528; }
+.book-jump-go:hover { background: var(--accent-fill-hover); }
 
 .book-progress {
     flex: 0 0 100%;
@@ -842,7 +842,7 @@ body.show-qrs .book-card .qr-code {
     background: rgba(255, 255, 255, 0.28);
     overflow: hidden;
 }
-.book-progress > i { display: block; height: 100%; width: 0; background: #a5d6a7; transition: width 0.2s; }
+.book-progress > i { display: block; height: 100%; width: 0; background: var(--progress); transition: width 0.2s; }
 
 /* A4 / A3 are real-size previews, far taller than the screen, so the bar is pinned to the bottom of the screen
    (the page scrolls under it) and the container keeps room under the last page for it. */
@@ -902,7 +902,7 @@ body[data-paper-size="a3"] .book-progress { display: none; }
     @bottom-center {
         content: counter(page);
         font: 9pt Arial, sans-serif;
-        color: #555;
+        color: var(--ink-2);
     }
 }
 
