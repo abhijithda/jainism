@@ -994,6 +994,19 @@ describe('main, on a temporary copy of the project', () => {
         expect(out.join('\n')).toMatch(/Models \(in order of preference\): model-one, model-two/);
     });
 
+    test('withTracks never writes an empty model name: a missing one becomes "unknown", once', () => {
+        const main = [[0, 'a'], [5, 'b']];
+        const maps = new Map([['kn', new Map([[0, 'x']])]]);
+        for (const missing of [undefined, null, '']) {
+            let t = { videoId: 'v', lang: 'hi-orig', segments: main };
+            t = T.withTracks(t, main, maps, missing);
+            t = T.withTracks(t, main, maps, missing);
+            expect(t.alt[0].model).toBe('unknown');
+            t = T.withTracks(t, main, maps, 'real-model');
+            expect(t.alt[0].model).toBe('unknown, real-model');
+        }
+    });
+
     test('withTracks keeps the whole list of models that made a track, in order, without repeats', () => {
         const main = [[0, 'a'], [5, 'b']];
         const maps = lang => new Map([[lang, new Map([[0, 'x']])]]);

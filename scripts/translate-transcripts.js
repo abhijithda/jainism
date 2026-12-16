@@ -407,7 +407,8 @@ function withTracks(transcript, main, maps, model, restart = false) {
         const at = alt.findIndex(a => a && a.lang === lang);
         // the models that made this track so far; a track made again from scratch (--force) starts its list again, because none of the old cues is left in it
         const used = !restart && at >= 0 && alt[at].via === 'gemini' && alt[at].model ? String(alt[at].model).split(', ') : [];
-        if (!used.includes(model)) used.push(model);
+        const name = model || 'unknown';                      // a Gemini track always names a model (the data test requires it)
+        if (!used.includes(name)) used.push(name);
         const entry = { lang, source: 'translated', via: 'gemini', model: used.join(', '), segments: segmentsOf(main, map) };
         if (at >= 0) alt[at] = entry; else alt.push(entry);
     }
