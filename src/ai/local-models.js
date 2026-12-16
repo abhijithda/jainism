@@ -26,7 +26,7 @@
 // new ids in `model` and `compat`, and update `size` and `gpu`. Judge real answers first: a model can behave
 // differently from the one rag.js's prompts were tuned on (some newer families start with visible "thinking").
 
-export const WEBLLM_VERSION = '0.2.79';
+export const WEBLLM_VERSION = '0.2.89';
 
 export const LOCAL_MODELS = {
     small:  { label: 'Small',  model: 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC', compat: 'Qwen2.5-1.5B-Instruct-q4f32_1-MLC', size: 'about 1 GB', gpu: 'about 2 GB', previous: [] },
