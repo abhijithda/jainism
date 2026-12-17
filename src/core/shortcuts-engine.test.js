@@ -81,7 +81,7 @@ describe('the engine', () => {
         calls = [];
         enabled = true;
         ui = { showChip: jest.fn(), hideChip: jest.fn() };
-        const names = ['search', 'settings', 'ask', 'study', 'fullscreen', 'help', 'toggleStudy', 'toggleReadTicks', 'toggleVideos', 'toggleQrs', 'aiCloud', 'aiLocal', 'aiOff', 'goHome', 'goBook', 'goScroll', 'toggleLang', 'cardNext', 'cardPrev', 'cardRead'];
+        const names = ['search', 'settings', 'ask', 'study', 'fullscreen', 'help', 'toggleStudy', 'toggleReadTicks', 'toggleVideos', 'toggleQrs', 'aiCloud', 'aiLocal', 'aiOff', 'themeAuto', 'themeDark', 'themeLight', 'goHome', 'goBook', 'goScroll', 'toggleLang', 'cardNext', 'cardPrev', 'cardRead'];
         actions = Object.fromEntries(names.map(n => [n, (e, entry) => calls.push(entry && entry.arg ? `${n}:${entry.arg}` : n)]));
         engine = initShortcutsEngine({ doc: document, actions, isEnabled: () => enabled, ui });
     });
@@ -141,7 +141,7 @@ describe('the engine', () => {
         press('t');
         expect(engine.pending()).toEqual(['t']);
         expect(ui.showChip).toHaveBeenLastCalledWith(expect.objectContaining({ head: 'T…' }));
-        expect(ui.showChip.mock.calls.at(-1)[0].items.map(i => i.token)).toEqual(['a', 's', 'r', 'v', 'q', 'l']);
+        expect(ui.showChip.mock.calls.at(-1)[0].items.map(i => i.token)).toEqual(['a', 's', 'r', 'v', 'q', 't', 'l']);
         press('s');
         expect(calls).toEqual(['toggleStudy']);
         expect(engine.pending()).toEqual([]);
@@ -223,6 +223,19 @@ describe('the engine', () => {
     test.each([['c', 'aiCloud'], ['l', 'aiLocal'], ['o', 'aiOff']])('T A %s runs %s', (key, action) => {
         press('t'); press('a'); press(key);
         expect(calls).toEqual([action]);
+    });
+
+    test.each([['a', 'themeAuto'], ['d', 'themeDark'], ['l', 'themeLight']])('T T %s runs %s', (key, action) => {
+        press('t'); press('t'); press(key);
+        expect(calls).toEqual([action]);
+    });
+
+    test('T T is a Theme prefix of its own and does not disturb T L (languages) or T S (study)', () => {
+        press('t'); press('t');
+        expect(engine.pending()).toEqual(['t', 't']);
+        press('Escape');
+        press('t'); press('l'); press('k'); press('n');
+        expect(calls).toEqual(['toggleLang:kn']);
     });
 
     test('the first key waits 1.5 s, the choice after T A waits longer, then both give up silently', () => {
@@ -453,6 +466,14 @@ describe('the actions press the real controls', () => {
         actions.aiCloud(); actions.aiLocal(); actions.aiOff();
         expect(seen).toEqual(['cloud', 'local', 'off']);
         expect(toasts).toEqual(['Ask AI: Cloud. It needs setup: press , for Settings.', 'Ask AI: Local. It needs setup: press , for Settings.', 'Ask AI: off']);
+    });
+
+    test('T T A / D / L set the real Theme picker and fire its change event, so the saved choice and both pickers follow', () => {
+        const seen = [];
+        $('theme-select').addEventListener('change', e => seen.push(e.target.value));
+        actions.themeDark(); actions.themeLight(); actions.themeAuto();
+        expect(seen).toEqual(['dark', 'light', 'auto']);
+        expect(toasts).toEqual(['Theme: Dark', 'Theme: Light', 'Theme: Auto (follows your device)']);
     });
 
     test('once the assistant is usable the toast is just the choice', () => {

@@ -33,7 +33,7 @@ describe('the real table', () => {
 
     test('the keys that were agreed are there', () => {
         const keys = S.SHORTCUTS.filter(e => e.handler === 'engine').map(e => e.keys).sort();
-        expect(keys).toEqual(['/', ',', '?', 'a', 'f', 's', 'g b', 'g h', 'g s', 'j', 'k', 'r', 't a c', 't a l', 't a o', 't l e n', 't l h i', 't l k n', 't q', 't r', 't s', 't v'].sort());
+        expect(keys).toEqual(['/', ',', '?', 'a', 'f', 's', 'g b', 'g h', 'g s', 'j', 'k', 'r', 't a c', 't a l', 't a o', 't l e n', 't l h i', 't l k n', 't q', 't r', 't s', 't t a', 't t d', 't t l', 't v'].sort());
     });
 
     test('a plain character is never used inside a text box; only modifier combinations and named keys are', () => {
@@ -224,8 +224,10 @@ describe('matching sequences', () => {
     });
 
     test('the hint after T lists what can follow, Ask AI first; after T A it lists the three engines', () => {
-        expect(S.continuations(['t'], ctx).map(c => `${c.token}:${c.label}`)).toEqual(['a:Ask AI', 's:Study', 'r:Read ticks', 'v:Videos', 'q:QR codes', 'l:Languages']);
+        expect(S.continuations(['t'], ctx).map(c => `${c.token}:${c.label}`)).toEqual(['a:Ask AI', 's:Study', 'r:Read ticks', 'v:Videos', 'q:QR codes', 't:Theme', 'l:Languages']);
         expect(S.continuations(['t', 'a'], ctx).map(c => c.token)).toEqual(['c', 'l', 'o']);
+        expect(S.continuations(['t', 't'], ctx).map(c => `${c.token}:${c.label}`)).toEqual(['a:Auto (follows your device)', 'd:Dark', 'l:Light']);
+        expect(S.chipHead(['t', 't'])).toBe('Theme:');
         expect(S.continuations(['t', 'a'], ctx)[0].label).toMatch(/sends your question to a server/);
         expect(S.continuations(['t', 'a'], ctx)[1].label).toMatch(/downloads a model/);
         expect(S.chipHead(['t'])).toBe('T…');

@@ -73,6 +73,9 @@ export const SHORTCUTS = Object.freeze([
     E({ id: 'toggle-read', keys: 't r', context: 'page', group: 'Anywhere', label: 'Read ticks on or off', action: 'toggleReadTicks', chip: 'Read ticks', help: true }),
     E({ id: 'toggle-videos', keys: 't v', context: 'page', group: 'Anywhere', label: 'Videos on or off', action: 'toggleVideos', chip: 'Videos', help: true }),
     E({ id: 'toggle-qrs',  keys: 't q', context: 'page', group: 'Anywhere', label: 'QR codes on or off', action: 'toggleQrs', chip: 'QR codes', help: true }),
+    E({ id: 'theme-auto',  keys: 't t a', context: 'page', group: 'Anywhere', row: 'theme', label: 'Theme: Auto, Dark or Light', action: 'themeAuto', chip: 'Auto (follows your device)', help: true }),
+    E({ id: 'theme-dark',  keys: 't t d', context: 'page', group: 'Anywhere', row: 'theme', label: 'Theme: Auto, Dark or Light', action: 'themeDark', chip: 'Dark', help: true }),
+    E({ id: 'theme-light', keys: 't t l', context: 'page', group: 'Anywhere', row: 'theme', label: 'Theme: Auto, Dark or Light', action: 'themeLight', chip: 'Light', help: true }),
     E({ id: 'lang-kn',     keys: 't l k n', cap: 'KN', arg: 'kn', context: 'page', group: 'Anywhere', row: 'lang', label: 'Turn a language on or off', action: 'toggleLang', chip: 'ಕನ್ನಡ', help: true }),
     E({ id: 'lang-en',     keys: 't l e n', cap: 'EN', arg: 'en', context: 'page', group: 'Anywhere', row: 'lang', label: 'Turn a language on or off', action: 'toggleLang', chip: 'English', help: true }),
     E({ id: 'lang-hi',     keys: 't l h i', cap: 'HI', arg: 'hi', context: 'page', group: 'Anywhere', row: 'lang', label: 'Turn a language on or off', action: 'toggleLang', chip: 'हिन्दी', help: true }),
@@ -109,7 +112,7 @@ export const SHORTCUTS = Object.freeze([
 ]);
 
 /** Names for the prefix keys, for the hint that waits for the next key. */
-export const PREFIX_LABELS = Object.freeze({ t: 'Turn on or off', 't a': 'Ask AI', 't l': 'Languages', g: 'Go to' });
+export const PREFIX_LABELS = Object.freeze({ t: 'Turn on or off', 't a': 'Ask AI', 't l': 'Languages', 't t': 'Theme', g: 'Go to' });
 
 /** How long a half-typed sequence waits for its next key (ms). After the first key the hint lists short names; later ones need a decision. */
 export const SEQUENCE_TIMEOUT_MS = Object.freeze({ second: 1500, later: 5000 });

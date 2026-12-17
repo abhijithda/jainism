@@ -20,6 +20,7 @@ stays white so codes keep scanning). Anything else that appears in a stylesheet 
   (`theme` in the `settings` object); it is not one of the synced preferences.
 - **Auto** sets no attribute, so the CSS follows `prefers-color-scheme`, live.
   **Light** and **Dark** set `<html data-theme="light|dark">`, which wins over the device.
+- **Keyboard:** `T` `T` then `A` (Auto), `D` (Dark) or `L` (Light). It presses the real Theme picker, so it saves and applies the same way as Settings. The table is `src/core/shortcuts.js`.
 - `src/core/theme.js` applies it and keeps the `theme-color` meta (browser bar) in step.
   A short inline script in `index.html` applies a saved Light/Dark before the first paint, so there is no white flash.
 

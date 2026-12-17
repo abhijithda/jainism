@@ -76,12 +76,12 @@
     margin: 14px 24px 8px;
     padding: 16px;
     background: var(--surface);
-    border: 1px solid var(--ui-line, var(--line));
+    border: 1px solid var(--line);
     border-radius: 12px;
 }
 .home-progress { margin-bottom: 14px; }
 .home-progress:empty { display: none; }
-.home-progress-top { display: flex; justify-content: space-between; margin-bottom: 7px; font-size: calc(13px * var(--font-scale)); color: var(--ui-ink-2, var(--ink-2)); }
+.home-progress-top { display: flex; justify-content: space-between; margin-bottom: 7px; font-size: calc(13px * var(--font-scale)); color: var(--ink-2); }
 .home-progress .bar { margin: 0; }
 
 .home-primary-btn {
@@ -113,15 +113,15 @@
     border: 1px solid var(--line);
     border-radius: 10px;
     background: var(--surface);
-    color: var(--ui-ink, var(--ink));
+    color: var(--ink);
     font: inherit;
     font-size: calc(14px * var(--font-scale));
     cursor: pointer;
 }
-.home-view-option-btn:hover { background: var(--ui-soft, var(--surface-soft)); }
+.home-view-option-btn:hover { background: var(--surface-soft); }
 .home-view-option-btn .ic { font-size: 18px; }
-.home-view-hint { margin: 10px 0 0; text-align: center; font-size: calc(12px * var(--font-scale)); color: var(--ui-muted, var(--muted)); }
-.home-primary-btn:focus-visible, .home-view-option-btn:focus-visible { outline: 2px solid var(--ui-accent, var(--accent)); outline-offset: 2px; }
+.home-view-hint { margin: 10px 0 0; text-align: center; font-size: calc(12px * var(--font-scale)); color: var(--muted); }
+.home-primary-btn:focus-visible, .home-view-option-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Settings: the same groups and rows as the header's Settings (header.css). Text follows the font-size setting here. */
 .home-settings { padding: 6px 24px 0; }

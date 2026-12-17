@@ -4,7 +4,7 @@
 /* The panel's frame (position, width, edge, shadow) is shared with the Study panel: see core/panel-layout.css. */
 .ai-head { display: flex; align-items: center; gap: 6px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
 .ai-head strong { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 15px; }
-.ai-head strong .ic { font-size: 18px; color: var(--ui-accent, var(--accent)); }
+.ai-head strong .ic { font-size: 18px; color: var(--accent); }
 .ai-tag { font-size: 11px; font-weight: 400; padding: 2px 8px; border-radius: 10px; background: var(--surface-soft); color: var(--ink-2); }
 .ai-tag:empty { display: none; }
 .ai-expand, .ai-close { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 19px; cursor: pointer; }
@@ -23,7 +23,7 @@ body.ai-resizing { user-select: none; cursor: ew-resize; }
 
 /* Shown until the first question: what this panel does, in one breath. */
 .ai-empty { margin: auto 0; padding: 12px 8px; text-align: center; color: var(--muted); font-size: .92em; line-height: 1.5; }
-.ai-empty .ic { display: flex; justify-content: center; margin-bottom: 8px; font-size: 26px; color: var(--ui-accent, var(--accent)); }
+.ai-empty .ic { display: flex; justify-content: center; margin-bottom: 8px; font-size: 26px; color: var(--accent); }
 .ai-msg--error { background: var(--danger-soft); }
 
 .ai-cite {
