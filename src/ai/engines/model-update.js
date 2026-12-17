@@ -15,14 +15,14 @@
 // saved in a download folder is never touched. Nothing here downloads anything.
 
 import { MODEL_HOST, SCOPES, isModelCached } from './model-files.js';
+import { readJson, writeJson } from '../../core/storage.js';
+import { isPlainObject } from '../../core/util.js';
 
 export const SKIP_KEY = 'aiLocalSkip';
 
 function readSkips(storage) {
-    try {
-        const v = JSON.parse(storage?.getItem(SKIP_KEY));
-        return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-    } catch (_) { return {}; }
+    const v = readJson(SKIP_KEY, null, storage ?? null);
+    return isPlainObject(v) ? v : {};
 }
 
 export function isSkipped(storage, tierId, tier) {
@@ -31,14 +31,14 @@ export function isSkipped(storage, tierId, tier) {
 
 /** Remember that the reader skipped the current model of this size. */
 export function skipVersion(storage, tierId, tier) {
-    try { storage?.setItem(SKIP_KEY, JSON.stringify({ ...readSkips(storage), [tierId]: tier.model })); } catch (_) { /* a convenience only */ }
+    writeJson(SKIP_KEY, { ...readSkips(storage), [tierId]: tier.model }, storage ?? null);   // a convenience only
 }
 
 export function clearSkip(storage, tierId) {
     const skips = readSkips(storage);
     if (!(tierId in skips)) return;
     delete skips[tierId];
-    try { storage?.setItem(SKIP_KEY, JSON.stringify(skips)); } catch (_) { /* a convenience only */ }
+    writeJson(SKIP_KEY, skips, storage ?? null);   // a convenience only
 }
 
 // A size's build is "in the browser" when either of its two variants (normal or compatibility) is complete.

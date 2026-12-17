@@ -54,3 +54,9 @@ describe('activeLangCodes', () => {
         expect(activeLangCodes()).toEqual(LANG_CODES);
     });
 });
+
+describe('langName', () => {
+    const { langName } = require('./langs');
+    test('names a known language', () => expect(langName('kn')).toBe('Kannada'));
+    test('falls back to the code for an unknown one', () => expect(langName('xx')).toBe('xx'));
+});

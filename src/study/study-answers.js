@@ -17,29 +17,29 @@ export const MAX_TEXT = 5000;         // characters kept per answer (the answer 
 export const MAX_TOTAL_TEXT = 1000000; // all typed text together: the oldest questions go first. The limit that matters is the browser's localStorage (about 5 million characters for the whole site), not Google Drive
 const STATUSES = ['got', 'again'];
 const KINDS = ['compare', 'recall', 'ai'];
-const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+import { isPlainObject } from '../core/util.js';
+import { localStore, readJson, writeJson } from '../core/storage.js';
 
 function cleanTry(t) {
-    if (!isObj(t) || !Number.isFinite(t.at) || !STATUSES.includes(t.status)) return null;
+    if (!isPlainObject(t) || !Number.isFinite(t.at) || !STATUSES.includes(t.status)) return null;
     return { at: t.at, text: typeof t.text === 'string' ? t.text.slice(0, MAX_TEXT) : '', status: t.status };
 }
 
 /** One saved question, cleaned, or null when it is not one (also used on what comes back from Drive: never trusted). */
 export function cleanEntry(v) {
-    if (!isObj(v) || !KINDS.includes(v.kind) || typeof v.title !== 'string' || !Array.isArray(v.tries)) return null;
+    if (!isPlainObject(v) || !KINDS.includes(v.kind) || typeof v.title !== 'string' || !Array.isArray(v.tries)) return null;
     const entry = { kind: v.kind, title: v.title, tries: v.tries.map(cleanTry).filter(Boolean).slice(-MAX_TRIES) };
-    if (isObj(v.desc)) entry.desc = v.desc;
+    if (isPlainObject(v.desc)) entry.desc = v.desc;
     if (typeof v.focus === 'string') entry.focus = v.focus;
     if (Number.isFinite(v.cleared) && v.cleared > 0) entry.cleared = v.cleared;
     return entry;
 }
 
 /** @returns {Object} id -> {kind, title, desc?, focus?, cleared?, tries[]}; anything unreadable is dropped, never thrown. */
-export function loadAnswers(storage) {
-    let saved;
-    try { saved = JSON.parse(storage.getItem(STUDY_ANSWERS_KEY)); } catch (_) { /* unreadable: start fresh */ }
+export function loadAnswers(storage = localStore()) {
+    const saved = readJson(STUDY_ANSWERS_KEY, null, storage);   // unreadable: start fresh
     const out = {};
-    if (!isObj(saved)) return out;
+    if (!isPlainObject(saved)) return out;
     for (const [id, v] of Object.entries(saved)) {
         const entry = cleanEntry(v);
         if (entry) out[id] = entry;
@@ -61,8 +61,8 @@ export function capAnswers(map) {
     return Object.fromEntries(entries);
 }
 
-export function saveAnswers(map, storage) {
-    try { storage.setItem(STUDY_ANSWERS_KEY, JSON.stringify(capAnswers(map))); } catch (_) { /* full or blocked */ }
+export function saveAnswers(map, storage = localStore()) {
+    return writeJson(STUDY_ANSWERS_KEY, capAnswers(map), storage);   // false when storage is full or blocked
 }
 
 /** Pure: a new map with one more try for `id` (the question moves to the end, as the most recent). */
@@ -76,7 +76,7 @@ export function recordTry(map, id, meta, attempt) {
     if (t.at <= last) t.at = last + 1;
     delete next[id];
     const entry = { kind: meta.kind, title: String(meta.title || ''), tries: [...before, t].slice(-MAX_TRIES) };
-    if (isObj(meta.desc)) entry.desc = meta.desc;
+    if (isPlainObject(meta.desc)) entry.desc = meta.desc;
     if (meta.focus != null) entry.focus = String(meta.focus);
     if (map[id]?.cleared) entry.cleared = map[id].cleared;
     next[id] = entry;

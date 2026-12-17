@@ -7,9 +7,9 @@ import { getReadBlocks, isBlockTrackable, countTrackableBlocks, updateProgressDi
 import { buildReadTick } from '../../core/read-tick.js';
 import { formatIdForDisplay, buildBlockIndex, resolveReference, classifyInsert, hasAnyText, langsWithText, imageUrl } from '../../core/blocks.js';
 import { buildTitleTextWrap } from '../../core/title-text.js';
-import { foldForSearch } from '../../core/fold.js';
 import { activeLangCodes } from '../../core/langs.js';
 import { buildShareButton } from '../../core/share-ui.js';
+import { el } from '../../core/dom.js';
 
 // ── Back-navigation stack (verbatim from master) ──────────────────────────
 let backStack = [];
@@ -32,13 +32,6 @@ export function goBackToMessage() {
     if (backBtn && backStack.length === 0) backBtn.style.display = 'none';
 }
 
-export function filterScroll(query) {
-    const q = foldForSearch(query);
-    document.querySelectorAll('#scroll-container .card').forEach(card => {
-        card.style.display = foldForSearch(card.textContent).includes(q) ? '' : 'none';
-    });
-}
-
 // ── Main render (verbatim from master's renderChat) ───────────────────────
 // `opts.indexData`: the full dataset, when `data` is only part of it (the page a
 // share link opens). Labels and reply excerpts are resolved against the full
@@ -51,7 +44,7 @@ export function renderScrollView(data, container, lang = 'all', opts = {}) {
     const indexData = opts.indexData || data;
     const { blockById, itemById } = buildBlockIndex(indexData);
 
-    const readBlocks      = getReadBlocks(localStorage);
+    const readBlocks      = getReadBlocks();
     const totalBlockCount = countTrackableBlocks(indexData);
     const langs           = activeLangCodes(lang);   // ['kn','hi'] (the picker's choice); a code or 'all' also works
 
@@ -226,20 +219,14 @@ export function renderScrollView(data, container, lang = 'all', opts = {}) {
                     const caps = langs
                         .map(l => ({ l, text: img.caption?.[l] || '' }))
                         .filter(c => c.text);
-                    const altText = caps.length ? caps[0].text : '';
-                    const captionsHtml = caps
-                        .map(c => `<p class="image-caption lang-${c.l}">${c.text}</p>`)
-                        .join('');
-                    mediaCol.innerHTML += `
-                        <div class="image-card">
-                            <img src="${imageUrl(img.src)}" alt="${altText}">
-                            ${captionsHtml}
-                        </div>`;
+                    mediaCol.append(el('div', 'image-card',
+                        el('img', { src: imageUrl(img.src), alt: caps.length ? caps[0].text : '' }),
+                        ...caps.map(c => el('p', { className: `image-caption lang-${c.l}`, text: c.text }))));
                 });
             }
 
             if (block.videos) {
-                block.videos.forEach(v => { mediaCol.innerHTML += createVideoCard(v.url); });
+                block.videos.forEach(v => mediaCol.insertAdjacentHTML('beforeend', createVideoCard(v.url)));
             }
 
             row.appendChild(mediaCol);
@@ -270,6 +257,6 @@ export function renderScrollView(data, container, lang = 'all', opts = {}) {
 if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, {
         jumpToReference, goBackToMessage,
-        filterScroll, renderScrollView,
+        renderScrollView,
     });
 }

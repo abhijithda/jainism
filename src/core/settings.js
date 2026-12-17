@@ -11,6 +11,7 @@
 // DOM and wired to its control.
 
 import { KNOWN_LANGS, limitLangs } from './langs.js';
+import { readJson, writeJson } from './storage.js';
 
 export const SETTINGS_KEY = 'settings';
 
@@ -100,8 +101,7 @@ export function round1(n) {
 
 /** Reads the full settings object, filling in defaults for anything missing/invalid. */
 export function loadSettings() {
-    let saved;
-    try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (_) {}
+    const saved = readJson(SETTINGS_KEY, null);
 
     // At most two languages (see langs.js MAX_ACTIVE_LANGS), registry order.
     const langs = limitLangs(saved?.langs);
@@ -152,7 +152,7 @@ export function saveSettings(partial) {
     // Keep only the known, non-secret fields, so nothing extra (an API key, say) can be saved by accident.
     if ('aiCustom' in partial) merged.aiCustom = loadAiCustom(partial.aiCustom);
     if ('aiLocalServer' in partial) merged.aiLocalServer = loadAiLocalServer(partial.aiLocalServer);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
+    writeJson(SETTINGS_KEY, merged);   // if storage is blocked or full the settings still apply for this visit
     // Lets features that follow settings (sync) hear about a change without this file knowing them.
     if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('pooja:settings-saved', { detail: { keys: Object.keys(partial) } }));
     return merged;

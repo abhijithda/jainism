@@ -8,8 +8,8 @@ Left to right: **Home** icon · **Book / Scroll** toggle · **search box** (with
 **progress** button · **Study** button · **Full screen** icon · **Settings** icon. All controls are icon buttons; the
 words (Book, Scroll, Study) show only on wide screens (`.btn-label`).
 
-* **Search box + Ask AI** (`header/omnibox.js`). Typing still searches as before (`app.js` filters the Scroll view /
-  jumps in the Book view on `keyup`). The box also lists up to 5 matching passages (`core/search.js`, label such as
+* **Search box + Ask AI** (`header/omnibox.js`). Typing never moves or hides the page: it only
+  fills in the list below the box. The list shows up to 5 matching passages (`core/search.js`, label such as
   `A-3.1`); picking one opens it like a cited passage. When the AI assistant is on, the **Ask AI** chip and the last
   row of the list hand the typed text to the Ask panel (`askWith`). It is only filled in, never sent. Ctrl/Cmd+Enter
   does the same. Plain Enter does nothing new.

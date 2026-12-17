@@ -15,6 +15,7 @@
 
 import { loadSettings } from '../../core/settings.js';
 import { registerEscLayer, isModalOpen, ESC_RANK } from '../../core/esc-layers.js';
+import { readText, writeText, removeKey } from '../../core/storage.js';
 
 export const ZOOM_KEY = 'bookZoom';
 export const ZOOM_STEPS = [0.5, 0.6, 0.75, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -71,13 +72,11 @@ const isPhone = () => typeof window !== 'undefined' && !!window.matchMedia && wi
 const bookActive = () => !!document.querySelector('#book-container.active');
 
 function readPref() {
-    try { return parseZoom(localStorage.getItem(ZOOM_KEY)); } catch { return null; }
+    return parseZoom(readText(ZOOM_KEY));
 }
-function writePref(pref) {
-    try {
-        if (pref) localStorage.setItem(ZOOM_KEY, serializeZoom(pref));
-        else localStorage.removeItem(ZOOM_KEY);
-    } catch { /* private mode: the choice just isn't remembered */ }
+function writePref(pref) {   // private mode: the choice just isn't remembered
+    if (pref) writeText(ZOOM_KEY, serializeZoom(pref));
+    else removeKey(ZOOM_KEY);
 }
 
 /**

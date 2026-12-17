@@ -11,6 +11,8 @@ import {
     localDoc, mergeDocs, docsEqual, newerPrefs, applyDocToLocal, applyPrefs,
 } from './sync-merge.js';
 import { loadSettings } from '../core/settings.js';
+import { readJson, writeJson, readText, writeText, removeKey } from '../core/storage.js';
+import { isPlainObject } from '../core/util.js';
 
 export const SYNC_STATE_KEY = 'syncState';   // { account: {name, email}, lastSyncAt }
 export const LAST_EMAIL_KEY = 'syncLastEmail'; // just the address, kept after sign-out so the next sign-in can preselect that account
@@ -27,23 +29,19 @@ export function createSyncEngine({ storage, auth, drive, isKnownId, onApplied, o
     let reconnectArmed = false, reconnectTried = false;
 
     function loadState() {
-        try {
-            const s = JSON.parse(storage.getItem(SYNC_STATE_KEY));
-            if (s && typeof s === 'object' && s.account && typeof s.account === 'object') return { account: s.account, lastSyncAt: Number(s.lastSyncAt) || 0 };
-        } catch (_) { /* unreadable: signed out */ }
+        const s = readJson(SYNC_STATE_KEY, null, storage);   // unreadable: signed out
+        if (isPlainObject(s) && isPlainObject(s.account)) return { account: s.account, lastSyncAt: Number(s.lastSyncAt) || 0 };
         return { account: null, lastSyncAt: 0 };
     }
     function saveState() {
-        try {
-            if (state.account) storage.setItem(SYNC_STATE_KEY, JSON.stringify(state));
-            else storage.removeItem(SYNC_STATE_KEY);
-        } catch (_) { /* ignore */ }
+        if (state.account) writeJson(SYNC_STATE_KEY, state, storage);
+        else removeKey(SYNC_STATE_KEY, storage);
     }
     function setStatus(s, msg = '') { status = s; message = msg; if (onStatus) onStatus(snapshot()); }
     const snapshot = () => ({ status, message, account: state.account, lastSyncAt: state.lastSyncAt, pendingPrefs: { ...pending } });
     const online = () => win.navigator.onLine !== false;
-    const lastEmail = () => { try { return storage.getItem(LAST_EMAIL_KEY) || ''; } catch (_) { return ''; } };
-    const rememberEmail = email => { try { if (email) storage.setItem(LAST_EMAIL_KEY, email); } catch (_) { /* ignore */ } };
+    const lastEmail = () => readText(LAST_EMAIL_KEY, '', storage) || '';
+    const rememberEmail = email => { if (email) writeText(LAST_EMAIL_KEY, email, storage); };
 
     // Browsers block Google's quiet re-sign-in popup when nobody has clicked yet (every page load), but allow it
     // during a click or key press. So after a quiet failure, the reader's first tap or key press tries once more:

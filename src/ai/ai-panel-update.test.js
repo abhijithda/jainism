@@ -21,7 +21,7 @@ jest.mock('./engines/model-folder-memory.js', () => ({
 const update = require('./engines/model-update.js');
 const memory = require('./engines/model-folder-memory.js');
 const { initAi } = require('./ai-panel');
-const { saveSettings, loadSettings } = require('../core/settings');
+const { saveSettings } = require('../core/settings');
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'data.json'), 'utf8'));
 
 const small = LOCAL_TIERS.small;

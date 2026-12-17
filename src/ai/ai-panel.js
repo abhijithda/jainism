@@ -21,6 +21,8 @@ import { formatTime } from '../core/video-time.js';
 import { icon } from '../core/icons.js';
 import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 import { watchPanel, syncPanelLayout } from '../core/panel-layout.js';
+import { byId } from '../core/dom.js';
+import { readJson, writeJson, localStore, sessionStore } from '../core/storage.js';
 
 // Short on purpose: it sits under the picker in the Settings menu.
 function privacyNote(choice, settings) {
@@ -46,7 +48,7 @@ function privacyNote(choice, settings) {
     return '';
 }
 
-let state = { data: null, index: null, vindex: null, onCite: null, onWatch: null, history: [], log: [], abort: null, busy: false };
+const state = { data: null, index: null, vindex: null, onCite: null, onWatch: null, history: [], log: [], abort: null, busy: false };
 
 // ── Surviving a reload ───────────────────────────────────────────────────
 // Browsers discard idle background tabs to save memory and reload them when the reader comes back; a reload
@@ -58,20 +60,16 @@ const SESSION_MAX_ENTRIES = 24;
 const SESSION_MAX_HISTORY = 12;
 
 function readSession() {
-    try {
-        const v = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-        return v && typeof v === 'object' && Array.isArray(v.log) ? v : null;
-    } catch (_) { return null; }
+    const v = readJson(SESSION_KEY, null, sessionStore());
+    return v && typeof v === 'object' && Array.isArray(v.log) ? v : null;
 }
 
 function saveSession() {
-    try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-            open: !!$('ai-drawer') && !$('ai-drawer').hidden,
-            log: state.log.slice(-SESSION_MAX_ENTRIES),
-            history: state.history.slice(-SESSION_MAX_HISTORY),
-        }));
-    } catch (_) { /* storage full or blocked: the panel just won't survive a reload */ }
+    writeJson(SESSION_KEY, {   // storage full or blocked: the panel just won't survive a reload
+        open: !!byId('ai-drawer') && !byId('ai-drawer').hidden,
+        log: state.log.slice(-SESSION_MAX_ENTRIES),
+        history: state.history.slice(-SESSION_MAX_HISTORY),
+    }, sessionStore());
 }
 
 function logEntry(entry) { state.log.push(entry); saveSession(); }
@@ -84,8 +82,6 @@ function trimPassages(list) {
         text: Object.fromEntries(Object.entries(p.text || {}).map(([k, v]) => [k, String(v).slice(0, PASSAGE_PREVIEW_CHARS + 1)])),
     }));
 }
-
-const $ = id => document.getElementById(id);
 
 /** Splits an answer into text and [label] citations and appends them as nodes. */
 export function renderAnswer(container, text, citations, onCite) {
@@ -252,15 +248,15 @@ export function renderMoments(container, moments, onWatch) {
 
 /** Scrolls the conversation so the top of `el` (an answer) is in view, not its end: a long answer with its passages open is read from the start. */
 function showStartOf(el) {
-    const list = $('ai-messages');
+    const list = byId('ai-messages');
     if (!list || !el) return;
     const delta = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
     list.scrollTop += delta - 8;     // a little air above; the browser stops at the end when the answer is short
 }
 
 function addMessage(role, text = '') {
-    const list = $('ai-messages');
-    $('ai-empty')?.remove();
+    const list = byId('ai-messages');
+    byId('ai-empty')?.remove();
     const el = document.createElement('div');
     el.className = `ai-msg ai-msg--${role}`;
     el.textContent = text;
@@ -270,7 +266,7 @@ function addMessage(role, text = '') {
 }
 
 function setStatus(text) {
-    const el = $('ai-status');
+    const el = byId('ai-status');
     if (el) el.textContent = text || '';
 }
 
@@ -285,10 +281,10 @@ export function applyAiSetting() {
     const engine = getEngine(choice);
     // The picker exists twice (header Settings menu and the Home page's mirror);
     // both always show the same value and the same one-line note.
-    const selects = [$('ai-engine-select'), $('home-ai-engine-select')];
-    const tag = $('ai-engine-tag');
+    const selects = [byId('ai-engine-select'), byId('home-ai-engine-select')];
+    const tag = byId('ai-engine-tag');
     if (tag) tag.textContent = choice === 'cloud' ? 'Online' : choice === 'local' ? 'On this device' : '';
-    const notes = [$('ai-engine-note'), $('home-ai-engine-note')];
+    const notes = [byId('ai-engine-note'), byId('home-ai-engine-note')];
     selects.forEach(sel => { if (sel) sel.value = choice; });
 
     let reason = '';
@@ -302,14 +298,14 @@ export function applyAiSetting() {
     const showConfigure = choice === 'cloud' || choice === 'local';
     // The button says what there is to choose: Online = which service, On this device = which model.
     const configureText = choice === 'local' ? 'Choose model…' : 'Choose service…';
-    [$('ai-config-btn'), $('home-ai-config-btn')].forEach(b => {
+    [byId('ai-config-btn'), byId('home-ai-config-btn')].forEach(b => {
         if (!b) return;
         b.hidden = !showConfigure;
         const label = b.querySelector('.ai-config-btn-text');
         if (label) label.textContent = configureText;
     });
     const usable = !!engine && !reason;
-    const btn = $('ai-btn');
+    const btn = byId('ai-btn');
     if (btn) btn.hidden = !usable;
     if (!usable) closeDrawer();
 }
@@ -428,8 +424,8 @@ export function revealTargetWhenSettled(blockId, { interval = 120, maxWait = 150
 }
 
 export function openDrawer({ focus = true, prefill } = {}) {
-    const d = $('ai-drawer');
-    const input = $('ai-input');
+    const d = byId('ai-drawer');
+    const input = byId('ai-input');
     // A question typed in the header's search box arrives here. It is only filled in: the reader presses Ask.
     if (input && typeof prefill === 'string' && prefill) input.value = prefill;
     if (d) {
@@ -447,14 +443,14 @@ export function openDrawer({ focus = true, prefill } = {}) {
 export function askWith(question) { openDrawer({ prefill: question }); }
 /** Closes the panel. With `returnFocus`, focus goes back to the Ask AI button (as the Study panel does for its button). */
 export function closeDrawer({ returnFocus = false } = {}) {
-    const d = $('ai-drawer');
+    const d = byId('ai-drawer');
     const wasOpen = !!d && !d.hidden;
     if (d) d.hidden = true;
     syncPanelLayout();
     hideBackPill();
     saveSession();
     if (wasOpen && returnFocus) {
-        const b = $('ai-btn');
+        const b = byId('ai-btn');
         if (b && !b.hidden && getComputedStyle(b).display !== 'none') b.focus();
     }
 }
@@ -463,21 +459,21 @@ export function closeDrawer({ returnFocus = false } = {}) {
 // On a narrow window the drawer is an overlay (on a wide one the page makes room for it, see core/panel-layout.js),
 // so it can sit on top of the very passage a citation just opened. Then it steps aside to a small "Back to answer"
 // button instead of vanishing: one tap brings the conversation back, exactly as it was.
-function hideBackPill() { const b = $('ai-back'); if (b) b.hidden = true; }
+function hideBackPill() { const b = byId('ai-back'); if (b) b.hidden = true; }
 
 export function collapseToPill() {
-    const d = $('ai-drawer');
+    const d = byId('ai-drawer');
     if (!d || d.hidden) return;
     d.hidden = true;
     syncPanelLayout();
-    const b = $('ai-back');
+    const b = byId('ai-back');
     if (b) b.hidden = false;
     saveSession();
 }
 
 /** After a citation jump: step aside only if the drawer is covering the target. */
 export function revealTarget(blockId) {
-    const drawer = $('ai-drawer');
+    const drawer = byId('ai-drawer');
     if (!drawer || drawer.hidden) return false;
     const target = document.getElementById(`book-${blockId}`) || document.getElementById(blockId);
     if (!target) return false;
@@ -606,14 +602,14 @@ async function resolveLocalBuild(engine) {
     if (settings.aiLocalSource === 'server' || typeof engine.setModels !== 'function' || !window.caches) return null;
     const tierId = LOCAL_TIERS[settings.aiLocalModel] ? settings.aiLocalModel : 'small';
     const tier = LOCAL_TIERS[tierId];
-    let status = await tierUpdateStatus(tierId, tier, window.caches, localStorage);
+    let status = await tierUpdateStatus(tierId, tier, window.caches, localStore());
     if (status.state === 'update') {
         const yes = await askInChat(
             `A newer ${tier.label.toLowerCase()} model is available (${tier.size}). Update now, or skip this version and keep using the one you have?`,
             'Update model', 'Skip this version');
         if (state.abort?.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-        if (yes) clearSkip(localStorage, tierId);
-        else { skipVersion(localStorage, tierId, tier); status = { ...status, state: 'skipped' }; }
+        if (yes) clearSkip(localStore(), tierId);
+        else { skipVersion(localStore(), tierId, tier); status = { ...status, state: 'skipped' }; }
     }
     const use = buildToUse(tier, status);
     engine.setModels(use.model, use.compat);
@@ -625,7 +621,7 @@ async function resolveLocalBuild(engine) {
 async function updateLocalNow(tierId) {
     const tier = LOCAL_TIERS[tierId];
     if (!tier || state.busy) return;
-    clearSkip(localStorage, tierId);
+    clearSkip(localStore(), tierId);
     saveSettings({ aiEngine: 'local', aiLocalSource: 'browser', aiLocalModel: tierId });
     state.history = [];
     applyAiSetting();
@@ -634,7 +630,7 @@ async function updateLocalNow(tierId) {
     if (!engine || typeof engine.setModels !== 'function' || !engine.available().ok) return;   // the note under the picker says why
     const what = `${tier.label.toLowerCase()} model`;
     state.busy = true;
-    $('ai-send').disabled = true;
+    byId('ai-send').disabled = true;
     state.abort = new AbortController();
     const note = addMessage('assistant', `Updating the ${what} (${tier.size})\u2026`);
     try {
@@ -652,8 +648,8 @@ async function updateLocalNow(tierId) {
     } finally {
         state.busy = false;
         state.abort = null;
-        $('ai-send').disabled = false;
-        $('ai-messages').scrollTop = $('ai-messages').scrollHeight;
+        byId('ai-send').disabled = false;
+        byId('ai-messages').scrollTop = byId('ai-messages').scrollHeight;
     }
 }
 
@@ -675,7 +671,7 @@ async function ask(question, { retry = false } = {}) {
         return;
     }
     state.busy = true;
-    $('ai-send').disabled = true;
+    byId('ai-send').disabled = true;
     if (!retry) { addMessage('user', question); logEntry({ r: 'user', text: question }); }
     const reply = addMessage('assistant', '…');
     state.abort = new AbortController();
@@ -731,13 +727,13 @@ async function ask(question, { retry = false } = {}) {
     } finally {
         state.busy = false;
         state.abort = null;
-        $('ai-send').disabled = false;
+        byId('ai-send').disabled = false;
         showStartOf(reply);   // the answer was just filled in below the question: start reading at its top
     }
 }
 
 function buildDrawer() {
-    if ($('ai-drawer')) return;
+    if (byId('ai-drawer')) return;
     const drawer = document.createElement('aside');
     drawer.id = 'ai-drawer';
     drawer.className = 'ai-drawer';
@@ -825,34 +821,34 @@ export function initAi({ data, onCite, onWatch, getDraft = () => '', clearDraft 
     if (saved) restoreSession(saved);
 
     const configure = () => openAiConfig({ section: loadSettings().aiEngine, onSaved: () => { state.history = []; applyAiSetting(); }, onUpdate: updateLocalNow });
-    $('ai-engine-select')?.addEventListener('change', e => {
+    byId('ai-engine-select')?.addEventListener('change', e => {
         saveSettings({ aiEngine: e.target.value });
         state.history = [];
         applyAiSetting();
         // Cloud with the reader's own service does nothing until it has a service and a key: take them straight to that.
         if (e.target.value === 'cloud' && loadSettings().aiCloudSource === 'own' && !getEngine('cloud').available().ok) configure();
     });
-    $('ai-config-btn')?.addEventListener('click', configure);
+    byId('ai-config-btn')?.addEventListener('click', configure);
     // Home's button just presses the header's, like the rest of Home's settings.
-    $('home-ai-config-btn')?.addEventListener('click', () => $('ai-config-btn')?.click());
-    $('ai-btn')?.addEventListener('click', () => {
+    byId('home-ai-config-btn')?.addEventListener('click', () => byId('ai-config-btn')?.click());
+    byId('ai-btn')?.addEventListener('click', () => {
         // With something typed in the search box the chip means "ask this"; with nothing typed it opens/closes the panel.
         const typed = getDraft();
         if (typed) { clearDraft(); openDrawer({ prefill: typed }); return; }
-        if ($('ai-drawer').hidden) openDrawer(); else closeDrawer({ returnFocus: true });
+        if (byId('ai-drawer').hidden) openDrawer(); else closeDrawer({ returnFocus: true });
     });
     // Esc closes the panel: before any menu or full screen when focus is inside it, after them when focus is elsewhere
     // (core/esc-layers.js). One press does one thing.
-    const focusInDrawer = e => { const d = $('ai-drawer'); return !!d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))); };
+    const focusInDrawer = e => { const d = byId('ai-drawer'); return !!d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))); };
     registerEscLayer({
         id: 'ask-ai',
         rank: e => (focusInDrawer(e) ? ESC_RANK.PANEL_FOCUSED : ESC_RANK.PANEL),
-        isOpen: () => { const d = $('ai-drawer'); return !!d && !d.hidden; },
+        isOpen: () => { const d = byId('ai-drawer'); return !!d && !d.hidden; },
         close: e => closeDrawer({ returnFocus: focusInDrawer(e) }),
     });
     applyAiSetting();
     // Bring the panel back if it was open (applyAiSetting has by now closed it if the assistant is off or unusable).
-    if (saved?.open && $('ai-btn') && !$('ai-btn').hidden) openDrawer({ focus: false });
+    if (saved?.open && byId('ai-btn') && !byId('ai-btn').hidden) openDrawer({ focus: false });
 }
 
 /** Draws the earlier conversation again from what was kept. */
@@ -871,6 +867,6 @@ function restoreSession(saved) {
             renderMoments(el, e.moments || [], state.onWatch);
         }
     });
-    const box = $('ai-messages');
+    const box = byId('ai-messages');
     if (box) box.scrollTop = box.scrollHeight;
 }

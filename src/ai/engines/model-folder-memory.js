@@ -47,7 +47,7 @@ async function withStore(idb, mode, action) {
             tx.onerror = () => reject(tx.error || new Error('IndexedDB failed'));
             tx.onabort = () => reject(tx.error || new Error('IndexedDB aborted'));
         });
-    } finally { try { db.close(); } catch (_) {} }
+    } finally { try { db.close(); } catch (_) { /* already closed */ } }
 }
 
 /** Remembers a folder handle (from showDirectoryPicker). Never throws: remembering is a convenience. */

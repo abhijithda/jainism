@@ -24,6 +24,8 @@ import { loadStudyLog, saveStudyLog } from '../study/study-log.js';
 import { loadAnswers, saveAnswers, mergeAnswers, cleanEntry } from '../study/study-answers.js';
 import { loadSettings, saveSettings, PAPER_SIZES, FONT_SCALE_MIN, FONT_SCALE_MAX } from '../core/settings.js';
 import { KNOWN_LANGS, MAX_ACTIVE_LANGS } from '../core/langs.js';
+import { isPlainObject } from '../core/util.js';
+import { readJson, writeJson } from '../core/storage.js';
 
 export const SYNC_META_KEY = 'syncMeta';
 export const DOC_VERSION = 2;      // 2: adds `answers` (a document without it is a valid, older one)
@@ -44,7 +46,6 @@ export const DEFAULT_PREFS = {
 };
 
 const STATUSES = ['got', 'again'];
-const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
 const isTime = t => typeof t === 'number' && Number.isFinite(t) && t >= 0;
 
 /** Is `value` something this setting may hold? (Remote data is never trusted.) */
@@ -65,19 +66,18 @@ const sameValue = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 export function emptyMeta() { return { read: {}, study: {}, prefs: {}, adopted: false }; }
 
 export function loadMeta(storage) {
-    let saved;
-    try { saved = JSON.parse(storage.getItem(SYNC_META_KEY)); } catch (_) { /* unreadable: start fresh */ }
+    const saved = readJson(SYNC_META_KEY, null, storage);   // unreadable: start fresh
     const meta = emptyMeta();
-    if (!isObj(saved)) return meta;
+    if (!isPlainObject(saved)) return meta;
     for (const part of ['read', 'study', 'prefs']) {
-        if (isObj(saved[part])) for (const [k, t] of Object.entries(saved[part])) if (isTime(t) && t > 0) meta[part][k] = t;
+        if (isPlainObject(saved[part])) for (const [k, t] of Object.entries(saved[part])) if (isTime(t) && t > 0) meta[part][k] = t;
     }
     meta.adopted = saved.adopted === true;
     return meta;
 }
 
 export function saveMeta(meta, storage) {
-    try { storage.setItem(SYNC_META_KEY, JSON.stringify(meta)); } catch (_) { /* full or blocked: sync still works, just with older times */ }
+    writeJson(SYNC_META_KEY, meta, storage);   // full or blocked: sync still works, just with older times
 }
 
 export const stampRead  = (meta, id, t)   => ({ ...meta, read:  { ...meta.read,  [id]: t } });
@@ -111,24 +111,24 @@ export function emptyDoc() { return { v: DOC_VERSION, read: {}, study: {}, answe
 /** Cleans anything — including a hand-edited or newer-version file from Drive — into a safe document. */
 export function normalizeDoc(raw) {
     const doc = emptyDoc();
-    if (!isObj(raw)) return doc;
-    if (isObj(raw.read)) {
+    if (!isPlainObject(raw)) return doc;
+    if (isPlainObject(raw.read)) {
         for (const [id, e] of Object.entries(raw.read)) {
             if (Array.isArray(e) && (e[0] === 0 || e[0] === 1) && isTime(e[1])) doc.read[id] = [e[0], e[1]];
         }
     }
-    if (isObj(raw.study)) {
+    if (isPlainObject(raw.study)) {
         for (const [id, e] of Object.entries(raw.study)) {
-            if (isObj(e) && STATUSES.includes(e.status) && isObj(e.desc) && isTime(e.t)) doc.study[id] = { status: e.status, desc: e.desc, t: e.t };
+            if (isPlainObject(e) && STATUSES.includes(e.status) && isPlainObject(e.desc) && isTime(e.t)) doc.study[id] = { status: e.status, desc: e.desc, t: e.t };
         }
     }
-    if (isObj(raw.answers)) {
+    if (isPlainObject(raw.answers)) {
         for (const [id, e] of Object.entries(raw.answers)) {
             const entry = cleanEntry(e);
             if (entry) doc.answers[id] = entry;
         }
     }
-    if (isObj(raw.prefs)) {
+    if (isPlainObject(raw.prefs)) {
         for (const [k, e] of Object.entries(raw.prefs)) {
             if (SYNCED_PREFS.includes(k) && Array.isArray(e) && isTime(e[1]) && isValidPref(k, e[0])) doc.prefs[k] = [e[0], e[1]];
         }
@@ -185,7 +185,7 @@ export function mergeDocs(a, b) {
 
 function stable(v) {
     if (Array.isArray(v)) return `[${v.map(stable).join(',')}]`;
-    if (isObj(v)) return `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`;
+    if (isPlainObject(v)) return `{${Object.keys(v).sort().map(k => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`;
     return JSON.stringify(v);
 }
 /** Same content, whatever the key order. Used to skip an upload when nothing changed. */

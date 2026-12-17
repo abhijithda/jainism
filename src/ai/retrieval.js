@@ -30,6 +30,7 @@ const B = 0.75;           // BM25 length normalisation
 const TAG_WEIGHT = 3;     // a tag hit counts as this many body hits
 // Kannada and Devanagari (Hindi/Sanskrit/Marathi) are agglutinative or carry vowel signs that Latin folding would
 // strip, so both are indexed as character trigrams. (Devanagari matters for the Hindi video transcripts.)
+// eslint-disable-next-line no-misleading-character-class -- a plain range of Kannada and Devanagari code points, matched as such
 const KANNADA = /[\u0C80-\u0CFF\u0900-\u097F]/;
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
 

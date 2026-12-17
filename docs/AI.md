@@ -228,7 +228,7 @@ to a real file) as part of building this structure.
 - Media (video thumbnail + QR) in a `col-media` column to the right.
 - Excerpt strip (`.reply-excerpt`) shows referenced blocks above a card when
   `item.references` points at earlier content.
-- Search bar filters (hides non-matching) `.card` elements.
+- Search never hides cards: the header search box lists matches and picking one scrolls to it (`header/omnibox.js`).
 
 ### Book View — ✅ Current
 - Two-page spread rendered via **native CSS multi-column layout**
@@ -1096,11 +1096,8 @@ element's own base class could contain the substring being matched,
 - Caption/user-authored text inserted via `innerHTML` in a few places is not
   HTML-escaped — low real risk since `data.json` is author-controlled
   content, not user input.
-- Search in book view (`searchBookView`) jumps to the first spread
-  containing a text match by scanning rendered `.book-card` elements'
-  `offsetLeft` — works, but has no highlighting of the matched text itself
-  (unlike scroll view's filter, which the user visually confirms by
-  what's left on screen).
+- Picking a search result in Book view turns to the spread that holds the block (`jumpToBlock`, using the rendered
+  card's `offsetLeft`). The matched text itself is not highlighted on the page.
 - **No real printed page numbers.** `.book-static-foot`'s on-screen numbers
   are JS-computed from spread index and explicitly hidden in print
   (`display: none !important` — see **Print** above); print itself has no

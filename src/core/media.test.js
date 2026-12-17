@@ -189,7 +189,13 @@ describe('createVideoCard', () => {
 
     test('the thumbnail is wrapped in a link to the video, opened in a new tab (the play badge hangs off this anchor)', () => {
         const html = createVideoCard(watch);
-        expect(html).toMatch(/<a href="https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ" target="_blank">\s*<img src="assets\/images\/thumbs\//);
+        expect(html).toMatch(/<a href="https:\/\/www\.youtube\.com\/watch\?v=dQw4w9WgXcQ" target="_blank" rel="noopener noreferrer">\s*<img src="assets\/images\/thumbs\//);
+    });
+
+    test('the thumbnail and the QR code each say what they are, for screen readers', () => {
+        const html = createVideoCard('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
+        expect(html).toContain('alt="Watch the video"');
+        expect(html).toContain('alt="QR code that opens the same video on a phone"');
     });
 
     test('returns an empty string for a non-YouTube URL', () => {

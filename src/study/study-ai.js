@@ -11,9 +11,7 @@
 // religious content is worse than no feedback.
 
 import { formatPassage, parseCitations } from '../ai/prompt.js';
-import { KNOWN_LANGS } from '../core/langs.js';
-
-const langName = code => KNOWN_LANGS.find(l => l.code === code)?.name || code;
+import { langName } from '../core/langs.js';
 
 /** English whenever the reader has it selected (the study panel's own words are English); else their first language. */
 export const studyLang = langs => (!langs?.length || langs.includes('en') ? 'en' : langs[0]);

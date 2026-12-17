@@ -1,8 +1,8 @@
 // header/omnibox.js — The header's one box for finding things.
 //
-// Typing still searches the book exactly as before (app.js filters the Scroll view / jumps to the first
-// matching Book spread on keyup). This adds a small list of matching passages under the box, and — when the
-// AI assistant is on — an "Ask AI" row that hands the typed text to the Ask panel (it is never sent by itself:
+// Typing only fills in a small list of matching passages under the box; the page itself never moves or hides
+// anything until the reader picks a row (click, or arrow keys and Enter). When the AI assistant is on, the list
+// also has an "Ask AI" row that hands the typed text to the Ask panel (it is never sent by itself:
 // the reader presses Ask there). On a phone the box is closed behind a search icon so it costs no space.
 
 import { icon } from '../core/icons.js';
@@ -42,16 +42,21 @@ export function initOmnibox({ data, getLangs, onPick, onAsk }) {
     }
 
     const rows = () => [...menu.querySelectorAll('.omni-row')];
-    const setActive = i => rows().forEach((r, n) => r.classList.toggle('is-active', n === i));
+    const setActive = i => rows().forEach((r, n) => {
+        const on = n === i;
+        r.classList.toggle('is-active', on);
+        r.setAttribute('aria-selected', String(on));
+        if (on) input.setAttribute('aria-activedescendant', r.id);
+    });
 
-    function closeMenu() { menu.hidden = true; menu.replaceChildren(); }
-
-    /** Empties the box and lets the view show everything again (app.js listens for keyup). */
-    function clearSearch() {
-        if (!input.value) return;
-        input.value = '';
-        input.dispatchEvent(new Event('keyup'));
+    function closeMenu() {
+        menu.hidden = true;
+        menu.replaceChildren();
+        input.setAttribute('aria-expanded', 'false');
+        input.removeAttribute('aria-activedescendant');
     }
+
+    function clearSearch() { input.value = ''; }
 
     function closeSearch({ clear = true } = {}) {
         closeMenu();
@@ -110,6 +115,9 @@ export function initOmnibox({ data, getLangs, onPick, onAsk }) {
         }
 
         menu.replaceChildren(...parts);
+        rows().forEach((r, n) => { r.id = `omni-option-${n}`; r.setAttribute('aria-selected', 'false'); });
+        input.removeAttribute('aria-activedescendant');
+        input.setAttribute('aria-expanded', 'true');
         menu.hidden = false;
     }
 
@@ -145,7 +153,7 @@ export function initOmnibox({ data, getLangs, onPick, onAsk }) {
         }
     });
 
-    // Anywhere else on the page closes the list (the text stays, and so does the filter).
+    // Anywhere else on the page closes the list (the text stays).
     document.addEventListener('click', e => {
         if (menu.hidden) return;
         if (!menu.contains(e.target) && e.target !== input && !(askChip && askChip.contains(e.target))) closeMenu();

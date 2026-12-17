@@ -47,8 +47,8 @@ export function buildReadTick(block, { isRead = false, totalBlockCount = 0, onTo
 
     tick.onclick = e => {
         e.stopPropagation();
-        const newSet = toggleBlockRead(block.id, getReadBlocks(localStorage));
-        saveReadBlocks(newSet, localStorage);
+        const newSet = toggleBlockRead(block.id, getReadBlocks());
+        saveReadBlocks(newSet);
         const nowRead = newSet.has(block.id);
         paint(nowRead);
         if (onToggle) onToggle(nowRead);

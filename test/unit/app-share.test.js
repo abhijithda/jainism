@@ -1,22 +1,7 @@
 // app-share.test.js — Boots the real app.js against the real data.json in jsdom: a share link must show
 // only what was shared (nothing leading elsewhere, none of the visitor's saved state touched), and a normal
 // page load must be unchanged.
-const fs = require('fs');
-const path = require('path');
-const ROOT = path.join(__dirname, '..', '..');
-const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
-const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'assets', 'data.json'), 'utf8'));
-
-function boot(hash) {
-  document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, '');
-  window.history.replaceState(null, '', '/jainism/' + hash);
-  global.fetch = jest.fn(async () => ({ json: async () => data }));
-  Element.prototype.scrollIntoView = jest.fn();
-  window.scrollTo = jest.fn();
-  window.matchMedia = window.matchMedia || (() => ({ matches: false, addEventListener() {}, addListener() {} }));
-  jest.isolateModules(() => { require('../../src/app.js'); });
-  return new Promise(r => setTimeout(r, 50));
-}
+const { bootApp: boot, data } = require('./helpers/boot-app');
 
 beforeEach(() => localStorage.clear());
 

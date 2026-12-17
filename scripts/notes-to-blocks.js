@@ -87,7 +87,7 @@ function prepare(rawLines) {
     let prefixesDropped = 0;
     let blank = false;
     let pendingMarker = null;
-    let leading = []; // links seen before any text: they belong to the first line
+    const leading = []; // links seen before any text: they belong to the first line
     for (const raw of rawLines) {
         let line = raw.trim();
         if (!line) { blank = true; continue; }
@@ -200,7 +200,7 @@ async function makePlan(ai, lines) {
     const listing = lines.map((l, i) => `[${i}] ${l.blankBefore ? '¶ ' : ''}${l.text}`).join('\n');
     const decided = sk.forced
         ? `Items already decided by prefixes: ${sk.items.map((s) => `${s.type} starting at line ${s.start}`).join('; ')}.\n\n` : '';
-    let prompt = `${decided}Lines:\n${listing}`;
+    const prompt = `${decided}Lines:\n${listing}`;
     let error = '';
     for (let attempt = 0; attempt < 2; attempt++) {
         try {
@@ -407,7 +407,7 @@ async function convertNotes(text, data, options = {}) {
 
 const clip = (s, n = 90) => { const t = String(s).replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
 
-function renderReport({ name, prepared, built, placed, planSource, planNote, at, data, after, ai }) {
+function renderReport({ name, prepared, built, placed, planSource, planNote, at, data, after }) {
     const out = [];
     const where = at >= data.length ? 'at the end of data.json' : `after item \`${data[at - 1].id}\`${after ? ` (${after})` : ''}`;
     out.push(`### Notes to blocks: \`${name}\``);

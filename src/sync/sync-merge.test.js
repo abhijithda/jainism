@@ -85,7 +85,7 @@ describe('localDoc / applyDocToLocal', () => {
 
 describe('settings sync', () => {
     test('only explicitly changed settings travel, and device-only ones never do', () => {
-        let meta = M.stampPrefs(M.emptyMeta(), ['fontScale', 'offline', 'aiEngine'], 5);
+        const meta = M.stampPrefs(M.emptyMeta(), ['fontScale', 'offline', 'aiEngine'], 5);
         expect(Object.keys(meta.prefs)).toEqual(['fontScale']);
         localStorage.setItem('settings', JSON.stringify({ fontScale: 1.3, offline: true }));
         expect(M.localDoc(localStorage, meta).prefs).toEqual({ fontScale: [1.3, 5] });

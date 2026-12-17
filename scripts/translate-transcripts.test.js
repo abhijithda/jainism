@@ -376,10 +376,10 @@ describe('the batch size follows the failures', () => {
         expect(Math.max(...sizes(ai))).toBe(40);
         expect(lines.join('\n')).toMatch(/batches of 20 cues from now on/);
         expect(lines.join('\n')).toMatch(/batches of 30 cues again/);
-        const small = fakeAi((n, req) => ({ cues: [] }));
+        const small = fakeAi(() => ({ cues: [] }));
         await T.translateCues(ctxOf({ ai: small, batch: 40 }), itemsOf(40));
         expect(Math.min(...sizes(small))).toBeGreaterThanOrEqual(1);     // halving inside a batch still goes down to one cue
-        const floor = fakeAi((n, req) => (n <= 3 ? { cues: [] } : undefined));
+        const floor = fakeAi(n => (n <= 3 ? { cues: [] } : undefined));
         const ctx = ctxOf({ ai: floor, batch: 40 });
         await T.translateCues(ctx, itemsOf(400));
         const topLevel = sizes(floor).filter((s, i) => i > 6);
@@ -530,7 +530,7 @@ describe('the shared client gives up for the rest of its run, so a wait needs a 
         const raw = '{"cues":[{"i":1,"kn":"ಒಂದು","en":"he said "hello" to them"}]}';
         const at = raw.indexOf('hello');
         const lines = [];
-        const ai = fakeAi((n, req) => (n === 1 ? (() => { throw Object.assign(new Error(`Expected ',' or '}' after property value in JSON at position ${at + 6}`), { raw }); })() : undefined));
+        const ai = fakeAi(n => (n === 1 ? (() => { throw Object.assign(new Error(`Expected ',' or '}' after property value in JSON at position ${at + 6}`), { raw }); })() : undefined));
         await T.translateCues(ctxOf({ ai, log: m => lines.push(m) }), itemsOf(4));          // the first answer is the broken one; it is logged when the batch is split
         expect(lines.join('\n')).toMatch(/near: ".*hello.*"/);
         expect(lines.join('\n')).toContain('he said');
@@ -677,7 +677,7 @@ describe('translateCues', () => {
     });
 
     test('a wrong answer still splits, but only wrong answers do', async () => {
-        const ai = fakeAi((n, req) => (n === 1 ? { cues: [] } : undefined));
+        const ai = fakeAi(n => (n === 1 ? { cues: [] } : undefined));
         await T.translateCues(ctxOf({ ai, batch: 10 }), itemsOf(10));
         expect(ai.calls.map(c => payloadOf(c).cues.length)).toEqual([10, 5, 5]);
     });

@@ -1,7 +1,6 @@
 const {
     jumpToReference,
     goBackToMessage,
-    filterScroll,
     renderScrollView,
 } = require('./scroll-view');
 
@@ -48,28 +47,6 @@ describe('jumpToReference / goBackToMessage', () => {
         jumpToReference('q_001_b_1');
         goBackToMessage();
         expect(document.getElementById('back-to-message').style.display).toBe('none');
-    });
-});
-
-describe('filterScroll', () => {
-    test('hides cards whose text does not match the query, case-insensitively', () => {
-        document.getElementById('scroll-container').innerHTML =
-            '<div class="card">Abhisheka details</div><div class="card">Daana giving</div>';
-
-        filterScroll('daana');
-
-        const cards = document.querySelectorAll('#scroll-container .card');
-        expect(cards[0].style.display).toBe('none');
-        expect(cards[1].style.display).toBe('');
-    });
-
-    test('an empty query shows every card', () => {
-        document.getElementById('scroll-container').innerHTML =
-            '<div class="card">A</div><div class="card">B</div>';
-        filterScroll('');
-        document.querySelectorAll('#scroll-container .card').forEach(c => {
-            expect(c.style.display).toBe('');
-        });
     });
 });
 
@@ -375,14 +352,25 @@ describe('title-style text pages — dash between languages', () => {
     });
 });
 
-describe('filterScroll — letters with a dot under them', () => {
-    test('typing "namo" keeps a card that spells it "Ṇamo"', () => {
-        const data = [{ id: 'q_040', type: 'question', references: null, blocks: [baseBlock({ id: 'q_040_b_1', type: 'mantra', content: { kn: [], en: ['Ṇamo Arihantaaṇam'] } })] },
-                      { id: 'q_041', type: 'question', references: null, blocks: [baseBlock({ id: 'q_041_b_1', content: { kn: [], en: ['Something else'] } })] }];
-        renderScrollView(data, document.getElementById('scroll-container'), 'all');
-        filterScroll('namo');
-        expect(document.getElementById('q_040').style.display).toBe('');
-        expect(document.getElementById('q_041').style.display).toBe('none');
+
+
+describe('image captions', () => {
+    const withImage = caption => [{ id: 'q_050', type: 'question', references: null,
+        blocks: [baseBlock({ id: 'q_050_b_1', content: { kn: [], en: ['Text'] }, images: [{ src: 'a.jpg', caption }] })] }];
+
+    test('are shown as plain text, and the first one is the picture\'s alt text', () => {
+        renderScrollView(withImage({ en: 'Lord "Parshva" <b>idol</b> & shrine' }), document.getElementById('scroll-container'), 'all');
+        const img = document.querySelector('.image-card img');
+        expect(img.alt).toBe('Lord "Parshva" <b>idol</b> & shrine');            // a quote did not cut the attribute short
+        expect(document.querySelector('.image-caption').textContent).toBe('Lord "Parshva" <b>idol</b> & shrine');
+        expect(document.querySelector('.image-caption b')).toBeNull();           // markup in a caption is not interpreted
+    });
+
+    test('one line per language that has one; none when there is no caption', () => {
+        renderScrollView(withImage({ kn: 'ಚಿತ್ರ', en: 'Picture' }), document.getElementById('scroll-container'), 'all');
+        expect(document.querySelectorAll('.image-caption')).toHaveLength(2);
+        renderScrollView(withImage({}), document.getElementById('scroll-container'), 'all');
+        expect(document.querySelectorAll('.image-caption')).toHaveLength(0);
+        expect(document.querySelector('.image-card img').alt).toBe('');
     });
 });
-

@@ -51,7 +51,7 @@ export function belongsToModel(scope, url, record) {
 
 function fileNameFor(url, taken) {
     let name = 'file';
-    try { name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'file'); } catch (_) {}
+    try { name = decodeURIComponent(new URL(url).pathname.split('/').pop() || 'file'); } catch (_) { /* not a URL: keep the generic name */ }
     name = name.replace(/[^A-Za-z0-9._-]/g, '_').slice(0, 200) || 'file';
     let unique = name, n = 1;
     while (taken.has(unique)) unique = `${n++}_${name}`;
@@ -222,8 +222,8 @@ export async function downloadModelToFolder({ modelId, record, dir, fetchFn = (.
     const configFile = await fetchInto('config', configUrl);
     const listFile = await fetchInto('model', ndarrayUrl);
     let config = null, list = null;
-    try { config = JSON.parse(await readBack('config', configFile)); } catch (_) {}
-    try { list = JSON.parse(await readBack('model', listFile)); } catch (_) {}
+    try { config = JSON.parse(await readBack('config', configFile)); } catch (_) { /* unreadable: reported just below */ }
+    try { list = JSON.parse(await readBack('model', listFile)); } catch (_) { /* unreadable: reported just below */ }
     if (!Array.isArray(list?.records)) throw new ModelFolderError('The model\u2019s file list couldn\u2019t be read, so nothing was downloaded.');
 
     total = list.records.reduce((n, r) => n + (Number.isFinite(r.nbytes) ? r.nbytes : 0), 0);
@@ -329,7 +329,7 @@ export async function loadModelsFromFolder({ source, recordFor, caches, modelIds
             throw new ModelFolderError(`The saved copy of ${modelId} is incomplete (its configuration is missing), so nothing was loaded.`);
         }
         let parsed = null;
-        try { parsed = JSON.parse(await list.file.text()); } catch (_) {}
+        try { parsed = JSON.parse(await list.file.text()); } catch (_) { /* unreadable: reported just below */ }
         if (!Array.isArray(parsed?.records)) throw new ModelFolderError(`The saved copy of ${modelId} has an unreadable file list, so nothing was loaded.`);
         for (const shard of parsed.records) {
             const url = new URL(shard.dataPath, modelUrl).href;

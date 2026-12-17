@@ -106,12 +106,15 @@ run, test or change the site.
 ```bash
 npm ci
 npx http-server -p 8080      # then open http://localhost:8080/
+npm run lint                 # ESLint (also runs in CI)
 npm run test:unit            # Jest unit tests
+npm run test:coverage        # ...with a coverage report and the minimum coverage CI enforces
+npm run setup:browsers       # once: installs the Playwright browsers for the end-to-end tests
 npm test                     # unit tests + Playwright end-to-end tests
 ```
 
-`npm ci` also installs the Playwright browsers (the `postinstall` script). The
-offline copy only works over https or `localhost`.
+`npm ci` does not download browsers; run `npm run setup:browsers` once before the
+end-to-end tests. The offline copy only works over https or `localhost`.
 
 ### Content and scripts
 

@@ -9,6 +9,7 @@ import { initSyncUi } from './sync-ui.js';
 import { buildBlockIndex } from '../core/blocks.js';
 import { repaintReadTicks } from '../core/read-tick.js';
 import { getReadBlocks, countTrackableBlocks, updateProgressDisplay } from '../core/read-tracking.js';
+import { localStore } from '../core/storage.js';
 
 /**
  * @param {{data: Array, onApplied?: (changed:{read:boolean, study:boolean, answers:boolean}) => void}} args
@@ -23,12 +24,12 @@ export async function initSync({ data, onApplied = () => {} }) {
     const drive = createDrive();
     let ui = { render() {} };
     const engine = createSyncEngine({
-        storage: localStorage, auth, drive,
+        storage: localStore(), auth, drive,
         isKnownId: id => Object.prototype.hasOwnProperty.call(blockById, id),
         onStatus: snap => ui.render(snap),
         onApplied: changed => {
             if (changed.read) {
-                const set = getReadBlocks(localStorage);
+                const set = getReadBlocks();
                 repaintReadTicks(set);
                 updateProgressDisplay(set, countTrackableBlocks(data));
             }

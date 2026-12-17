@@ -333,7 +333,7 @@ export function initZenModeControl() {
             if (document.fullscreenElement && document.exitFullscreen) {
                 await document.exitFullscreen();
             }
-        } catch (_) {}
+        } catch (_) { /* the page already left full screen */ }
     }
 
     if (enterBtn) enterBtn.addEventListener('click', () => {

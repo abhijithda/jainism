@@ -1,7 +1,7 @@
 // ai/prompt.js — Builds the messages sent to an engine, and reads citations
 // back out of its answer. Pure functions: no DOM, no network.
 
-import { KNOWN_LANGS } from '../core/langs.js';
+import { langName } from '../core/langs.js';
 
 export const NOT_COVERED = 'The FAQs don\u2019t seem to cover that yet. Try different words, or browse the topics.';
 
@@ -23,10 +23,6 @@ const STYLE = {
     // reader sees verbatim right under the reply (see ai-panel.js).
     brief: 'Reply in at most two short sentences that point the reader to the passages. The full passages are shown to the reader directly under your reply, so do not repeat them.',
 };
-
-function langName(code) {
-    return KNOWN_LANGS.find(l => l.code === code)?.name || code;
-}
 
 // Topic tags are deliberately not shown to the model: small models copy them
 // into their answers ("The passage [A-1.1] (topics: ...) states ..."), and the
@@ -80,5 +76,5 @@ export function firstSentences(text, n = 2) {
     const clean = String(text).replace(/\s*\(topics?:[^)]*\)/gi, '').replace(/\s+/g, ' ').trim();
     // A sentence ends at . ! ? followed by space and a capital, quote, citation, or Kannada letter.
     // (Periods inside a label like [A-3.1] are followed by a digit or "]", so they don't split.)
-    return clean.split(/(?<=[.!?])\s+(?=[A-Z"\u201C\[\u0C80-\u0CFF])/).slice(0, n).join(' ');
+    return clean.split(/(?<=[.!?])\s+(?=[A-Z"\u201C[\u0C80-\u0CFF])/).slice(0, n).join(' ');
 }

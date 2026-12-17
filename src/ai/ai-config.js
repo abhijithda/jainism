@@ -21,20 +21,8 @@ import {
     ModelFolderError, isModelCached, listFolderModels,
 } from './engines/model-files.js';
 import { rememberFolder, recallFolder, forgetFolder, folderAccess } from './engines/model-folder-memory.js';
-
-const $ = id => document.getElementById(id);
-
-function el(tag, props = {}, ...children) {
-    const node = document.createElement(tag);
-    Object.entries(props).forEach(([k, v]) => {
-        if (k === 'className') node.className = v;
-        else if (k === 'text') node.textContent = v;
-        else if (k in node) node[k] = v;
-        else node.setAttribute(k, v);
-    });
-    children.forEach(c => node.append(c));
-    return node;
-}
+import { byId, el } from '../core/dom.js';
+import { localStore } from '../core/storage.js';
 
 function field(label, control, hint) {
     const wrap = el('label', { className: 'ai-config-field' }, el('span', { className: 'ai-config-label', text: label }), control);
@@ -51,7 +39,7 @@ let lastFocus = null;
 let refreshFolderButton = null;   // set when the dialog is built: shows the "Forget remembered folder" button only if one is remembered
 
 function build() {
-    if ($('ai-config')) return;
+    if (byId('ai-config')) return;
     keyStore = createKeyStore();
 
     // ── Local: where the model comes from ────────────────────────────────
@@ -170,7 +158,7 @@ function build() {
 
     const syncProvider = () => {
         const info = PROVIDER_INFO[provider.value];
-        $('ai-config-base-row').hidden = !info.needsBaseUrl;
+        byId('ai-config-base-row').hidden = !info.needsBaseUrl;
         base.placeholder = info.baseUrlExample || '';
         model.placeholder = info.defaultModel || 'Model name from your service';
     };
@@ -276,7 +264,7 @@ function build() {
         if (window.caches) {
             for (const id of AI_LOCAL_TIERS) {
                 next.browser[id] = (await isModelCached(LOCAL_TIERS[id].model, window.caches)) || (await isModelCached(LOCAL_TIERS[id].compat, window.caches));
-                next.update[id] = await tierUpdateStatus(id, LOCAL_TIERS[id], window.caches, localStorage);
+                next.update[id] = await tierUpdateStatus(id, LOCAL_TIERS[id], window.caches, localStore());
             }
         }
         if (run !== statusRun) return;           // a newer look is under way
@@ -287,7 +275,7 @@ function build() {
     tierList.querySelectorAll('input[name="ai-local-tier"]').forEach(r => r.addEventListener('change', render));
     skipUpdate.addEventListener('click', () => {
         const id = selectedTierId();
-        skipVersion(localStorage, id, LOCAL_TIERS[id]);
+        skipVersion(localStore(), id, LOCAL_TIERS[id]);
         refreshStatus();
     });
     updateNow.addEventListener('click', () => {
@@ -453,7 +441,7 @@ function build() {
 }
 
 function showError(text) {
-    const e = $('ai-config-error');
+    const e = byId('ai-config-error');
     e.textContent = text;
     e.hidden = !text;
 }
@@ -461,26 +449,26 @@ function showError(text) {
 function populate() {
     const s = loadSettings();
     document.querySelectorAll('input[name="ai-local-tier"]').forEach(r => { r.checked = r.value === s.aiLocalModel; });
-    $('ai-lsource-browser').checked = s.aiLocalSource !== 'server';
-    $('ai-lsource-server').checked = s.aiLocalSource === 'server';
-    $('ai-lsource-server').dispatchEvent(new Event('change'));
-    $('ai-config-server-base').value = s.aiLocalServer.baseUrl;
-    $('ai-config-server-model').value = s.aiLocalServer.model;
-    $('ai-config-server-status').textContent = '';
-    $('ai-config-folder-status').textContent = '';
+    byId('ai-lsource-browser').checked = s.aiLocalSource !== 'server';
+    byId('ai-lsource-server').checked = s.aiLocalSource === 'server';
+    byId('ai-lsource-server').dispatchEvent(new Event('change'));
+    byId('ai-config-server-base').value = s.aiLocalServer.baseUrl;
+    byId('ai-config-server-model').value = s.aiLocalServer.model;
+    byId('ai-config-server-status').textContent = '';
+    byId('ai-config-folder-status').textContent = '';
     if (refreshFolderButton) refreshFolderButton();
-    $('ai-source-site').checked = s.aiCloudSource !== 'own';
-    $('ai-source-own').checked = s.aiCloudSource === 'own';
-    $('ai-source-own').dispatchEvent(new Event('change'));
-    $('ai-config-provider').value = s.aiCustom.provider;
-    $('ai-config-provider').dispatchEvent(new Event('change'));
-    $('ai-config-base').value = s.aiCustom.baseUrl;
-    $('ai-config-model').value = s.aiCustom.model;
+    byId('ai-source-site').checked = s.aiCloudSource !== 'own';
+    byId('ai-source-own').checked = s.aiCloudSource === 'own';
+    byId('ai-source-own').dispatchEvent(new Event('change'));
+    byId('ai-config-provider').value = s.aiCustom.provider;
+    byId('ai-config-provider').dispatchEvent(new Event('change'));
+    byId('ai-config-base').value = s.aiCustom.baseUrl;
+    byId('ai-config-model').value = s.aiCustom.model;
     const has = !!keyStore.get();
-    $('ai-config-key').value = '';
-    $('ai-config-key').placeholder = has ? 'Saved \u2014 leave empty to keep it' : '';
-    $('ai-config-remember').checked = keyStore.isRemembered();
-    $('ai-config-forget').hidden = !has;
+    byId('ai-config-key').value = '';
+    byId('ai-config-key').placeholder = has ? 'Saved \u2014 leave empty to keep it' : '';
+    byId('ai-config-remember').checked = keyStore.isRemembered();
+    byId('ai-config-forget').hidden = !has;
     showError('');
 }
 
@@ -497,25 +485,25 @@ export function openAiConfig({ section, onSaved, onUpdate } = {}) {
     visible = { local: section !== 'cloud', cloud: section !== 'local' };
     lastFocus = document.activeElement;
     populate();
-    $('ai-config-local').hidden = !visible.local;
-    $('ai-config-cloud').hidden = !visible.cloud;
-    $('ai-config-title').textContent = section === 'local' ? 'Choose a local model'
+    byId('ai-config-local').hidden = !visible.local;
+    byId('ai-config-cloud').hidden = !visible.cloud;
+    byId('ai-config-title').textContent = section === 'local' ? 'Choose a local model'
         : section === 'cloud' ? 'Cloud assistant'
         : 'AI assistant settings';
-    $('ai-config').hidden = false;
+    byId('ai-config').hidden = false;
     // Esc closes this dialog and nothing behind it (core/esc-layers.js).
     registerEscLayer({ id: 'ai-config', rank: ESC_RANK.MODAL, isOpen: isAiConfigOpen, close: closeAiConfig });
     (visible.cloud ? document.querySelector('input[name="ai-cloud-source"]:checked') : document.querySelector('input[name="ai-local-tier"]:checked'))?.focus();
 }
 
 export function closeAiConfig() {
-    const o = $('ai-config');
+    const o = byId('ai-config');
     if (o) o.hidden = true;
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus();
     lastFocus = null;
 }
 
 export function isAiConfigOpen() {
-    const o = $('ai-config');
+    const o = byId('ai-config');
     return !!o && !o.hidden;
 }
