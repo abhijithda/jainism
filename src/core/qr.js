@@ -41,7 +41,7 @@ const MAX_VERSION = 20;
 
 function utf8Bytes(text) {
     if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(text));
-    return Array.from(Buffer.from(text, 'utf8'));            // Node without TextEncoder
+    return Array.from(globalThis.Buffer.from(text, 'utf8'));   // Node without TextEncoder
 }
 
 function appendBits(value, length, bits) {

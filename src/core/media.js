@@ -101,7 +101,7 @@ export function appendLinkedText(el, text) {
 export function extractYouTubeId(url) {
     if (!url) return null;
     const cleanUrl = url.split('?t=')[0].split('&t=')[0];
-    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+    const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
     const match = cleanUrl.match(regExp);
     return (match && match[2].length === 11) ? match[2] : null;
 }
@@ -153,12 +153,12 @@ export function createVideoCard(url) {
     return `
         <div class="media-wrap">
             <div class="video-card">
-                <a href="${escapeHtml(url)}" target="_blank">
-                    <img src="${buildLocalThumbnailUrl(videoId)}" data-fallback-src="${buildYouTubeThumbnailUrl(videoId)}" alt="Watch Video">
+                <a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">
+                    <img src="${buildLocalThumbnailUrl(videoId)}" data-fallback-src="${buildYouTubeThumbnailUrl(videoId)}" alt="Watch the video">
                 </a>
             </div>
             <div class="qr-code">
-                <img src="${qrCodeUrl}" alt="QR Code">
+                <img src="${qrCodeUrl}" alt="QR code that opens the same video on a phone">
             </div>
         </div>
     `;

@@ -16,11 +16,13 @@ import { getReadBlocks } from '../core/read-tracking.js';
 import { createIndex } from '../ai/retrieval.js';
 import { getEngine } from '../ai/engines/index.js';
 import { closeDrawer as closeAiDrawer, buildResizeHandle, buildPanelHead } from '../ai/ai-panel.js';
-import { buildStudyModel, buildSuggestion, suggestionsForRead, blockText } from './study-questions.js';
+import { buildStudyModel, buildSuggestion, suggestionsForRead } from './study-questions.js';
 import { createStudyConfig } from './study-config.js';
 import { loadStudyLog, saveStudyLog, recordResult, reviewList } from './study-log.js';
 import { aiAvailable, generateQuestion, checkAnswer } from './study-ai.js';
 import { loadAnswers, saveAnswers, recordTry, clearText, hasText, MAX_TEXT, ANSWERS_CHANGED_EVENT } from './study-answers.js';
+import { byId, isShown, el } from '../core/dom.js';
+import { readJson, writeJson, sessionStore } from '../core/storage.js';
 
 export const READ_EVENT = 'pooja:block-read';
 const SESSION_KEY = 'studySession';
@@ -28,8 +30,6 @@ const NUDGE_MS = 15000;
 const MAX_PENDING = 6;      // waiting in the queue
 const VISIBLE_CARDS = 2;    // shown at once: more than that is too much to take in
 
-const $ = id => document.getElementById(id);
-const isShown = id => { const c = $(id); return !!c && getComputedStyle(c).display !== 'none'; };
 const state = { data: null, config: null, onCite: null, model: null, pending: [], log: {}, lastBlockId: null, nudgeTimer: null, aiBusy: false, aiQuestions: [], aiAsked: [], aiFocusUsed: new Set(), sessionReads: [], showAll: false, tab: 'questions', answers: {}, histOpen: null, histConfirm: null, reviewOnly: false };
 
 // ── Model, log and session ───────────────────────────────────────────────
@@ -41,15 +41,14 @@ const langs = () => loadSettings().langs;
 const enabled = () => loadSettings().studyCompanion;
 
 function saveSession() {
-    try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-            open: !!$('study-drawer') && !$('study-drawer').hidden,
-            pending: state.pending.filter(e => e.sug.desc).map(e => ({ desc: e.sug.desc, blockId: e.blockId, text: e.text })),   // typed answers too (this tab only)
-        }));
-    } catch (_) { /* the panel just won't survive a reload */ }
+    writeJson(SESSION_KEY, {
+        open: !!byId('study-drawer') && !byId('study-drawer').hidden,
+        pending: state.pending.filter(e => e.sug.desc).map(e => ({ desc: e.sug.desc, blockId: e.blockId, text: e.text })),   // typed answers too (this tab only)
+    }, sessionStore());   // if storage is blocked the panel just won't survive a reload
 }
 function readSession() {
-    try { const v = JSON.parse(sessionStorage.getItem(SESSION_KEY)); return v && typeof v === 'object' ? v : null; } catch (_) { return null; }
+    const v = readJson(SESSION_KEY, null, sessionStore());
+    return v && typeof v === 'object' ? v : null;
 }
 
 const makeEntry = (sug, blockId) => ({ sug, blockId, text: '', revealed: false, feedback: null, busy: false });
@@ -65,7 +64,7 @@ export function onBlockRead({ blockId, read }) {
     if (!enabled() || !read) return;
     state.lastBlockId = blockId;
     state.sessionReads = [...state.sessionReads.filter(id => id !== blockId), blockId];   // most recent last
-    const sugs = suggestionsForRead(model(), blockId, { readSet: getReadBlocks(localStorage), done: state.log, langs: langs() });
+    const sugs = suggestionsForRead(model(), blockId, { readSet: getReadBlocks(), done: state.log, langs: langs() });
     const fresh = addPending(sugs, blockId);
     updateBadge();
     saveSession();
@@ -76,11 +75,11 @@ export function onBlockRead({ blockId, read }) {
 // ── Nudge ────────────────────────────────────────────────────────────────
 function hideNudge() {
     clearTimeout(state.nudgeTimer);
-    const n = $('study-nudge');
+    const n = byId('study-nudge');
     if (n) n.hidden = true;
 }
 function showNudge(sug) {
-    const n = $('study-nudge');
+    const n = byId('study-nudge');
     if (!n) return;
     n.querySelector('.study-nudge-open').replaceChildren(icon(document, 'school'), el('span', 'study-nudge-text', `Test yourself: ${sug.title}`));
     // In the book view the chip stands just above the Prev / Next bar, wherever it is (pinned to the bottom in A4 / A3,
@@ -97,15 +96,15 @@ function showNudge(sug) {
 }
 
 function updateBadge() {
-    const b = $('study-badge');
+    const b = byId('study-badge');
     if (b) b.textContent = state.pending.length ? String(state.pending.length) : '';
 }
 
 // ── Drawer ───────────────────────────────────────────────────────────────
-const drawerOpen = () => !!$('study-drawer') && !$('study-drawer').hidden;
+const drawerOpen = () => !!byId('study-drawer') && !byId('study-drawer').hidden;
 
 export function openStudy() {
-    const d = $('study-drawer');
+    const d = byId('study-drawer');
     if (!d) return;
     closeAiDrawer();
     hideNudge();
@@ -118,24 +117,17 @@ export function openStudy() {
 }
 /** Closes the panel. Focus goes back to the Study button (or, on a phone where it lives in the progress card, the ring), unless asked not to. */
 export function closeStudy({ returnFocus = true } = {}) {
-    const d = $('study-drawer');
+    const d = byId('study-drawer');
     const wasOpen = !!d && !d.hidden;
     if (d) d.hidden = true;
     syncPanelLayout();
     saveSession();
     if (wasOpen && returnFocus) {
-        const target = [$('study-btn'), $('progress-btn')].find(b => b && !b.hidden && getComputedStyle(b).display !== 'none');
+        const target = [byId('study-btn'), byId('progress-btn')].find(b => b && !b.hidden && getComputedStyle(b).display !== 'none');
         target?.focus();
     }
 }
 
-
-function el(tag, className, text) {
-    const e = document.createElement(tag);
-    if (className) e.className = className;
-    if (text !== undefined) e.textContent = text;
-    return e;
-}
 
 /** A button with an SVG icon before its text (the same icon set as the header and the Ask panel). */
 function iconButton(className, iconName, text) {
@@ -146,11 +138,11 @@ function iconButton(className, iconName, text) {
 }
 
 function cite(label, blockId) {
-    const chip = el('button', 'ai-cite', label);
-    chip.type = 'button';
-    chip.title = 'Open this passage';
-    chip.addEventListener('click', () => state.onCite && state.onCite(blockId));
-    return chip;
+    const btn = el('button', 'ai-cite', label);
+    btn.type = 'button';
+    btn.title = 'Open this passage';
+    btn.addEventListener('click', () => state.onCite && state.onCite(blockId));
+    return btn;
 }
 
 /** Text with [label] citations turned into chips (only labels that were really cited). */
@@ -178,7 +170,7 @@ function passagesNode(passages) {
 
 /** Saves the answers and tells sync (which carries them to the reader's other devices, see sync/sync-merge.js). */
 function persistAnswers() {
-    saveAnswers(state.answers, localStorage);
+    saveAnswers(state.answers);
     document.dispatchEvent(new CustomEvent(ANSWERS_CHANGED_EVENT));
 }
 
@@ -195,7 +187,7 @@ function finish(entry, status) {
     recordAttempt(entry, status);
     if (entry.sug.desc) {
         state.log = recordResult(state.log, entry.sug.id, entry.sug.desc, status);
-        saveStudyLog(state.log, localStorage);
+        saveStudyLog(state.log);
         // Lets sync hear about it without this file knowing it.
         document.dispatchEvent(new CustomEvent('pooja:study-logged', { detail: { id: entry.sug.id } }));
     }
@@ -318,7 +310,7 @@ function seenBefore(question) {
 function focusCandidates() {
     if (!state.data) return [];
     const m = model();
-    const read = getReadBlocks(localStorage);
+    const read = getReadBlocks();
     const ok = id => { const c = m.chunkById.get(id); return read.has(id) && c && !c.textless; };
     const recent = [...state.sessionReads].reverse().filter(ok);
     const rest = m.index.chunks.map(c => c.id).filter(id => ok(id) && !recent.includes(id));
@@ -328,7 +320,7 @@ function focusCandidates() {
 /** The passages for one question: the focus block, the rest of its item that is read, and (if it has one) its comparison. All read. */
 function passagesAround(focusId) {
     const m = model();
-    const read = getReadBlocks(localStorage);
+    const read = getReadBlocks();
     const chunk = m.chunkById.get(focusId);
     const sameItem = (m.blockItem.get(focusId)?.blocks || []).map(b => m.chunkById.get(b.id)).filter(c => c && !c.textless && read.has(c.id));
     const sug = suggestionsForRead(m, focusId, { readSet: read, langs: langs(), max: 1 });
@@ -505,7 +497,7 @@ function renderHistory(body, rows) {
 }
 
 function renderTabs(rowCount) {
-    const bar = $('study-tabs');
+    const bar = byId('study-tabs');
     if (!bar) return;
     const labels = { questions: state.pending.length ? `Questions (${state.pending.length})` : 'Questions', history: rowCount ? `History (${rowCount})` : 'History' };
     bar.querySelectorAll('[role="tab"]').forEach(b => {
@@ -517,7 +509,7 @@ function renderTabs(rowCount) {
 }
 
 function render() {
-    const body = $('study-body');
+    const body = byId('study-body');
     if (!body) return;
     const rows = historyRows();
     renderTabs(rows.length);
@@ -566,7 +558,7 @@ function render() {
 
 // ── Building the page furniture and the setting ───────────────────────────
 function buildDrawer() {
-    if ($('study-drawer')) return;
+    if (byId('study-drawer')) return;
     const drawer = el('aside', 'ai-drawer study-drawer');
     drawer.id = 'study-drawer';
     drawer.hidden = true;
@@ -618,7 +610,7 @@ const LOCK_TEXT = 'Read tracking stays on while the study companion is on. Switc
 /** A refused click on the locked Read tracking switch: highlight the note that explains why. */
 function flashLockNote() {
     LOCK_NOTES.forEach(id => {
-        const n = $(id);
+        const n = byId(id);
         if (!n || n.hidden) return;
         n.classList.add('rt-lock-flash');
         n.textContent = '';
@@ -634,16 +626,16 @@ function flashLockNote() {
  */
 export function applyStudySetting() {
     const on = enabled();
-    ['toggle-study', 'home-toggle-study'].forEach(id => { const c = $(id); if (c) c.checked = on; });
-    const btn = $('study-btn');
+    ['toggle-study', 'home-toggle-study'].forEach(id => { const c = byId(id); if (c) c.checked = on; });
+    const btn = byId('study-btn');
     if (btn) btn.hidden = !on;
     if (on) {
-        const rt = $('toggle-read-tracking');
+        const rt = byId('toggle-read-tracking');
         if (rt && !rt.checked) { rt.checked = true; rt.dispatchEvent(new Event('change', { bubbles: true })); }   // the header saves it and shows the ticks
         else if (!rt && !loadSettings().readTracking) saveSettings({ readTracking: true });
     }
     RT_SWITCHES.forEach(id => {
-        const c = $(id);
+        const c = byId(id);
         if (!c) return;
         if (on) c.checked = true;
         // Not `disabled`: a disabled switch ignores clicks silently. A locked one refuses them and says why.
@@ -651,14 +643,14 @@ export function applyStudySetting() {
         c.setAttribute('aria-disabled', String(on));
         c.title = on ? LOCK_TEXT : '';
     });
-    LOCK_NOTES.forEach(id => { const n = $(id); if (n) { n.textContent = LOCK_TEXT; n.hidden = !on; } });
+    LOCK_NOTES.forEach(id => { const n = byId(id); if (n) { n.textContent = LOCK_TEXT; n.hidden = !on; } });
     if (!on) { closeStudy({ returnFocus: false }); hideNudge(); }
 }
 
 /** Reloads the saved log and the typed answers after sync stored another device's (so the next answer does not overwrite them). */
 export function refreshStudyLog() {
-    state.log = loadStudyLog(localStorage);
-    state.answers = loadAnswers(localStorage);
+    state.log = loadStudyLog();
+    state.answers = loadAnswers();
     updateBadge();
     if (drawerOpen()) render();
 }
@@ -671,23 +663,23 @@ export function initStudy({ data, onCite, config }) {
     state.config = config || createStudyConfig({});   // the book's names, aliases and title words (study-config.json)
     state.onCite = onCite;
     buildDrawer();
-    state.log = loadStudyLog(localStorage);
-    state.answers = loadAnswers(localStorage);
+    state.log = loadStudyLog();
+    state.answers = loadAnswers();
 
     document.addEventListener(READ_EVENT, e => onBlockRead(e.detail || {}));
     document.addEventListener('click', e => {
         const t = e.target;
         if (t?.dataset?.locked === '1' && RT_SWITCHES.includes(t.id)) { e.preventDefault(); flashLockNote(); }
     }, true);
-    $('study-btn')?.addEventListener('click', () => (drawerOpen() ? closeStudy() : openStudy()));
-    $('ai-btn')?.addEventListener('click', () => closeStudy({ returnFocus: false }));
+    byId('study-btn')?.addEventListener('click', () => (drawerOpen() ? closeStudy() : openStudy()));
+    byId('ai-btn')?.addEventListener('click', () => closeStudy({ returnFocus: false }));
     // Esc does ONE thing per press, the innermost first, so it never also leaves full screen or closes a menu:
     //   with focus in the panel:  a "Delete?" question is cancelled, else the answer box is left (the typed text stays),
     //                             else the panel closes;
     //   with focus elsewhere:     the page's own Esc comes first (a menu closes, full screen is left); the panel closes
     //                             only when nothing else was closed by that press.
     // The same order now holds for the whole app: these are three layers of core/esc-layers.js.
-    const focusInPanel = e => { const d = $('study-drawer'); return !!d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))); };
+    const focusInPanel = e => { const d = byId('study-drawer'); return !!d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))); };
     registerEscLayer({
         id: 'study-confirm', rank: ESC_RANK.PANEL_CONFIRM,
         isOpen: e => drawerOpen() && !!state.histConfirm && focusInPanel(e),
@@ -698,9 +690,9 @@ export function initStudy({ data, onCite, config }) {
         isOpen: e => {
             if (!drawerOpen() || !focusInPanel(e)) return false;
             const a = document.activeElement;
-            return !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && $('study-drawer').contains(a);
+            return !!a && (a.tagName === 'TEXTAREA' || a.tagName === 'INPUT') && byId('study-drawer').contains(a);
         },
-        close: () => { $('study-drawer').querySelector('.ai-close')?.focus(); },
+        close: () => { byId('study-drawer').querySelector('.ai-close')?.focus(); },
     });
     registerEscLayer({
         id: 'study-panel',
@@ -709,7 +701,7 @@ export function initStudy({ data, onCite, config }) {
         close: e => closeStudy({ returnFocus: focusInPanel(e) }),
     });
 
-    $('toggle-study')?.addEventListener('change', e => {
+    byId('toggle-study')?.addEventListener('change', e => {
         saveSettings({ studyCompanion: e.target.checked });
         applyStudySetting();   // also switches Read tracking on and locks it (questions follow the ticks)
     });
@@ -718,7 +710,7 @@ export function initStudy({ data, onCite, config }) {
     const saved = readSession();
     if (saved && enabled()) {
         saved.pending?.forEach?.(p => {
-            const s = p?.desc && buildSuggestion(model(), p.desc, { langs: langs(), blockId: p.blockId, readSet: getReadBlocks(localStorage) });
+            const s = p?.desc && buildSuggestion(model(), p.desc, { langs: langs(), blockId: p.blockId, readSet: getReadBlocks() });
             if (!s) return;
             const [added] = addPending([s], p.blockId);
             const entry = added && state.pending.find(e => e.sug.id === s.id);

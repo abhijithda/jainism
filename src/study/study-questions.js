@@ -22,6 +22,7 @@
 import { search, foldLatin, tokenize } from '../ai/retrieval.js';
 import { isBlockTrackable } from '../core/read-tracking.js';
 import { createStudyConfig } from './study-config.js';
+import { lowerTrim } from '../core/util.js';
 
 const MIN_SCORE = 0.5;                 // same floor retrieval.js uses for "relevant"
 const MAX_PASSAGES_PER_TOPIC = 2;
@@ -56,7 +57,6 @@ const NOT_A_NAME = new Set((
     'these this to was what when where which who why with you your here also only both each any all one two'
 ).split(' '));
 
-const lower = s => String(s).trim().toLowerCase();
 const lastWord = phrase => String(phrase).trim().split(/\s+/).pop();
 const escapeRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -79,7 +79,7 @@ function editDistance(a, b) {
  * Ratnakaranda / Ratnakarandaka) are spellings, not two topics to compare.
  */
 function sameWord(a, b) {
-    const x = foldLatin(lower(a)), y = foldLatin(lower(b));
+    const x = foldLatin(lowerTrim(a)), y = foldLatin(lowerTrim(b));
     // one name inside the other (Harivamsha / Vamsha) is the same name, shortened
     if (Math.min(x.length, y.length) >= 4 && (x.includes(y) || y.includes(x))) return true;
     return x === y || editDistance(x, y) <= Math.max(1, Math.floor(Math.min(x.length, y.length) / 5));
@@ -107,7 +107,7 @@ export function buildStudyModel(index, config = createStudyConfig({})) {
     // Topics: tag name (case-insensitive) -> the blocks carrying it.
     const topics = new Map();
     index.chunks.forEach(c => c.tags.forEach(tag => {
-        const key = lower(tag);
+        const key = lowerTrim(tag);
         if (!topics.has(key)) topics.set(key, { name: tag, blockIds: new Set() });
         topics.get(key).blockIds.add(c.id);
     }));
@@ -115,25 +115,25 @@ export function buildStudyModel(index, config = createStudyConfig({})) {
     // Sibling groups by shared last word ("head"): head -> Map(lower phrase -> {name, source}).
     const heads = new Map();
     const addPhrase = (head, name, source) => {
-        const group = heads.get(lower(head)) || new Map();
-        heads.set(lower(head), group);
-        if (!group.has(lower(name))) group.set(lower(name), { name, source });
+        const group = heads.get(lowerTrim(head)) || new Map();
+        heads.set(lowerTrim(head), group);
+        if (!group.has(lowerTrim(name))) group.set(lowerTrim(name), { name, source });
     };
     topics.forEach(({ name }) => {
         const words = name.trim().split(/\s+/);
         if (words.length >= 2 && words[words.length - 1].length >= 4) addPhrase(words[words.length - 1], name, 'tag');
     });
     // Phrases the English text names without tagging them: "<Capitalised word> <Head>".
-    heads.forEach((group, headKey) => {
+    heads.forEach(group => {
         const headWord = [...group.values()][0].name.trim().split(/\s+/).pop();
         const re = new RegExp(`(?<![\\p{L}\\p{N}])([A-Z][\\p{L}]+)\\s+${escapeRe(headWord)}(?![\\p{L}])`, 'gu');
         index.chunks.forEach(c => {
             const text = c.text.en;
             if (!text) return;
             for (const m of text.matchAll(re)) {
-                if (NOT_A_NAME.has(lower(m[1]))) continue;
+                if (NOT_A_NAME.has(lowerTrim(m[1]))) continue;
                 const name = canonicalTopic(`${m[1]} ${headWord}`);
-                addPhrase(lower(lastWord(name)), name, 'text');
+                addPhrase(lowerTrim(lastWord(name)), name, 'text');
             }
         });
     });
@@ -146,22 +146,22 @@ export function buildStudyModel(index, config = createStudyConfig({})) {
         const w = name.trim().split(/\s+/);
         if (w.length !== 2 || w[0].length < 4 || !sameWord(w[0], w[1])) return;
         [[w[0], w[1]], [w[1], w[0]]].forEach(([head, partner]) => {
-            if (!pairHeads.has(lower(head))) pairHeads.set(lower(head), { head, partner: lower(partner), names: new Map() });
+            if (!pairHeads.has(lowerTrim(head))) pairHeads.set(lowerTrim(head), { head, partner: lowerTrim(partner), names: new Map() });
         });
     });
     pairHeads.forEach(fam => {
         const re = new RegExp(`(?<![\\p{L}\\p{N}])([A-Z][\\p{L}]+)\\s+${escapeRe(fam.head)}(?![\\p{L}])`, 'gu');
         index.chunks.forEach(c => {
             for (const m of (c.text.en || '').matchAll(re)) {
-                if (NOT_A_NAME.has(lower(m[1]))) continue;
+                if (NOT_A_NAME.has(lowerTrim(m[1]))) continue;
                 const name = canonicalTopic(`${m[1]} ${fam.head}`);
-                if (!isPairedTerm(name)) fam.names.set(lower(name), name);
+                if (!isPairedTerm(name)) fam.names.set(lowerTrim(name), name);
             }
         });
     });
 
     // What each block says in English plus its tags, lower-cased, for "named together" checks.
-    const mentions = index.chunks.map(c => lower(`${c.text.en || ''} ${c.tags.join(' ')}`));
+    const mentions = index.chunks.map(c => lowerTrim(`${c.text.en || ''} ${c.tags.join(' ')}`));
 
     const phrases = [...new Set([
         ...[...heads.values()].flatMap(group => [...group.values()].map(v => v.name)),
@@ -178,15 +178,15 @@ export function buildStudyModel(index, config = createStudyConfig({})) {
  */
 export function topicsOf(model, chunk) {
     const out = [...chunk.tags];
-    const text = lower(chunk.text.en || '');
+    const text = lowerTrim(chunk.text.en || '');
     model.phrases.forEach(name => {
         // a longer form of a tag ("Shasanaadi Devata") is that tag
         const topic = extendedTag(model, name) || name;
-        if (text.includes(lower(name)) && !out.some(t => lower(t) === lower(topic))) out.push(topic);
+        if (text.includes(lowerTrim(name)) && !out.some(t => lowerTrim(t) === lowerTrim(topic))) out.push(topic);
     });
     // A second name the book uses ("Govadana Yaksha") is the same topic as its main name.
     model.config.aliasEntries().forEach(([alias, name]) => {
-        if (text.includes(lower(alias)) && !out.some(t => lower(t) === lower(name))) out.push(name);
+        if (text.includes(lowerTrim(alias)) && !out.some(t => lowerTrim(t) === lowerTrim(name))) out.push(name);
     });
     return out;
 }
@@ -203,7 +203,7 @@ const isPairedTerm = phrase => {
 
 /** Whether some block of the book names both phrases (in its English text or tags). */
 function namedTogether(model, a, b) {
-    const xs = [a, ...model.config.aliasesOf(a)].map(lower), ys = [b, ...model.config.aliasesOf(b)].map(lower);
+    const xs = [a, ...model.config.aliasesOf(a)].map(lowerTrim), ys = [b, ...model.config.aliasesOf(b)].map(lowerTrim);
     return model.mentions.some(m => xs.some(x => m.includes(x)) && ys.some(y => m.includes(y)));
 }
 
@@ -220,10 +220,10 @@ function namedTogether(model, a, b) {
  */
 /** A shortened form, only ever one the text uses without a tag, of another member of the family ("Vamsha Purana" for "Harivamsha Purana"): the same thing, not a sibling. */
 const isShortenedAlias = (model, group, phrase) => {
-    if (model.topics.has(lower(phrase))) return false;      // a tag is curated: never an alias
-    const first = lower(phrase.trim().split(/\s+/)[0]);
+    if (model.topics.has(lowerTrim(phrase))) return false;      // a tag is curated: never an alias
+    const first = lowerTrim(phrase.trim().split(/\s+/)[0]);
     return first.length >= 4 && [...group.values()].some(({ name }) => {
-        const other = lower(name.trim().split(/\s+/)[0]);
+        const other = lowerTrim(name.trim().split(/\s+/)[0]);
         return other !== first && other.includes(first);
     });
 };
@@ -233,19 +233,19 @@ const isShortenedAlias = (model, group, phrase) => {
  * so it is that tag, not a topic of its own. null if the phrase is a tag or extends none.
  */
 function extendedTag(model, phrase) {
-    if (model.topics.has(lower(phrase))) return null;
-    const group = model.heads.get(lower(lastWord(phrase)));
+    if (model.topics.has(lowerTrim(phrase))) return null;
+    const group = model.heads.get(lowerTrim(lastWord(phrase)));
     if (!group) return null;
-    const first = lower(phrase.trim().split(/\s+/)[0]);
+    const first = lowerTrim(phrase.trim().split(/\s+/)[0]);
     for (const { name, source } of group.values()) {
-        const t = lower(name.trim().split(/\s+/)[0]);
+        const t = lowerTrim(name.trim().split(/\s+/)[0]);
         if (source === 'tag' && t.length >= 5 && t !== first && first.startsWith(t)) return name;
     }
     return null;
 }
 
 export function comparisonsFor(model, topic) {
-    if (lower(model.config.canonicalTopic(topic)) !== lower(topic) || extendedTag(model, topic)) return [];       // a second name or a longer form of a tag: use the main one
+    if (lowerTrim(model.config.canonicalTopic(topic)) !== lowerTrim(topic) || extendedTag(model, topic)) return [];       // a second name or a longer form of a tag: use the main one
     return [...pairPartners(model, topic), ...siblingComparisons(model, topic)];
 }
 
@@ -255,7 +255,7 @@ export function comparisonsFor(model, topic) {
  */
 function pairPartners(model, topic) {
     const words = topic.trim().split(/\s+/);
-    const fam = model.pairHeads.get(lower(words[words.length - 1]));
+    const fam = model.pairHeads.get(lowerTrim(words[words.length - 1]));
     if (!fam || words.length < 2 || isPairedTerm(topic)) return [];
     return [...model.pairHeads.get(fam.partner).names.values()]
         .filter(name => !sameWord(name.trim().split(/\s+/)[0], words[0]))
@@ -264,12 +264,12 @@ function pairPartners(model, topic) {
 }
 
 function siblingComparisons(model, topic) {
-    const group = model.heads.get(lower(lastWord(topic)));
+    const group = model.heads.get(lowerTrim(lastWord(topic)));
     if (!group || topic.trim().split(/\s+/).length < 2) return [];
     const firstWord = phrase => phrase.trim().split(/\s+/)[0];
     if (isPairedTerm(topic) || isShortenedAlias(model, group, topic)) return [];
     return [...group.entries()]
-        .filter(([key]) => key !== lower(topic))
+        .filter(([key]) => key !== lowerTrim(topic))
         .map(([, v]) => ({ ...v, together: namedTogether(model, topic, v.name) }))
         .filter(v => !sameWord(firstWord(v.name), firstWord(topic)))
         .filter(v => !model.config.isTitleWord(firstWord(v.name)) && !model.config.isTitleWord(firstWord(topic)))
@@ -312,7 +312,7 @@ function topicPassages(model, topic, langs, { first, skip = new Set(), readSet }
 export const suggestionId = desc =>
     desc.kind === 'recall'
         ? `recall:${desc.itemId}`
-        : `compare:${desc.topics.map(lower).sort().join('|')}`;
+        : `compare:${desc.topics.map(lowerTrim).sort().join('|')}`;
 
 /**
  * Builds one question from its descriptor, or null if the book no longer

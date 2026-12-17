@@ -8,7 +8,9 @@
 // Every icon button has an accessible name; hover hints are a bonus on desktop, never the only explanation.
 
 import { SYNCED_PREFS } from './sync-merge.js';
-import { icon, cloudIcon, googleG } from './icons.js';
+import { cloudIcon, googleG } from './icons.js';
+import { icon } from '../core/icons.js';
+import { createEl } from '../core/dom.js';
 import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 
 /** "just now", "5 min ago", "3 h ago", "2 days ago". */
@@ -71,59 +73,54 @@ export function describe(snap, now = Date.now()) {
 }
 
 const ACCOUNT_TIP = 'Account';
+const ICON_SIZE = 18;        // the toolbar icons (px)
+const MENU_ICON_SIZE = 17;   // the icons in the account menu (px)
 const CONFIRM_DELETE = 'Delete your synced data from Google Drive and sign out? Your reading progress stays on this device.';
 
-function el(doc, tag, cls, attrs = {}, text) {
-    const e = doc.createElement(tag);
-    if (cls) e.className = cls;
-    Object.entries(attrs).forEach(([k, v]) => e.setAttribute(k, v));
-    if (text !== undefined) e.textContent = text;
-    return e;
-}
-
-const privacyLink = (doc, text) => el(doc, 'a', 'sync-privacy', { href: 'privacy.html', target: '_blank', rel: 'noopener', title: 'Privacy policy' }, text);
+const privacyLink = (doc, text) => createEl(doc, 'a', { className: 'sync-privacy', href: 'privacy.html', target: '_blank', rel: 'noopener', title: 'Privacy policy' }, text);
 
 /** Builds the row into one mount point and returns the parts render() fills in. */
 function build(doc, mount) {
+    const el = (tag, props, ...children) => createEl(doc, tag, props, ...children);
     const colon = mount.classList.contains('menu-section') ? ':' : '';
     mount.textContent = '';
 
-    const row = el(doc, 'div', 'sync-row');
-    const label = el(doc, 'span', 'sync-label');
-    const state = el(doc, 'span', 'sync-state', { role: 'img', tabindex: '0' });
-    label.append(state, el(doc, 'span', 'sync-name tl', { 'data-tip': NAME_HINT, tabindex: '0' }, `Sync${colon}`));
+    const row = el('div', 'sync-row');
+    const label = el('span', 'sync-label');
+    const state = el('span', { className: 'sync-state', role: 'img', tabindex: '0' });
+    label.append(state, el('span', { className: 'sync-name tl', 'data-tip': NAME_HINT, tabindex: '0' }, `Sync${colon}`));
 
-    const actions = el(doc, 'div', 'sync-actions');
+    const actions = el('div', 'sync-actions');
     // Google's own button has a plain "Sign in" variant: with the G logo the word "Google" is redundant (the full name stays as the tooltip and accessible name).
-    const signin = el(doc, 'button', 'sync-btn sync-btn--google', { type: 'button', 'data-sync-action': 'signin', 'data-tip': 'Sign in with Google', 'aria-label': 'Sign in with Google' });
+    const signin = el('button', { className: 'sync-btn sync-btn--google', type: 'button', 'data-sync-action': 'signin', 'data-tip': 'Sign in with Google', 'aria-label': 'Sign in with Google' });
     signin.append(googleG(doc), 'Sign in');
-    const reconnect = el(doc, 'button', 'sync-btn sync-btn--primary', { type: 'button', 'data-sync-action': 'reconnect' }, 'Reconnect');
-    const refresh = el(doc, 'button', 'sync-ib', { type: 'button', 'data-sync-action': 'refresh', 'data-tip': 'Sync now', 'aria-label': 'Sync now' });
-    refresh.append(icon(doc, 'refresh'));
-    const account = el(doc, 'button', 'sync-ib', { type: 'button', 'data-sync-action': 'account', 'data-tip': ACCOUNT_TIP, 'aria-label': ACCOUNT_TIP, 'aria-haspopup': 'true', 'aria-expanded': 'false' });
-    account.append(icon(doc, 'user'));
+    const reconnect = el('button', { className: 'sync-btn sync-btn--primary', type: 'button', 'data-sync-action': 'reconnect' }, 'Reconnect');
+    const refresh = el('button', { className: 'sync-ib', type: 'button', 'data-sync-action': 'refresh', 'data-tip': 'Sync now', 'aria-label': 'Sync now' });
+    refresh.append(icon(doc, 'refresh', ICON_SIZE));
+    const account = el('button', { className: 'sync-ib', type: 'button', 'data-sync-action': 'account', 'data-tip': ACCOUNT_TIP, 'aria-label': ACCOUNT_TIP, 'aria-haspopup': 'true', 'aria-expanded': 'false' });
+    account.append(icon(doc, 'user', ICON_SIZE));
     actions.append(signin, reconnect, refresh, account);
     row.append(label, actions);
 
-    const menu = el(doc, 'div', 'sync-menu', { role: 'menu', hidden: '' });
-    const who = el(doc, 'div', 'sync-who');
-    const whoEmail = el(doc, 'span', 'sync-email');
-    who.append(el(doc, 'span', 'sync-avatar', { 'aria-hidden': 'true' }), whoEmail);
+    const menu = el('div', { className: 'sync-menu', role: 'menu', hidden: true });
+    const who = el('div', 'sync-who');
+    const whoEmail = el('span', 'sync-email');
+    who.append(el('span', { className: 'sync-avatar', 'aria-hidden': 'true' }), whoEmail);
     const item = (name, text, action, cls = '') => {
-        const b = el(doc, 'button', `sync-mi ${cls}`.trim(), { type: 'button', role: 'menuitem', 'data-sync-action': action });
-        b.append(icon(doc, name, 17), text);
+        const b = el('button', { className: `sync-mi ${cls}`.trim(), type: 'button', role: 'menuitem', 'data-sync-action': action });
+        b.append(icon(doc, name, MENU_ICON_SIZE), text);
         return b;
     };
-    const privacy = el(doc, 'a', 'sync-mi', { href: 'privacy.html', target: '_blank', rel: 'noopener', role: 'menuitem' });
-    privacy.append(icon(doc, 'lock', 17), 'Privacy policy');
-    menu.append(who, el(doc, 'div', 'sync-sep'), item('logout', 'Sign out', 'signout'), item('trash', 'Delete synced data', 'delete', 'sync-mi--danger'), el(doc, 'div', 'sync-sep'), privacy);
+    const privacy = el('a', { className: 'sync-mi', href: 'privacy.html', target: '_blank', rel: 'noopener', role: 'menuitem' });
+    privacy.append(icon(doc, 'lock', MENU_ICON_SIZE), 'Privacy policy');
+    menu.append(who, el('div', 'sync-sep'), item('logout', 'Sign out', 'signout'), item('trash', 'Delete synced data', 'delete', 'sync-mi--danger'), el('div', 'sync-sep'), privacy);
 
-    const hint = el(doc, 'p', 'sync-hint');
-    const hintText = el(doc, 'span');
+    const hint = el('p', 'sync-hint');
+    const hintText = el('span');
     hint.append(hintText, ' ', privacyLink(doc, 'Privacy'));
 
-    const note = el(doc, 'p', 'sync-hint', { hidden: '' });
-    note.append('Settings from your other device are available. ', el(doc, 'button', 'sync-link', { type: 'button', 'data-sync-action': 'apply' }, 'Use them'));
+    const note = el('p', { className: 'sync-hint', hidden: true });
+    note.append('Settings from your other device are available. ', el('button', { className: 'sync-link', type: 'button', 'data-sync-action': 'apply' }, 'Use them'));
 
     mount.append(row, menu, hint, note);
     return { mount, state, buttons: { signin, reconnect, refresh, account }, menu, whoEmail, who, hint, hintText, note };

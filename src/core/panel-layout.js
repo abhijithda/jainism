@@ -13,13 +13,12 @@
 
 import { loadSettings } from './settings.js';
 import { notifyLayoutChanged } from './layout-signal.js';
+import { byId, isShown } from './dom.js';
 
 export const PUSH_MIN_VIEWPORT = 1000;   // narrower windows keep the overlay: pushing would leave the page too little room
 export const PUSH_MIN_CONTENT = 560;     // ...and so does a panel dragged so wide that less than this would be left for the page
 export const TWO_PAGES_MIN = 900;        // Dynamic book view: with less room than this beside the panel, show one page, not two
 
-const $ = id => document.getElementById(id);
-const isShown = id => { const c = $(id); return !!c && getComputedStyle(c).display !== 'none'; };
 const openPanel = () => document.querySelector('.ai-drawer:not([hidden])');
 
 /** The open panel's width in px (the width is shared by both panels and saved in Settings). */
@@ -47,7 +46,7 @@ export function layoutWanted() {
 
 /** The card at the top of the screen and where it is, so the page can be put back after it reflows. */
 function readingAnchor() {
-    const c = $('scroll-container');
+    const c = byId('scroll-container');
     if (!c || typeof document.elementFromPoint !== 'function') return null;
     const r = c.getBoundingClientRect();
     const header = document.querySelector('.app-header');
@@ -108,7 +107,7 @@ export function watchPanel(drawer) {
         window.addEventListener('resize', syncPanelLayout);
         if (typeof MutationObserver !== 'undefined') {
             watcher = new MutationObserver(syncPanelLayout);
-            ['scroll-container', 'book-container'].forEach(id => { const c = $(id); if (c) watcher.observe(c, { attributes: true, attributeFilter: ['style'] }); });
+            ['scroll-container', 'book-container'].forEach(id => { const c = byId(id); if (c) watcher.observe(c, { attributes: true, attributeFilter: ['style'] }); });
             // A4 / A3 <-> Dynamic, and full screen (zen-mode hides the header, so the panel starts at the top). syncPanelLayout
             // only acts when something changed, so its own class changes on the body do not loop.
             watcher.observe(document.body, { attributes: true, attributeFilter: ['data-paper-size', 'class'] });

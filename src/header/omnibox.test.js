@@ -111,12 +111,39 @@ describe('omnibox on a phone', () => {
         expect(document.getElementById('omni-menu').hidden).toBe(true);
     });
 
-    test('clearing the box tells the view (keyup) so a filtered page shows everything again', () => {
-        const { type, input } = setup();
-        const onKeyup = jest.fn();
-        input.addEventListener('keyup', onKeyup);
+    test('typing alone never opens a passage; only picking a row does', () => {
+        const { type, onPick, menu } = setup();
         type('abhisheka');
-        document.getElementById('omni-back').click();
-        expect(onKeyup).toHaveBeenCalled();
+        type('abhishek');
+        expect(onPick).not.toHaveBeenCalled();
+        expect(menu.hidden).toBe(false);
+        menu.querySelector('.omni-topic').click();
+        expect(onPick).toHaveBeenCalledTimes(1);
+    });
+
+    test('arrow keys then Enter pick a row; Enter with no row highlighted picks nothing', () => {
+        const { type, input, onPick } = setup();
+        type('abhisheka');
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(onPick).not.toHaveBeenCalled();
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+        expect(onPick).toHaveBeenCalledWith('q_001_b_1');
+    });
+
+    test('the box tells assistive tech when the list is open and which row is highlighted', () => {
+        const { type, input, menu } = setup();
+        expect(input.getAttribute('aria-expanded')).toBeNull();   // nothing typed yet
+        type('abhisheka');
+        expect(input.getAttribute('aria-expanded')).toBe('true');
+        const row = menu.querySelector('.omni-topic');
+        expect(row.id).toBeTruthy();
+        expect(row.getAttribute('aria-selected')).toBe('false');
+        input.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        expect(input.getAttribute('aria-activedescendant')).toBe(row.id);
+        expect(row.getAttribute('aria-selected')).toBe('true');
+        type('');
+        expect(input.getAttribute('aria-expanded')).toBe('false');
+        expect(input.hasAttribute('aria-activedescendant')).toBe(false);
     });
 });

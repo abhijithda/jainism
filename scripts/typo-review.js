@@ -38,7 +38,6 @@ const DATA_PATH = path.join(ROOT, 'assets', 'data.json');
 const ALLOWLIST_PATH = path.join(ROOT, 'config', 'spelling-allowlist.txt');
 const STUDY_CONFIG_PATH = path.join(ROOT, 'assets', 'study-config.json');
 const EQUIVALENTS_PATH = path.join(ROOT, 'config', 'translit-equivalents.txt');
-const PROSE = new Set(['paragraph', 'note']);
 const VERSE = new Set(['shloka', 'mantra']);
 const LANGS = ['kn', 'en'];
 const MAX_EDIT = { kn: 2, en: 3 };
@@ -181,7 +180,8 @@ function loadEquivalents(text) {
 
 /** For comparing a word with its round trip: no spaces, joiners or punctuation, composed form, and (with a list) equivalent letters made equal. */
 const skeleton = (t, eq) => {
-    let out = String(t).normalize('NFC').replace(/[\s\u200C\u200D.,;:!?()\-\/"']/g, '');
+    // eslint-disable-next-line no-misleading-character-class -- the zero-width joiners are listed on purpose: they are stripped
+    let out = String(t).normalize('NFC').replace(/[\s\u200C\u200D.,;:!?()\-/"']/g, '');
     if (eq) out = [...out].filter((ch) => !eq.drop.has(ch)).map((ch) => eq.map.get(ch) || ch).join('');
     return out;
 };

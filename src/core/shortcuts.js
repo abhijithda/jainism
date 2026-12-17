@@ -249,6 +249,7 @@ export function eventToken(e) {
     if (typeof k !== 'string' || !k) return null;
     if (k.length === 1) {
         if (/[A-Za-z]/.test(k)) return k.toLowerCase();
+        // eslint-disable-next-line no-control-regex -- deliberate: any ASCII character, control codes included
         if (/[\u0000-\u007f]/.test(k)) return k;
         const code = e.code || '';
         const letter = /^Key([A-Z])$/.exec(code);

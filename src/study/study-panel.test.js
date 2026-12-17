@@ -152,7 +152,6 @@ describe('panel size, language and drafts', () => {
         boot(); readEverything();
         ['Nishchaya Naya', 'Deva Moodhata', 'Shasana Devata'].forEach(t => fire(tagged(t)));
         $('study-btn').click();
-        const third = state => state;                       // (just reading the order)
         const before = cards().map(c => c.querySelector('.study-prompt').textContent);
         [...$('study-body').querySelectorAll('button')].find(b => /Show what the FAQs say/.test(b.textContent)).click();
         [...$('study-body').querySelectorAll('button')].find(b => /I got it/.test(b.textContent)).click();

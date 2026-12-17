@@ -9,8 +9,8 @@ import { buildReadTick } from '../../core/read-tick.js';
 import { buildShareButton } from '../../core/share-ui.js';
 import { formatIdForDisplay, resolveReference, buildBlockIndex, classifyInsert, langsWithText, imageUrl } from '../../core/blocks.js';
 import { buildTitleTextWrap, titleTextGroups } from '../../core/title-text.js';
-import { foldForSearch } from '../../core/fold.js';
 import { isModalOpen } from '../../core/esc-layers.js';
+import { readText, writeText } from '../../core/storage.js';
 
 const state = {
     data: [],
@@ -51,7 +51,7 @@ function storageKey(ppp = pagesPerSpread()) {
 }
 
 function saveSpread() {
-    localStorage.setItem(storageKey(), state.currentSpread);
+    writeText(storageKey(), state.currentSpread);
 }
 
 // ── Card factory (VERBATIM from your original code) ───────────────────────
@@ -301,7 +301,7 @@ function populateBookColumns() {
     if (!columns) return;
     columns.innerHTML = '';
     state.fitKey = null;   // fresh cards: measure them again
-    const readBlocks = getReadBlocks(localStorage);
+    const readBlocks = getReadBlocks();
 
     state.data.forEach(item => {
         // --- 0. HANDLE "insert" ITEMS ---
@@ -331,7 +331,7 @@ function populateBookColumns() {
 // is looking at: the first card that starts on the current spread, or, when the
 // spread only holds the tail of a long card, the last card that started before
 // it. After the layout changes (rotate, resize) we jump to the spread that now
-// contains that card. Uses offsetLeft, like searchBookView, which ignores the
+// contains that card. Uses offsetLeft, which ignores the
 // sliding transform.
 function findAnchorId(columns, spreadWidth, spreadIndex) {
     if (!columns || !(spreadWidth > 0)) return null;
@@ -479,25 +479,6 @@ export function jumpToBlock(blockId) {
 }
 
 // ── Search ────────────────────────────────────────────────────────────────
-export function searchBookView(query) {
-    if (!query.trim()) return;
-    const q = foldForSearch(query);
-    const cards = document.querySelectorAll('#book-columns .book-card');
-
-    for (let card of cards) {
-        if (foldForSearch(card.textContent).includes(q)) {
-            // Find which CSS column this card landed in natively
-            const spreadWidth = document.getElementById('book-spread').clientWidth;
-            const spreadIndex = Math.floor(card.offsetLeft / spreadWidth);
-
-            state.currentSpread = Math.max(0, spreadIndex);
-            renderCurrentSpread();
-            saveSpread();
-            return;
-        }
-    }
-}
-
 // ── Print ─────────────────────────────────────────────────────────────────
 // (Video / QR visibility needs no code here: it is the body.show-videos /
 // body.show-qrs classes that header.js's updateMediaVisibility() maintains,
@@ -600,9 +581,9 @@ export function initBookView(data, activeLangs, containerId = 'book-container') 
     });
 
     populateBookColumns();
-    updateProgressDisplay(getReadBlocks(localStorage), state.totalBlockCount);
+    updateProgressDisplay(getReadBlocks(), state.totalBlockCount);
     state.mode = pagesPerSpread();
-    state.currentSpread = parseInt(localStorage.getItem(storageKey()) || '0', 10);
+    state.currentSpread = parseInt(readText(storageKey(), '0'), 10);
     if (!Number.isFinite(state.currentSpread) || state.currentSpread < 0) state.currentSpread = 0;
     attachSwipe(document.getElementById('book-spread'));
 
@@ -713,7 +694,7 @@ document.addEventListener('keydown', e => {
 if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, {
         initBookView, renderCurrentSpread,
-        goToPrevSpread, goToNextSpread, goToFirstSpread, goToLastSpread, jumpToPage, searchBookView,
+        goToPrevSpread, goToNextSpread, goToFirstSpread, goToLastSpread, jumpToPage,
         onBookLangChange, renderPrintBook, attachSwipe, fitTextInserts,
     });
 }

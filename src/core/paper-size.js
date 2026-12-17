@@ -29,6 +29,7 @@
 
 import { loadSettings, saveSettings, PAPER_SIZES } from './settings.js';
 import { notifyLayoutChanged } from './layout-signal.js';
+import { getViewMode } from './nav-state.js';
 
 export { PAPER_SIZES };
 
@@ -75,7 +76,7 @@ export function applyPaperSize() {
     const select = document.getElementById('paper-size-select');
     if (select) select.value = paperSize;
 
-    const mode = (typeof localStorage !== 'undefined' && localStorage.getItem('viewMode')) || 'book';
+    const mode = getViewMode();
 
     const pageStyle = document.getElementById('print-page-size');
     if (pageStyle) pageStyle.textContent = buildPageCss(paperSize, mode);

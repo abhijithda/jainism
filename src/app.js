@@ -2,11 +2,12 @@
 // Loaded via <script type="module" src="app.js"> in index.html.
 // Both views share the same header; settings apply to whichever view is active.
 
-import { renderScrollView, filterScroll, goBackToMessage, jumpToReference } from './views/scroll/scroll-view.js';
-import { initBookView, onBookLangChange, searchBookView, jumpToBlock } from './views/book/book-view.js';
+import { renderScrollView, goBackToMessage, jumpToReference } from './views/scroll/scroll-view.js';
+import { initBookView, onBookLangChange, jumpToBlock } from './views/book/book-view.js';
 import { initHeaderControls, applySettings, updateMediaVisibility, getActiveLangs, applyPaperSize, peekHeader } from './header/header.js';
 import { initHomeControls, refreshHomeView } from './home/home.js';
 import { initOffline } from './core/offline.js';
+import { getViewMode, rememberViewMode, getLastScreen, rememberLastScreen, getScrollPosition, rememberScrollPosition } from './core/nav-state.js';
 import { installVideoModal, openVideoModal } from './core/video-modal.js';
 import { initAi, askWith, collapseToPill, revealTargetWhenSettled, openDrawer } from './ai/ai-panel.js';
 import { hydrateIcons } from './core/icons.js';
@@ -57,10 +58,14 @@ function setActiveScreen(screen) {
     // decides which (if any) looks selected — same reasoning as the rest
     // of this function: one source of truth instead of each caller having
     // to remember to update it themselves.
-    document.getElementById('home-btn')?.classList.toggle('active', screen === 'home');
-    document.querySelectorAll('.view-toggle-btn').forEach(btn =>
-        btn.classList.toggle('active', btn.dataset.view === screen)
-    );
+    const homeBtn = document.getElementById('home-btn');
+    homeBtn?.classList.toggle('active', screen === 'home');
+    if (screen === 'home') homeBtn?.setAttribute('aria-current', 'page'); else homeBtn?.removeAttribute('aria-current');
+    document.querySelectorAll('.view-toggle-btn').forEach(btn => {
+        const on = btn.dataset.view === screen;
+        btn.classList.toggle('active', on);
+        btn.setAttribute('aria-pressed', String(on));   // the state, for screen readers (the colour alone says nothing to them)
+    });
 
     // What to restore on the *next* reload is "whatever screen is showing
     // right now" — including Home — which is NOT the same thing as
@@ -70,7 +75,7 @@ function setActiveScreen(screen) {
     // icon left `viewMode` pointing at whichever real view was open
     // before, so a reload from Home jumped straight back into that view
     // instead of staying on Home.
-    localStorage.setItem('lastScreen', screen);
+    rememberLastScreen(screen);
 }
 function showHome() { setActiveScreen('home'); }
 
@@ -104,7 +109,7 @@ function setViewMode(mode) {
 
     // The .active class on the toggle buttons/Home icon is already handled
     // by setActiveScreen() above — nothing more to do here.
-    localStorage.setItem('viewMode', mode);
+    rememberViewMode(mode);
 
     // The printed page's orientation follows whichever view is active (book
     // = landscape spread, scroll = portrait column); re-derive the
@@ -138,8 +143,8 @@ function activateView(mode) {
         // the container needs a moment to lay out before scrollTo has a
         // real scrollable height to target.
         setTimeout(() => {
-            const saved = localStorage.getItem('scrollPosition');
-            if (saved) window.scrollTo(0, parseInt(saved, 10));
+            const saved = getScrollPosition();
+            if (saved) window.scrollTo(0, saved);
         }, 100);
     }
     setViewMode(mode);
@@ -186,8 +191,8 @@ window.addEventListener('hashchange', () => {
 // inflate it. Dropped once per load; costs nothing when there is nothing stale.
 function pruneStaleReadTicks() {
     const { blockById } = buildBlockIndex(data);
-    const { readSet, changed } = pruneUnknownReadIds(getReadBlocks(localStorage), blockById);
-    if (changed) saveReadBlocks(readSet, localStorage);
+    const { readSet, changed } = pruneUnknownReadIds(getReadBlocks(), blockById);
+    if (changed) saveReadBlocks(readSet);
 }
 
 // ── Boot ──────────────────────────────────────────────────────────────────
@@ -227,7 +232,7 @@ async function init() {
         // lang the same way they pick up everything else — the first time
         // they're activated).
         (newActiveLangs) => {
-            const mode = localStorage.getItem('viewMode') || 'book';
+            const mode = getViewMode();
             if (mode === 'book') {
                 onBookLangChange(newActiveLangs);
             } else {
@@ -244,14 +249,14 @@ async function init() {
     initProgressButton();
     // The header's progress ring and count are otherwise only filled in when a view draws its ticks, so on Home
     // (before any view is opened) they would show 0 even when sections were read on an earlier visit.
-    updateProgressDisplay(getReadBlocks(localStorage), countTrackableBlocks(data));
+    updateProgressDisplay(getReadBlocks(), countTrackableBlocks(data));
 
     // ── AI assistant (opt-in; see ai/). A citation chip opens the cited block in
     // the view the reader is already using (Book or Scroll). From Home it
     // opens the last view they had open.
     // Opens a cited block in the view the reader already uses (shared by the assistant and the study companion).
     const openCitedBlock = (blockId) => {
-        const mode = localStorage.getItem('viewMode') === 'scroll' ? 'scroll' : 'book';
+        const mode = getViewMode();
         activateView(mode);
         // Give the view a moment to lay out before scrolling/turning to the block.
         setTimeout(() => {
@@ -299,7 +304,7 @@ async function init() {
     document.getElementById('home-btn')?.addEventListener('click', showHome);
     // "Continue reading": the view the reader had open last (each view remembers its own place).
     document.getElementById('home-continue')?.addEventListener('click', () =>
-        activateView(localStorage.getItem('viewMode') === 'scroll' ? 'scroll' : 'book'));
+        activateView(getViewMode()));
     document.getElementById('home-open-book')?.addEventListener('click', () => activateView('book'));
     document.getElementById('home-open-scroll')?.addEventListener('click', () => activateView('scroll'));
 
@@ -307,20 +312,6 @@ async function init() {
     document.querySelectorAll('.view-toggle-btn').forEach(btn =>
         btn.addEventListener('click', () => activateView(btn.dataset.view))
     );
-
-    // ── Search — works in both views ──────────────────────────────────────
-    const searchBar = document.getElementById('search-bar');
-    if (searchBar) {
-        searchBar.addEventListener('keyup', () => {
-            const q = searchBar.value;
-            const mode = localStorage.getItem('viewMode') || 'book';
-            if (mode === 'book') {
-                searchBookView(q);   // jumps to first matching spread
-            } else {
-                filterScroll(q); // hides non-matching cards
-            }
-        });
-    }
 
     // ── Back button (scroll view) ─────────────────────────────────────
     const backBtn = document.getElementById('back-to-message');
@@ -337,7 +328,7 @@ async function init() {
     // touched by visiting Home, so using it here was the earlier bug —
     // refreshing while on Home jumped straight into whichever real view
     // had been open before, because `viewMode` still pointed at it.
-    const lastScreen = localStorage.getItem('lastScreen');
+    const lastScreen = getLastScreen();
     if (lastScreen === 'book' || lastScreen === 'scroll') {
         activateView(lastScreen);
     } else {
@@ -353,11 +344,16 @@ async function init() {
 // position with 0, even though scroll view itself was never touched.
 // That silently destroyed the position the moment you opened Home, well
 // before any reload; the reload just revealed the damage already done.
+// Writing to storage is synchronous, so it is done at most once per frame rather than on every scroll event.
+let scrollSaveQueued = false;
 window.addEventListener('scroll', () => {
-    if (currentScreen === 'scroll') {
-        localStorage.setItem('scrollPosition', window.scrollY);
-    }
-});
+    if (currentScreen !== 'scroll' || scrollSaveQueued) return;
+    scrollSaveQueued = true;
+    requestAnimationFrame(() => {
+        scrollSaveQueued = false;
+        if (currentScreen === 'scroll') rememberScrollPosition(window.scrollY);
+    });
+}, { passive: true });
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

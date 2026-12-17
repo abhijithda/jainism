@@ -17,6 +17,7 @@
 
 import { loadSettings, getActiveLangs, refreshLangPickers } from '../header/header.js';
 import { getReadBlocks, isBlockTrackable, computeProgress } from '../core/read-tracking.js';
+import { hasViewModePreference } from '../core/nav-state.js';
 
 let coverItem = null;
 let allData = [];
@@ -68,7 +69,7 @@ function renderCover() {
 function renderProgress() {
     const el = document.getElementById('home-progress');
     if (!el) return;
-    const { read, total, percentage } = computeProgress(getReadBlocks(localStorage), totalBlockCount());
+    const { read, total, percentage } = computeProgress(getReadBlocks(), totalBlockCount());
     el.replaceChildren();
     if (total > 0) {
         const top = document.createElement('div');
@@ -87,7 +88,7 @@ function renderProgress() {
     }
     // The main button: carry on where the reader was, or start if they have not read anything yet.
     const label = document.getElementById('home-continue-label');
-    if (label) label.textContent = read > 0 || localStorage.getItem('viewMode') ? 'Continue reading' : 'Start reading';
+    if (label) label.textContent = read > 0 || hasViewModePreference() ? 'Continue reading' : 'Start reading';
 }
 
 // Proxy a value onto the real header control and fire the header's own

@@ -33,7 +33,6 @@ const http = require('http');
 const path = require('path');
 const { chromium } = require('@playwright/test');
 const { imposeBooklet } = require('./impose-booklet');
-const { waitForImages } = require('./wait-for-images');
 
 const ROOT = path.join(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'prints');

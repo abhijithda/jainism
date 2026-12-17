@@ -10,9 +10,8 @@
 // their tags, nothing is merged, and no title words are skipped. A malformed entry is ignored (listed in
 // `problems`, which the tests and `npm run study:report` show) rather than breaking the page.
 
-const lower = s => String(s).trim().toLowerCase();
+import { lowerTrim, isPlainObject } from '../core/util.js';
 const isText = v => typeof v === 'string' && v.trim() !== '';
-const isPlainObject = v => v && typeof v === 'object' && !Array.isArray(v);
 
 /**
  * @param {Object} [raw]  the parsed study-config.json (anything else is treated as empty)
@@ -39,7 +38,7 @@ export function createStudyConfig(raw) {
     const aliases = {};
     Object.entries(isPlainObject(src.aliases) ? src.aliases : {}).forEach(([alias, main]) => {
         if (!isText(main)) problems.push(`alias "${alias}" should point at a topic name`);
-        else if (lower(alias) === lower(main)) problems.push(`alias "${alias}" points at itself`);
+        else if (lowerTrim(alias) === lowerTrim(main)) problems.push(`alias "${alias}" points at itself`);
         else aliases[alias] = main.trim();
     });
     Object.entries(aliases).forEach(([alias, main]) => {
@@ -50,24 +49,24 @@ export function createStudyConfig(raw) {
         if (isText(w)) return true;
         problems.push('titleWords should be a list of words');
         return false;
-    }).map(lower);
+    }).map(lowerTrim);
 
-    const namesByLower = new Map(Object.entries(topicNames).map(([k, v]) => [lower(k), v]));
-    const mainByAlias = new Map(Object.entries(aliases).map(([alias, main]) => [lower(alias), main]));
+    const namesByLower = new Map(Object.entries(topicNames).map(([k, v]) => [lowerTrim(k), v]));
+    const mainByAlias = new Map(Object.entries(aliases).map(([alias, main]) => [lowerTrim(alias), main]));
     const titles = new Set(titleWords);
 
     return {
         raw: { topicNames, aliases, titleWords },
         problems,
         /** The topic's name in `lang`, or the topic as the tags write it when there is none. */
-        topicName: (name, lang) => namesByLower.get(lower(name))?.[lang] || name,
+        topicName: (name, lang) => namesByLower.get(lowerTrim(name))?.[lang] || name,
         /** The name the study companion uses for `name` (itself unless the book has a second name for it). */
-        canonicalTopic: name => mainByAlias.get(lower(name)) || name,
+        canonicalTopic: name => mainByAlias.get(lowerTrim(name)) || name,
         /** The other names the book uses for `name`. */
-        aliasesOf: name => Object.entries(aliases).filter(([, main]) => lower(main) === lower(name)).map(([alias]) => alias),
+        aliasesOf: name => Object.entries(aliases).filter(([, main]) => lowerTrim(main) === lowerTrim(name)).map(([alias]) => alias),
         /** [alias, main name] pairs. */
         aliasEntries: () => Object.entries(aliases),
-        isTitleWord: word => titles.has(lower(word)),
+        isTitleWord: word => titles.has(lowerTrim(word)),
         /** Topics that have a name in `lang`. */
         namedTopics: lang => Object.entries(topicNames).filter(([, v]) => v[lang]).map(([k]) => k),
     };

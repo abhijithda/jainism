@@ -2,17 +2,23 @@
   "devDependencies": {
     "@babel/core": "^7.26.0",
     "@babel/preset-env": "^7.26.0",
+    "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.61.0",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
+    "eslint": "^9.39.5",
+    "globals": "^17.15.0",
     "http-server": "^14.1.1",
     "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "pdf-lib": "^1.17.1"
   },
   "scripts": {
-    "postinstall": "playwright install --with-deps",
+    "setup:browsers": "playwright install --with-deps",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "test:unit": "jest",
+    "test:coverage": "jest --coverage",
     "test:update-snapshots": "npx playwright test --update-snapshots",
     "test:e2e": "playwright test",
     "test": "npm run test:unit && npm run test:e2e",
@@ -36,6 +42,30 @@
     "testEnvironment": "jsdom",
     "testPathIgnorePatterns": [
       "/e2e/"
-    ]
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js",
+      "!src/**/*.test.js",
+      "scripts/**/*.js",
+      "!scripts/**/*.test.js",
+      "proxy/*.js",
+      "!proxy/*.test.js",
+      "sw.js"
+    ],
+    "coverageReporters": [
+      "text-summary",
+      "lcov"
+    ],
+    "coverageThreshold": {
+      "global": {
+        "statements": 89,
+        "branches": 81,
+        "functions": 89,
+        "lines": 92
+      }
+    }
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

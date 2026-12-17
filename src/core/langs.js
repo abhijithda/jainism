@@ -43,3 +43,12 @@ export function activeLangCodes(selection = 'all') {
 if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, { KNOWN_LANGS, LANG_CODES, MAX_ACTIVE_LANGS, limitLangs, activeLangCodes });
 }
+
+/**
+ * The English name of a language code ("kn" -> "Kannada"), or the code itself when it isn't a known language.
+ * @param {string} code
+ * @returns {string}
+ */
+export function langName(code) {
+    return KNOWN_LANGS.find(l => l.code === code)?.name || code;
+}

@@ -44,6 +44,7 @@
     <link rel="stylesheet" href="src/core/shortcuts.css">
     <link rel="stylesheet" id="css-scroll" href="src/views/scroll/scroll-view.css">
     <link rel="stylesheet" id="css-book"       href="src/views/book/book-view.css">
+    <link rel="stylesheet" href="src/core/motion.css">
     <!-- @page can't be scoped to a body attribute/class in plain CSS, so the
          effective print paper size + orientation is written here as text by
          header.js's applyPaperSize() — kept last in <head> so it wins over
@@ -56,8 +57,8 @@
         <button id="home-btn" class="menu-trigger icon-btn home-btn" title="Home: cover, progress and settings" aria-label="Home"><span class="ic" data-icon="home"></span></button>
 
         <div class="view-toggle" role="group" aria-label="Reading view">
-            <button class="view-toggle-btn" data-view="book" title="Book: page by page, like the printed book" aria-label="Book view"><span class="ic" data-icon="book"></span><span class="btn-label">Book</span></button>
-            <button class="view-toggle-btn" data-view="scroll" title="Scroll: one long page, easier for skimming" aria-label="Scroll view"><span class="ic" data-icon="arrows-vertical"></span><span class="btn-label">Scroll</span></button>
+            <button class="view-toggle-btn" data-view="book" aria-pressed="false" title="Book: page by page, like the printed book" aria-label="Book view"><span class="ic" data-icon="book"></span><span class="btn-label">Book</span></button>
+            <button class="view-toggle-btn" data-view="scroll" aria-pressed="false" title="Scroll: one long page, easier for skimming" aria-label="Scroll view"><span class="ic" data-icon="arrows-vertical"></span><span class="btn-label">Scroll</span></button>
         </div>
 
         <!-- One box for finding things. Typing searches the book (and lists matches below);
@@ -66,7 +67,7 @@
             <button type="button" id="omni-back" class="menu-trigger icon-btn omni-back" aria-label="Close search"><span class="ic" data-icon="arrow-left"></span></button>
             <div class="omni-field">
                 <span class="ic omni-glass" data-icon="search"></span>
-                <input type="text" id="search-bar" placeholder="Search topics - ಅಭಿಷೇಕ, Daana..." autocomplete="off" enterkeyhint="search" aria-controls="omni-menu">
+                <input type="text" id="search-bar" role="combobox" aria-label="Search topics" aria-autocomplete="list" aria-expanded="false" placeholder="Search topics - ಅಭಿಷೇಕ, Daana..." autocomplete="off" enterkeyhint="search" aria-controls="omni-menu">
                 <button type="button" id="ai-btn" class="ask-chip" title="Ask AI. Answers come from the FAQs" aria-label="Ask AI" hidden><span class="ic" data-icon="sparkles"></span><span class="ask-chip-label">Ask AI</span></button>
             </div>
             <div id="omni-menu" class="omni-menu" role="listbox" aria-label="Search results" hidden></div>
@@ -112,14 +113,14 @@
                         <!-- Language: searchable multi-select, collapsed by default. -->
                         <div class="set-row set-row--lang">
                             <span class="ic" data-icon="language"></span>
-                            <span class="set-text">Language</span>
+                            <span class="set-text" id="lang-label">Language</span>
                             <div class="lang-picker">
-                                <button type="button" id="lang-trigger" class="lang-trigger" aria-expanded="false">
+                                <button type="button" id="lang-trigger" class="lang-trigger" aria-expanded="false" aria-haspopup="true" aria-labelledby="lang-label lang-summary">
                                     <span id="lang-summary" class="lang-summary"></span>
                                     <span class="ic lang-chevron" data-icon="chevron-down"></span>
                                 </button>
                                 <div id="lang-panel" class="lang-panel" hidden>
-                                    <input type="text" id="lang-search" class="lang-search" placeholder="Search languages">
+                                    <input type="text" id="lang-search" class="lang-search" placeholder="Search languages" aria-label="Search languages">
                                     <div id="lang-list" class="lang-list">
                                         <!-- built by header.js from KNOWN_LANGS -->
                                     </div>
@@ -222,7 +223,7 @@
         </div>
     </header>
 
-    <div id="home-view" class="home-view">
+    <div id="home-view" class="home-view" role="main">
         <img id="home-cover-image" class="home-cover-image" alt="">
         <div class="home-cover-title-wrap">
             <div class="home-cover-title-rule"></div>
@@ -246,14 +247,14 @@
                 <div class="set-card">
                     <div class="set-row set-row--lang">
                         <span class="ic" data-icon="language"></span>
-                        <span class="set-text">Language</span>
+                        <span class="set-text" id="home-lang-label">Language</span>
                         <div class="lang-picker">
-                            <button type="button" id="home-lang-trigger" class="lang-trigger" aria-expanded="false">
+                            <button type="button" id="home-lang-trigger" class="lang-trigger" aria-expanded="false" aria-haspopup="true" aria-labelledby="home-lang-label home-lang-summary">
                                 <span id="home-lang-summary" class="lang-summary"></span>
                                 <span class="ic lang-chevron" data-icon="chevron-down"></span>
                             </button>
                             <div id="home-lang-panel" class="lang-panel" hidden>
-                                <input type="text" id="home-lang-search" class="lang-search" placeholder="Search languages">
+                                <input type="text" id="home-lang-search" class="lang-search" placeholder="Search languages" aria-label="Search languages">
                                 <div id="home-lang-list" class="lang-list"></div>
                             </div>
                         </div>
@@ -347,9 +348,9 @@
     <!-- Shown only on the page a share link opens (see app.js renderSharedView): plain text, no link. -->
     <div id="shared-bar" class="shared-bar" hidden></div>
 
-    <div id="scroll-container" style="display:none"></div>
+    <div id="scroll-container" role="main" style="display:none"></div>
 
-    <div id="book-container" style="display:none"></div>
+    <div id="book-container" role="main" style="display:none"></div>
 
     <button id="back-to-message"
         style="display:none; position:fixed; bottom:25px; right:25px; background:#333; color:#fff; border:none; padding:12px 20px; border-radius:50px; cursor:pointer; z-index:1000; font-weight:bold;">

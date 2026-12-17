@@ -3,6 +3,7 @@
 // The tick button itself is built by read-tick.js.
 
 import { hasAnyText } from './blocks.js';
+import { localStore, readJson, writeJson } from './storage.js';
 
 export const READ_BLOCKS_KEY = 'readBlocks';
 
@@ -11,12 +12,9 @@ export const READ_BLOCKS_KEY = 'readBlocks';
  * @param {Storage|Object} storage - localStorage or a mock
  * @returns {Set<string>}
  */
-export function getReadBlocks(storage) {
-    try {
-        return new Set(JSON.parse(storage.getItem(READ_BLOCKS_KEY)) || []);
-    } catch (e) {
-        return new Set();
-    }
+export function getReadBlocks(storage = localStore()) {
+    const list = readJson(READ_BLOCKS_KEY, [], storage);
+    return new Set(Array.isArray(list) ? list : []);
 }
 
 /**
@@ -24,8 +22,8 @@ export function getReadBlocks(storage) {
  * @param {Set<string>} readSet
  * @param {Storage|Object} storage - localStorage or a mock
  */
-export function saveReadBlocks(readSet, storage) {
-    storage.setItem(READ_BLOCKS_KEY, JSON.stringify([...readSet]));
+export function saveReadBlocks(readSet, storage = localStore()) {
+    return writeJson(READ_BLOCKS_KEY, [...readSet], storage);
 }
 
 /**

@@ -8,34 +8,15 @@
 
 import { buildShareUrl, shareTarget } from './share.js';
 import { registerEscLayer, ESC_RANK } from './esc-layers.js';
+import { el } from './dom.js';
+import { icon } from './icons.js';
+
+const SHARE_ICON_SIZE = 16;   // px
 
 let shareData = null;
 let openSheet = null;   // { close } of the sheet on screen, if any
 
 export function setShareData(data) { shareData = data; }
-
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function shareIcon() {
-    const svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('width', '16');
-    svg.setAttribute('height', '16');
-    svg.setAttribute('viewBox', '0 0 24 24');
-    svg.setAttribute('fill', 'none');
-    svg.setAttribute('stroke', 'currentColor');
-    svg.setAttribute('stroke-width', '2');
-    svg.setAttribute('stroke-linecap', 'round');
-    svg.setAttribute('stroke-linejoin', 'round');
-    svg.setAttribute('aria-hidden', 'true');
-    [['circle', { cx: 18, cy: 5, r: 3 }], ['circle', { cx: 6, cy: 12, r: 3 }],
-     ['circle', { cx: 18, cy: 19, r: 3 }], ['path', { d: 'M8.6 10.5l6.8-4M8.6 13.5l6.8 4' }]]
-        .forEach(([tag, attrs]) => {
-            const el = document.createElementNS(SVG_NS, tag);
-            Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
-            svg.appendChild(el);
-        });
-    return svg;
-}
 
 /**
  * The small share icon button.
@@ -47,7 +28,7 @@ export function buildShareButton({ blockId, itemId }) {
     btn.className = `share-btn${blockId ? '' : ' share-item'}`;
     btn.title = blockId ? 'Share this block' : 'Share this whole item';
     btn.setAttribute('aria-label', btn.title);
-    btn.appendChild(shareIcon());
+    btn.appendChild(icon(document, 'share', SHARE_ICON_SIZE));
     btn.addEventListener('click', e => {
         e.stopPropagation();
         openShareSheet({ blockId, itemId, anchor: btn });
@@ -63,13 +44,6 @@ async function copyText(text, input) {
         input.select();
         try { return document.execCommand('copy'); } catch { return false; }
     }
-}
-
-function el(tag, className, text) {
-    const e = document.createElement(tag);
-    if (className) e.className = className;
-    if (text !== undefined) e.textContent = text;
-    return e;
 }
 
 /** Open the sheet for a block or item. No-op if the id isn't in the data. */
