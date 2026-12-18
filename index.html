@@ -57,6 +57,7 @@
 </head>
 
 <body>
+    <button type="button" id="skip-link" class="skip-link">Skip to the content</button>
     <header class="app-header">
         <button id="home-btn" class="menu-trigger icon-btn home-btn" title="Home: cover, progress and settings" aria-label="Home"><span class="ic" data-icon="home"></span></button>
 
@@ -370,9 +371,9 @@
     <!-- Shown only on the page a share link opens (see app.js renderSharedView): plain text, no link. -->
     <div id="shared-bar" class="shared-bar" hidden></div>
 
-    <div id="scroll-container" role="main" style="display:none"></div>
+    <div id="scroll-container" style="display:none"></div>
 
-    <div id="book-container" role="main" style="display:none"></div>
+    <div id="book-container" style="display:none"></div>
 
     <button id="back-to-message"
         style="display:none; position:fixed; bottom:25px; right:25px; background:#333; color:#fff; border:none; padding:12px 20px; border-radius:50px; cursor:pointer; z-index:1000; font-weight:bold;">

@@ -8,8 +8,16 @@ test('the page says its language', () => {
   expect(doc.documentElement.getAttribute('lang')).toBeTruthy();
 });
 
-test('each screen is a main landmark (only one is on screen at a time)', () => {
-  ['home-view', 'book-container', 'scroll-container'].forEach(id => expect(doc.getElementById(id).getAttribute('role')).toBe('main'));
+test('the page starts with one main landmark (the Home screen); the app moves it to whichever screen is showing', () => {
+  const mains = [...doc.querySelectorAll('[role="main"]')];
+  expect(mains.map(m => m.id)).toEqual(['home-view']);
+});
+
+test('the first thing in the page is the "skip to the content" link', () => {
+  const first = doc.body.firstElementChild;
+  expect(first.id).toBe('skip-link');
+  expect(first.tagName).toBe('BUTTON');   // not a link: a shared-link page must contain no links at all
+  expect(first.textContent.trim()).not.toBe('');
 });
 
 test('the search box has a name and the combobox roles that go with its results list', () => {
