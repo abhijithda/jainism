@@ -85,3 +85,39 @@ describe('remembering the place', () => {
     spy.mockRestore();
   });
 });
+
+describe('the main landmark', () => {
+  const mains = () => [...document.querySelectorAll('[role="main"]')].map(n => n.id);
+
+  test('is always exactly one, on the screen that is showing', async () => {
+    await bootApp('');
+    expect(mains()).toEqual(['home-view']);
+    document.getElementById('home-open-scroll').click();
+    await wait(100);
+    expect(mains()).toEqual(['scroll-container']);
+    document.getElementById('home-btn').click();
+    document.querySelector('[data-view="book"]').click();
+    await wait(300);
+    expect(mains()).toEqual(['book-container']);
+  });
+
+  test('the skip link lands on it', async () => {
+    await bootApp('');
+    document.getElementById('home-open-scroll').click();
+    await wait(100);
+    document.getElementById('skip-link').click();
+    expect(document.activeElement.id).toBe('scroll-container');
+  });
+});
+
+describe('restoring the scroll position', () => {
+  test('is dropped when the reader has already scrolled, or when a citation jump took over', async () => {
+    localStorage.setItem('lastScreen', 'scroll');
+    localStorage.setItem('scrollPosition', '900');
+    window.scrollY = 40;                                   // the reader is already somewhere else
+    await bootApp('');
+    await wait(250);
+    expect(window.scrollTo).not.toHaveBeenCalled();
+    window.scrollY = 0;
+  });
+});

@@ -11,6 +11,7 @@ import { getViewMode, rememberViewMode, getLastScreen, rememberLastScreen, getSc
 import { installVideoModal, openVideoModal } from './core/video-modal.js';
 import { initAi, askWith, collapseToPill, revealTargetWhenSettled, openDrawer } from './ai/ai-panel.js';
 import { hydrateIcons } from './core/icons.js';
+import { initSkipLink } from './header/skip-link.js';
 import { initOmnibox } from './header/omnibox.js';
 import { initProgressButton } from './header/progress-button.js';
 import { initStudy, openStudy, closeStudy, refreshStudyLog } from './study/study-panel.js';
@@ -52,6 +53,11 @@ function setActiveScreen(screen) {
     if (book) book.style.display = screen === 'book' ? 'flex' : 'none';
     if (cont) cont.style.display = screen === 'scroll' ? 'flex' : 'none';
     if (screen === 'home') refreshHomeView();
+    // Only the screen that is showing is the page's one main landmark (a hidden screen must not count as a second one).
+    [[home, 'home'], [book, 'book'], [cont, 'scroll']].forEach(([node, name]) => {
+        if (!node) return;
+        if (name === screen) node.setAttribute('role', 'main'); else node.removeAttribute('role');
+    });
 
     // Selected-state for the nav row: the Home icon and the Book/Scroll
     // toggle buttons are mutually exclusive, so this is the one place that
@@ -125,6 +131,20 @@ function setViewMode(mode) {
 // because nothing else kept a not-yet-opened view in sync; now that
 // switching always re-renders fresh, that eager work was just being
 // thrown away and rebuilt the moment (if ever) the user opened it.
+// A saved scroll position is applied after the browser has laid the new view out (two animation frames), not after a
+// guessed delay, and only if nothing has taken over the scroll since: the reader has not scrolled, and no search or
+// citation jump has started. `scrollIntent` is bumped by whatever takes over, which cancels a pending restore.
+let scrollIntent = 0;
+const afterLayout = fn => requestAnimationFrame(() => requestAnimationFrame(fn));
+function restoreScrollPosition() {
+    const intent = ++scrollIntent;
+    afterLayout(() => {
+        if (intent !== scrollIntent || currentScreen !== 'scroll' || window.scrollY > 0) return;
+        const saved = getScrollPosition();
+        if (saved) window.scrollTo(0, saved);
+    });
+}
+
 function activateView(mode) {
     const activeLangs = getActiveLangs();
     if (mode === 'book') {
@@ -133,19 +153,9 @@ function activateView(mode) {
         renderScrollView(data, scrollContainer(), activeLangs);
         updateMediaVisibility();
 
-        // Restore scroll view's scroll position every time it becomes
-        // the active screen — not just once at boot. An earlier version
-        // only ever restored it in init()'s one-time startup code, so the
-        // position was correctly *saved* (see the scroll listener below)
-        // across a Home/Book detour but never *re-applied* when coming
-        // back to scroll view mid-session — only on an actual page
-        // reload. The short delay mirrors the original boot-time restore:
-        // the container needs a moment to lay out before scrollTo has a
-        // real scrollable height to target.
-        setTimeout(() => {
-            const saved = getScrollPosition();
-            if (saved) window.scrollTo(0, saved);
-        }, 100);
+        // Scroll view's position is restored every time it becomes the active screen (not just on a reload),
+        // once the freshly rendered view has had its layout pass.
+        restoreScrollPosition();
     }
     setViewMode(mode);
 }
@@ -258,16 +268,18 @@ async function init() {
     const openCitedBlock = (blockId) => {
         const mode = getViewMode();
         activateView(mode);
-        // Give the view a moment to lay out before scrolling/turning to the block.
-        setTimeout(() => {
+        scrollIntent++;   // this jump, not the saved position, decides where the page ends up
+        // Turn to the block once the view has been laid out.
+        afterLayout(() => {
             if (mode === 'scroll') jumpToReference(blockId); else jumpToBlock(blockId);
             // The drawer steps aside (to a "Back to answer" button) if it would cover the passage.
             if (window.innerWidth < 700) collapseToPill();
             else revealTargetWhenSettled(blockId);
-        }, 150);
+        });
     };
     // ── The header's one box for search and Ask AI. A topic in its list opens like a cited passage; the
     // "Ask AI" row hands the typed text to the assistant's panel.
+    initSkipLink();
     const omnibox = initOmnibox({
         data,
         getLangs: getActiveLangs,
