@@ -10,6 +10,7 @@ import { initOffline } from './core/offline.js';
 import { getViewMode, rememberViewMode, getLastScreen, rememberLastScreen, getScrollPosition, rememberScrollPosition } from './core/nav-state.js';
 import { installVideoModal, openVideoModal } from './core/video-modal.js';
 import { initAi, askWith, collapseToPill, revealTargetWhenSettled, openDrawer } from './ai/ai-panel.js';
+import { createIndex } from './ai/retrieval.js';
 import { hydrateIcons } from './core/icons.js';
 import { initOmnibox } from './header/omnibox.js';
 import { initProgressButton } from './header/progress-button.js';
@@ -274,8 +275,13 @@ async function init() {
         onPick: openCitedBlock,
         onAsk: (question) => { closeStudy(); askWith(question); },
     });
+    // Built lazily on first use and shared by Ask AI and Study so data.json is indexed at most once.
+    let sharedIndex = null;
+    const getIndex = () => (sharedIndex ||= createIndex(data));
+
     initAi({
         data,
+        getIndex,
         // The assistant's "Watch" buttons: play a linked video at the moment the answer is about.
         onWatch: ({ videoId, start, label }) => openVideoModal({ videoId, start, label }),
         onCite: openCitedBlock,
@@ -285,7 +291,7 @@ async function init() {
     });
 
     // ── Study companion (opt-in; see study/): questions after a section is marked read.
-    initStudy({ data, config: await studyConfig, onCite: (blockId) => { closeStudy(); openCitedBlock(blockId); } });
+    initStudy({ data, config: await studyConfig, getIndex, onCite: (blockId) => { closeStudy(); openCitedBlock(blockId); } });
 
     // Keyboard shortcuts (docs/SHORTCUTS.md): after the panels exist, because the keys open them. Esc is handled by
     // the layers in core/esc-layers.js, which every part registers itself with.
