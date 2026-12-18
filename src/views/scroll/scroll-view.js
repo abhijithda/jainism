@@ -10,6 +10,7 @@ import { buildTitleTextWrap } from '../../core/title-text.js';
 import { activeLangCodes } from '../../core/langs.js';
 import { buildShareButton } from '../../core/share-ui.js';
 import { el } from '../../core/dom.js';
+import { scrollBehavior } from '../../core/motion.js';
 
 // ── Back-navigation stack (verbatim from master) ──────────────────────────
 let backStack = [];
@@ -20,14 +21,14 @@ export function jumpToReference(blockId) {
     backStack.push(window.scrollY);
     const backBtn = document.getElementById('back-to-message');
     if (backBtn) backBtn.style.display = 'block';
-    target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    target.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     target.classList.add('jump-highlight');
     setTimeout(() => target.classList.remove('jump-highlight'), 1500);
 }
 
 export function goBackToMessage() {
     const prevY = backStack.pop();
-    if (prevY !== undefined) window.scrollTo({ top: prevY, behavior: 'smooth' });
+    if (prevY !== undefined) window.scrollTo({ top: prevY, behavior: scrollBehavior() });
     const backBtn = document.getElementById('back-to-message');
     if (backBtn && backStack.length === 0) backBtn.style.display = 'none';
 }

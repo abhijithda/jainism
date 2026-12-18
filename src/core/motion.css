@@ -1,10 +1,27 @@
-/* motion.css — Respect the "reduce motion" setting of the reader's device: no animated transitions, no spinning,
-   no smooth scrolling. (Nothing changes for readers who have not asked for less motion.) */
+/* motion.css — Reduced motion, for the whole app.
+
+   When the device asks for less motion (Settings > Accessibility on most systems), nothing slides, fades or
+   spins. Durations drop to ~0 instead of the animation being removed, so anything that waits for an
+   animation or transition to end still gets its event.
+   The page-turn in Book view, the toggle sliders, hover fades, the sync spinner and smooth scrolling all go
+   through this one rule. Smooth scrolling that JavaScript starts is handled in core/motion.js.
+
+   The one animation that carries information, the brief highlight on the block you jumped to, becomes a
+   plain highlight that stays for the same moment (the script removes it after 1.5 s), so you can still see
+   where you landed. */
+
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
+        animation-delay: 0s !important;
         transition-duration: 0.01ms !important;
+        transition-delay: 0s !important;
         scroll-behavior: auto !important;
+    }
+
+    .jump-highlight {
+        animation: none !important;
+        background-color: var(--mark) !important;   /* an animation beats any rule; a plain highlight has to */
     }
 }

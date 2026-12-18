@@ -8,6 +8,7 @@
 // Dependencies are passed in, so this file imports nothing from the panels and is easy to test.
 
 const ENGINE_NAMES = { cloud: 'Cloud', local: 'Local', off: 'off' };
+const THEME_MESSAGES = { auto: 'Theme: Auto (follows your device)', dark: 'Theme: Dark', light: 'Theme: Light' };
 
 /**
  * @param {object} deps
@@ -45,6 +46,15 @@ export function createActions({ doc = document, openAsk, openStudy, closeStudy, 
         const btn = $('ai-btn');
         const ready = !!btn && !btn.hidden;
         say(value === 'off' ? 'Ask AI: off' : ready ? `Ask AI: ${ENGINE_NAMES[value]}` : `Ask AI: ${ENGINE_NAMES[value]}. It needs setup: press , for Settings.`);
+    }
+
+    /** Chooses the colour theme through the Settings picker, the same path as clicking it (saves, applies, updates both pickers). */
+    function setTheme(value) {
+        const select = $('theme-select');
+        if (!select || select.disabled || !THEME_MESSAGES[value]) return;
+        select.value = value;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        say(THEME_MESSAGES[value]);
     }
 
     /** Not while typing in the Ask or Study panel or in Settings: there J, K and R belong to what is being done. */
@@ -127,5 +137,9 @@ export function createActions({ doc = document, openAsk, openStudy, closeStudy, 
         aiCloud() { setEngine('cloud'); },
         aiLocal() { setEngine('local'); },
         aiOff() { setEngine('off'); },
+
+        themeAuto() { setTheme('auto'); },
+        themeDark() { setTheme('dark'); },
+        themeLight() { setTheme('light'); },
     };
 }

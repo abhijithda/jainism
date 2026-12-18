@@ -191,6 +191,24 @@ test.describe('sequences', () => {
         await expect(page.locator('#ai-engine-select')).toHaveValue('off');
     });
 
+    test('T T asks which theme; A, D or L choose it, keep it after a reload, and the toast says which', async ({ page }) => {
+        await page.keyboard.press('t'); await page.keyboard.press('t');
+        await expect(page.locator('#shortcut-chip')).toContainText('Dark');
+        await expect(page.locator('#shortcut-chip')).toContainText('Light');
+        await expect(page.locator('#theme-select')).toHaveValue('auto');   // nothing is chosen until A, D or L
+        await page.keyboard.press('d');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await expect(page.locator('#theme-select')).toHaveValue('dark');
+        await expect(page.locator('#shortcut-toast')).toContainText('Theme: Dark');
+        await page.reload();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+        await page.keyboard.press('t'); await page.keyboard.press('t'); await page.keyboard.press('l');
+        await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+        await page.keyboard.press('t'); await page.keyboard.press('t'); await page.keyboard.press('a');
+        await expect(page.locator('html')).not.toHaveAttribute('data-theme', /.*/);
+        await expect(page.locator('#shortcut-toast')).toContainText('Auto');
+    });
+
     test('T V and T Q press the Videos and QR switches', async ({ page }) => {
         const videos = await page.locator('#toggle-videos').isChecked();
         await page.keyboard.press('t'); await page.keyboard.press('v');
