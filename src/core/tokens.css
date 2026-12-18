@@ -59,6 +59,11 @@
     --bar-q: #d32f2f;
     --bar-a: #4caf50;
     --bar-img: #607d8b;
+    --shloka-bar: #fbc02d;
+    --shloka-bar-soft: #d4a017;
+    --lock-flash: #e09b00;
+    --status-offline: #6a4fc4;
+    --accent-ring: rgba(46, 125, 50, 0.35);
     --shloka: #fff9c4;
     --shloka-soft: #fffde7;
     --mantra: #f97e03;
@@ -121,6 +126,11 @@
         --bar-q: #ef5350;
         --bar-a: #66bb6a;
         --bar-img: #8fa6b2;
+        --shloka-bar: #fbc02d;
+        --shloka-bar-soft: #d4a017;
+        --lock-flash: #e09b00;
+        --status-offline: #9d86e8;
+        --accent-ring: rgba(129, 199, 132, 0.45);
         --shloka: #3b3512;
         --shloka-soft: #33300f;
         --mantra: #7a3d05;
@@ -184,6 +194,11 @@
             --bar-q: #ef5350;
             --bar-a: #66bb6a;
             --bar-img: #8fa6b2;
+            --shloka-bar: #fbc02d;
+            --shloka-bar-soft: #d4a017;
+            --lock-flash: #e09b00;
+            --status-offline: #9d86e8;
+            --accent-ring: rgba(129, 199, 132, 0.45);
             --shloka: #3b3512;
             --shloka-soft: #33300f;
             --mantra: #7a3d05;

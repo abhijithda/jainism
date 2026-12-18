@@ -13,6 +13,7 @@ function mockDevice(dark) {
     window.matchMedia = jest.fn(() => mq);
     return {
         flip(next) { mq.matches = next; listeners.forEach(fn => fn({ matches: next })); },
+        count: () => listeners.size,
     };
 }
 
@@ -126,6 +127,22 @@ describe('initThemeControl', () => {
         device.flip(true);
         expect(attr()).toBe('light');
         expect(metaColor()).toBe(THEME_COLORS.light);
+    });
+
+    test('calling it again does not listen twice (one change saves once, the device listener is replaced)', () => {
+        const device = mockDevice(false);
+        initThemeControl();
+        initThemeControl();
+        const select = document.getElementById('theme-select');
+        const saves = [];
+        const orig = Storage.prototype.setItem;
+        Storage.prototype.setItem = function (k, v) { saves.push(k); return orig.call(this, k, v); };
+        select.value = 'dark';
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        Storage.prototype.setItem = orig;
+        expect(saves).toEqual([SETTINGS_KEY]);
+        // and only one device listener is left registered
+        expect(device.count()).toBe(1);
     });
 
     test('offers exactly auto, light and dark', () => {

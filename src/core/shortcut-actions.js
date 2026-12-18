@@ -51,7 +51,7 @@ export function createActions({ doc = document, openAsk, openStudy, closeStudy, 
     /** Chooses the colour theme through the Settings picker, the same path as clicking it (saves, applies, updates both pickers). */
     function setTheme(value) {
         const select = $('theme-select');
-        if (!select) return;
+        if (!select || select.disabled || !THEME_MESSAGES[value]) return;
         select.value = value;
         select.dispatchEvent(new Event('change', { bubbles: true }));
         say(THEME_MESSAGES[value]);

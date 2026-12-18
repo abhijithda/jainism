@@ -49,21 +49,37 @@ export function applyTheme(theme = loadSettings().theme) {
     return t;
 }
 
-/** Wires the Settings control, applies the saved theme and follows the device while the choice is 'auto'. */
+let stopWatching = null;
+
+/**
+ * Wires the Settings control, applies the saved theme and follows the device while the choice is 'auto'.
+ * Safe to call again (a test, a re-render): the previous wiring is removed first, so nothing is listened to twice.
+ */
 export function initThemeControl() {
+    if (stopWatching) stopWatching();
+    const undo = [];
+
     const select = document.getElementById('theme-select');
     if (select) {
-        select.addEventListener('change', () => {
+        const onChange = () => {
             saveSettings({ theme: select.value });
             applyTheme(select.value);
-        });
+        };
+        select.addEventListener('change', onChange);
+        undo.push(() => select.removeEventListener('change', onChange));
     }
     applyTheme();
 
     try {
         const mq = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia(DARK_QUERY) : null;
-        if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (loadSettings().theme === 'auto') applyTheme('auto'); });
+        if (mq && mq.addEventListener) {
+            const onDevice = () => { if (loadSettings().theme === 'auto') applyTheme('auto'); };
+            mq.addEventListener('change', onDevice);
+            undo.push(() => mq.removeEventListener('change', onDevice));
+        }
     } catch (_) { /* no live following: the CSS still follows the device on its own, only the theme-color meta would lag */ }
+
+    stopWatching = () => { undo.forEach(fn => fn()); stopWatching = null; };
 }
 
 // No manual CommonJS shim here: this file re-exports THEMES, and babel's ESM-to-CJS transform already makes

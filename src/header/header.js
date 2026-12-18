@@ -396,7 +396,7 @@ export function initHeaderControls(onLangChange, onReadToggle) {
     initPaperSizeControl();
     initThemeControl();
     initFontScaleControl();
-    // The page-size, theme and AI choices are a row of buttons instead of a drop-down (the <select> stays underneath).
+    // The page-size and AI choices are a row of buttons instead of a drop-down (the <select> stays underneath).
     initSegmented(['paper-size-select', 'home-paper-size-select', 'theme-select', 'home-theme-select', 'ai-engine-select', 'home-ai-engine-select']);
     initZenModeControl();
     updateMediaVisibility();

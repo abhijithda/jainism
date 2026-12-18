@@ -8,7 +8,7 @@
 input[data-locked="1"] + .slider { opacity: .55; cursor: not-allowed; }
 .rt-lock-note { margin: 2px 12px 8px; padding: 5px 9px; border-radius: 6px; background: var(--warn-soft); color: var(--warn-ink); font-size: .8em; line-height: 1.4; }
 .rt-lock-note[hidden] { display: none; }
-.rt-lock-flash { background: var(--mark-strong); outline: 2px solid #e09b00; }
+.rt-lock-flash { background: var(--mark-strong); outline: 2px solid var(--lock-flash); }
 
 #study-btn[hidden], .study-nudge[hidden] { display: none; }
 #study-btn { position: relative; }

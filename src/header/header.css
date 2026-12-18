@@ -286,7 +286,7 @@ label.set-text { cursor: pointer; }
 .set-status[data-state="ready"]::before { background: var(--accent); }
 .set-status[data-state="preparing"]::before { background: var(--info-fill); }
 .set-status[data-state="incomplete"]::before { background: var(--warn-fill); }
-.set-status[data-state="offline-ready"]::before, .set-status[data-state="offline"]::before { background: #6a4fc4; }
+.set-status[data-state="offline-ready"]::before, .set-status[data-state="offline"]::before { background: var(--status-offline); }
 .set-status[hidden] { display: none; }
 /* What is never synced: one line at the foot of the group (only when the Sync row is on). */
 .set-foot { margin: 0; padding: 9px 12px; border-top: 1px solid var(--line-soft); border-radius: 0 0 9px 9px; background: var(--surface-soft); font-size: 12.5px; line-height: 1.45; color: var(--muted); }

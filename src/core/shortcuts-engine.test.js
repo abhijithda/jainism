@@ -476,6 +476,18 @@ describe('the actions press the real controls', () => {
         expect(toasts).toEqual(['Theme: Dark', 'Theme: Light', 'Theme: Auto (follows your device)']);
     });
 
+    test('the theme keys do nothing (and say nothing) when the picker is missing or disabled', () => {
+        const seen = [];
+        $('theme-select').addEventListener('change', e => seen.push(e.target.value));
+        $('theme-select').disabled = true;
+        actions.themeDark();
+        expect(seen).toEqual([]);
+        $('theme-select').disabled = false;
+        $('theme-select').remove();
+        expect(() => actions.themeLight()).not.toThrow();
+        expect(toasts).toEqual([]);
+    });
+
     test('once the assistant is usable the toast is just the choice', () => {
         $('ai-engine-select').addEventListener('change', () => { $('ai-btn').hidden = false; });
         actions.aiCloud();

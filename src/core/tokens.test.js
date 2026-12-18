@@ -114,12 +114,9 @@ describe('no raw colours outside tokens.css', () => {
     // Colours that stay literal on purpose: widgets that are dark in both themes (the video modal, the keyboard
     // help chips, the image-placeholder box) and one-off accents. Anything else belongs in tokens.css.
     const ALLOWED = {
-        'header/header.css':      ['#6a4fc4'],
         'core/video-modal.css':   ['#111', '#000', '#9fd3ff'],
         'core/shortcuts.css':     ['#2b2118', '#4a3b2e', '#8a7660', '#e8c9a0'],
         'core/media.css':         ['#000', '#2b3a47', '#cfd8dc'],
-        'core/card-types.css':    ['#fbc02d', '#d4a017'],
-        'study/study-panel.css':  ['#e09b00'],
     };
     for (const file of cssFiles()) {
         const rel = path.relative(SRC, file).split(path.sep).join('/');
@@ -132,14 +129,49 @@ describe('no raw colours outside tokens.css', () => {
     }
 });
 
+describe('no raw colour names (white, black) outside tokens.css', () => {
+    // The hex test above can't see these. Each one is deliberate:
+    //  - the QR tile stays white in every theme so codes keep scanning; the toggle knob and the white text on the
+    //    video overlay are white on a coloured or dark fill in both themes;
+    //  - the print blocks force white paper and black ink, because print is always light.
+    const ALLOWED = {
+        'core/media.css':             ['color: white', 'background: white'],
+        'header/header.css':          ['background-color: white'],
+        'views/book/book-view.css':   ['background: white !important', 'background: white !important'],
+        'views/scroll/scroll-view.css': ['color: black', 'border-color: black'],
+    };
+    const NOT_COLOURS = /^(font|content|transition|will|mask|-webkit-mask)/;   // mask-image uses black as an alpha stop
+    for (const file of cssFiles()) {
+        const rel = path.relative(SRC, file).split(path.sep).join('/');
+        if (rel === 'core/tokens.css') continue;
+        test(rel, () => {
+            const css = stripComments(read(file));
+            const found = [];
+            for (const m of css.matchAll(/(?<![\w-])([a-z-]+)\s*:\s*([^;{}]*)/g)) {
+                const [, prop, value] = m;
+                if (NOT_COLOURS.test(prop)) continue;
+                if (/(?<![\w-])(white|black)(?![\w-])/.test(value.replace(/var\([^)]*\)/g, ''))) found.push(`${prop}: ${value.trim()}`);
+            }
+            expect(found.sort()).toEqual([...(ALLOWED[rel] || [])].sort());
+        });
+    }
+});
+
 // ── Contrast ─────────────────────────────────────────────────────────────────
 function rgb(value) {
     let h = value.trim();
     const m = h.match(/^rgba?\(([^)]+)\)$/);
-    if (m) return m[1].split(',').slice(0, 3).map(Number);
-    h = h.replace('#', '');
-    if (h.length === 3) h = h.split('').map(c => c + c).join('');
-    return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    let out;
+    if (m) out = m[1].split(',').slice(0, 3).map(Number);
+    else {
+        h = h.replace('#', '');
+        if (h.length === 3) h = h.split('').map(c => c + c).join('');
+        if (h.length !== 6) throw new Error(`tokens.test.js reads #rgb and #rrggbb only, not "${value}"`);
+        out = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16));
+    }
+    // A colour this helper can't read (a name, a percentage, a var()) must fail loudly, not give a wrong ratio.
+    if (out.length !== 3 || out.some(Number.isNaN)) throw new Error(`tokens.test.js can't read the colour "${value}"`);
+    return out;
 }
 const lum = c => { const [r, g, b] = rgb(c).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };

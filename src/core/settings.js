@@ -144,7 +144,7 @@ export function loadSettings() {
         aiPanelWidth,
         paperSize,
         fontScale,
-        theme:        THEMES.includes(saved?.theme) ? saved.theme : DEFAULT_THEME,
+        theme: THEMES.includes(saved?.theme) ? saved.theme : DEFAULT_THEME,
     };
 }
 

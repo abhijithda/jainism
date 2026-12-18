@@ -40,7 +40,7 @@
 }
 .block-row.shloka {
     background-color: var(--shloka);
-    border-left: 5px solid #fbc02d;
+    border-left: 5px solid var(--shloka-bar);
 }
 
 /* ── Book view ───────────────────────────────────────────────────────────── */
@@ -72,7 +72,7 @@
    would. */
 .book-card.note   { background: var(--paper-2); box-shadow: inset 5px 0 0 0 var(--gold); }
 .book-card.mantra { background: var(--mantra); box-shadow: inset 5px 0 0 0 var(--mantra-bar); }
-.book-card.shloka { background: var(--shloka-soft); box-shadow: inset 5px 0 0 0 #d4a017; }
+.book-card.shloka { background: var(--shloka-soft); box-shadow: inset 5px 0 0 0 var(--shloka-bar-soft); }
 
 /* Print keeps the card/block colours (question, answer, shloka, mantra, ...)
    in every view, whether or not the person's print dialog has "Background

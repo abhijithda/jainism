@@ -711,7 +711,7 @@ body.show-qrs .book-card .qr-code {
 .book-zoom { position: relative; }
 .book-zoom-btn { width: 38px; padding: 0 !important; justify-content: center; border-radius: 50%; }
 .book-zoom-btn .ic { font-size: 19px; }
-.book-zoom-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(46, 125, 50, 0.35); }
+.book-zoom-btn[aria-expanded="true"] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-ring); }
 .book-zoom-menu {
     position: absolute;
     right: 0;
