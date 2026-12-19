@@ -113,7 +113,7 @@ jobs:
 
       - name: 📎 Keep the transcript (dry run)
         if: github.event.inputs.dry_run == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: transcript
           path: ${{ runner.temp }}/transcript.txt
