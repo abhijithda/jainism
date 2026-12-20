@@ -2,7 +2,7 @@
   "name": "jainism",
   "devDependencies": {
     "@babel/core": "^7.26.0",
-    "@babel/preset-env": "^7.26.0",
+    "@babel/preset-env": "^8.1.5",
     "@eslint/js": "^9.39.5",
     "@playwright/test": "^1.61.0",
     "ajv": "^8.20.0",
