@@ -18,14 +18,14 @@ body {
     z-index: 1000;
     padding: 8px 16px;
     border-radius: 999px;
-    background: var(--ui-ink);
-    color: #fff;
+    background: var(--solid);
+    color: var(--on-solid);
     font: 600 14px Arial, sans-serif;
     border: 0;
     cursor: pointer;
     transition: top 0.15s;
 }
-.skip-link:focus { top: 8px; outline: 2px solid var(--ui-accent); outline-offset: 2px; }
+.skip-link:focus { top: 8px; outline: 2px solid var(--accent); outline-offset: 2px; }
 /* The screen the link focuses is a target, not a control: no focus ring around the whole page. */
 [role="main"]:focus { outline: none; }
 
