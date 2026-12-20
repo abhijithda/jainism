@@ -6,7 +6,19 @@ updates:
     schedule: { interval: monthly }
     open-pull-requests-limit: 5
     groups:
-      dev-tools: { patterns: ["*"], update-types: [minor, patch] }
+      # Packages that must move together, majors included.
+      eslint:
+        patterns: ["eslint", "@eslint/*", "globals"]
+      jest:
+        patterns: ["jest", "jest-*"]
+      # Everything else: routine minor/patch only. Playwright is excluded so a
+      # screenshot change doesn't turn the whole group red.
+      dev-tools:
+        patterns: ["*"]
+        update-types: [minor, patch]
+        exclude-patterns: ["@playwright/test"]
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
