@@ -173,7 +173,8 @@ export function createCustomEngine({
                     if (err?.name === 'AbortError') throw err;
                     // A blocked cross-origin request and a dead address look the same to a web page.
                     throw new Error(unreachable ? unreachable(host)
-                        : `Couldn\u2019t reach ${host}. Check the address and your connection, and that the service allows requests from a web page.`);
+                        : `Couldn\u2019t reach ${host}. Check the address and your connection, and that the service allows requests from a web page.`,
+                        { cause: err });
                 }
             };
             // `detail` is the service's own message, read once (a response body can only be read once).
