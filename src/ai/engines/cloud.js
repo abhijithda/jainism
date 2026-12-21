@@ -54,7 +54,7 @@ export function createCloudEngine({ endpoint = CLOUD_ENDPOINT, fetchImpl = (...a
                 // The browser reports "offline", "blocked by CORS" and "address wrong" all as the same bare
                 // "Failed to fetch". Readers get a plain message; the hint for the site's owner goes to the console.
                 console.warn('Cloud assistant unreachable. If this page is not on a listed address, add its origin to ALLOWED_ORIGINS in ai/proxy/wrangler.toml and redeploy. Origin:', location.origin);
-                throw new Error('Couldn\u2019t reach the cloud assistant. Check your internet connection and try again.');
+                throw new Error('Couldn\u2019t reach the cloud assistant. Check your internet connection and try again.', { cause: err });
             }
             if (!res.ok) throw new Error(await refusalMessage(res));
             let text;
