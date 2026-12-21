@@ -4,6 +4,7 @@ updates:
   - package-ecosystem: npm
     directory: /
     schedule: { interval: monthly }
+    cooldown: { default-days: 14 }   # nobody reads auto-merged releases, so let them age
     open-pull-requests-limit: 5
     groups:
       # Packages that must move together, majors included.
@@ -23,5 +24,6 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
+    cooldown: { default-days: 14 }   # nobody reads auto-merged releases, so let them age
     groups:
       actions: { patterns: ["*"] }

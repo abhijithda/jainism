@@ -1,0 +1,52 @@
+# Turns on auto-merge (squash) for Dependabot's npm Pull Requests, majors included. GitHub then merges
+# only after the required check (build-and-test) passes. These wait for you:
+#   - a pdf-lib major: CI may stay green while the printed booklet is wrong
+#   - github-actions updates: they edit .github/workflows/, which the built-in token may not merge,
+#     and CI never runs most of those workflows
+# Set up the ruleset on main FIRST: with no required check, "--auto" can merge at once.
+name: Dependabot auto-merge
+
+on:
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'abhijithda/jainism'
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PR_URL: ${{ github.event.pull_request.html_url }}
+    steps:
+      - name: Read what the Pull Request updates
+        id: meta
+        uses: dependabot/fetch-metadata@v3
+
+      - name: Decide
+        env:
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          NAMES: ${{ steps.meta.outputs.dependency-names }}
+          TYPE: ${{ steps.meta.outputs.update-type }}
+        run: |
+          AUTO=false
+          if [ "$ECOSYSTEM" = "npm_and_yarn" ]; then
+            AUTO=true
+            case ", $NAMES," in
+              *", pdf-lib,"*) [ "$TYPE" = "version-update:semver-major" ] && AUTO=false ;;
+            esac
+          fi
+          echo "AUTO=$AUTO" >> "$GITHUB_ENV"
+
+      - name: Enable auto-merge (npm, except a pdf-lib major)
+        if: env.AUTO == 'true'
+        run: gh pr merge --auto --squash "$PR_URL"
+
+      - name: Otherwise make sure auto-merge is off
+        # a rebased PR can change what it contains after auto-merge was turned on
+        if: env.AUTO != 'true'
+        run: gh pr merge --disable-auto "$PR_URL" || true
