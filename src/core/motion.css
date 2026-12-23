@@ -1,27 +1,28 @@
 /* motion.css — Reduced motion, for the whole app.
 
    When the device asks for less motion (Settings > Accessibility on most systems), nothing slides, fades or
-   spins. Durations drop to ~0 instead of the animation being removed, so anything that waits for an
-   animation or transition to end still gets its event.
-   The page-turn in Book view, the toggle sliders, hover fades, the sync spinner and smooth scrolling all go
-   through this one rule. Smooth scrolling that JavaScript starts is handled in core/motion.js.
+   spins, and smooth scrolling is off. The page-turn in Book view, the toggle sliders, hover fades and the sync
+   spinner all go through this one rule. Smooth scrolling that JavaScript starts is handled in core/motion.js.
 
-   The one animation that carries information, the brief highlight on the block you jumped to, becomes a
-   plain highlight that stays for the same moment (the script removes it after 1.5 s), so you can still see
+   Transitions and animations are switched OFF (`none`), not shortened to a hair (`0.01ms`, the common recipe).
+   The default transition-property is `all`, so a 0.01 ms duration on `*` turns EVERY style change into a transition,
+   and until the next frame the computed style, and with it the layout, still shows the OLD value. Code that
+   measures right after changing a class (the book measuring its page area after a side panel opens) then reads the
+   old size and lays the pages out for it, and corrects itself only on a later pass. Nothing here waits for a
+   transitionend or animationend event, so nothing needs the events to be fired.
+
+   The one animation that carries information, the brief highlight on the block you jumped to, becomes a plain
+   highlight that stays for the same moment (the script removes it after a couple of seconds), so you can still see
    where you landed. */
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        animation-delay: 0s !important;
-        transition-duration: 0.01ms !important;
-        transition-delay: 0s !important;
+        animation: none !important;
+        transition: none !important;
         scroll-behavior: auto !important;
     }
 
     .jump-highlight {
-        animation: none !important;
         background-color: var(--mark) !important;   /* an animation beats any rule; a plain highlight has to */
     }
 }

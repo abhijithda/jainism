@@ -38,7 +38,11 @@ whatever the theme. The printed book looks the same for everyone. `test/e2e/core
 
 ## Reduced motion
 
-`src/core/motion.css` is one global rule for `prefers-reduced-motion: reduce`: transitions and animations
-drop to ~0 (not removed, so anything waiting for them to end still gets its event) and CSS smooth scrolling is off.
-The jump highlight (landing on a referenced block) becomes a plain highlight held for the same 1.5 s.
+`src/core/motion.css` is one global rule for `prefers-reduced-motion: reduce`: transitions and animations are switched
+off (`none`) and CSS smooth scrolling is off. Off, not "shortened to 0.01 ms" (the common recipe): the default
+`transition-property` is `all`, so a 0.01 ms duration on every element turns every style change into a transition, the
+computed style and layout lag one frame behind each class change, and code that measures right after a change (the book
+measuring its page area after a side panel opens) reads the old size. Nothing in the app waits for `transitionend` or
+`animationend`, so nothing needs those events. The jump highlight (landing on a referenced block) becomes a plain
+highlight held for the same moment.
 Scrolling that JavaScript starts uses `scrollBehavior()` from `src/core/motion.js` ('auto' when motion is reduced).
