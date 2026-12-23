@@ -36,12 +36,13 @@ test.beforeEach(async ({ page }) => {
     await page.addInitScript(id => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify([id])); sessionStorage.setItem('seededRead', '1'); } }, lokaNote.id);
 });
 
-/** The book re-measures its pages 150 ms after a layout change (book-view.js, scheduleResync). Playwright treats two
- *  identical captures 100 ms apart as "stable", so without this wait it can photograph the page before the re-measure. */
-const RELAYOUT_MS = 400;
+/**
+ * The screenshot, with the mouse parked in a corner first. The pointer is left wherever the last click was, and when the
+ * layout changes under it (the panel opens, the book goes to one page) Chromium re-checks what is hovered on a timer,
+ * so a tick or a card could be drawn hovered or not depending on how busy the machine was.
+ */
 async function shoot(page, name) {
     await page.mouse.move(2, page.viewportSize().height - 2);
-    await page.waitForTimeout(RELAYOUT_MS);
     await expect(page).toHaveScreenshot(name, SHOT);
 }
 
@@ -66,24 +67,38 @@ async function tickInScroll(page) {
 }
 
 /**
- * Waits until the book has re-measured its pages for the room it now has (after the panel opens or closes).
- * book-view.js does that 150 ms after a layout change (one pass after a burst of resizes), so right after the click the
- * OLD layout is still on screen: for the one-page case, the two-page spread squeezed into the one-page space and cut off
- * at the edges. That picture is "stable" too (two identical shots 100 ms apart), so on a slow machine the screenshot
- * caught it and the test flaked, and a baseline written by such a run holds the broken layout. The page numbers cannot
- * tell the two apart (the right one is hidden by CSS at once, the left one is already a digit). What does: when the book
- * has re-measured, renderCurrentSpread() has set the pages' offset to a whole number of page-area widths; the offset left
- * over from the old width is not one.
+ * Waits until the book has finished laying out and the block the test jumped to (the Deva Moodhata block) is on the
+ * pages that are showing, and has stopped moving. The book settles in steps: it re-measures 150 ms after a layout
+ * change (book-view.js, scheduleResync), and the text fit and the fonts can move cards again after that. Until it is
+ * done the screen can show the OLD layout (a two-page spread cut off at the edges, or the pages of an earlier spread),
+ * and that picture is "stable" too (two identical shots 100 ms apart), so a screenshot taken too early fails, and a
+ * baseline written by such a run holds the broken layout. A fixed pause only moves the odds, so this checks the thing
+ * itself: the block's middle lies inside the page area, and its place is the same 250 ms later.
+ * If the book never gets there, the test fails here with this message instead of in a picture diff: that would be a
+ * real layout bug (the book left on the wrong page), not a flaky screenshot.
  */
-async function bookSettled(page) {
-    await expect.poll(() => page.evaluate(() => {
-        const spread = document.getElementById('book-spread');
-        const columns = document.getElementById('book-columns');
-        if (!spread || !columns || !spread.clientWidth) return false;
-        const offset = Math.abs(new DOMMatrixReadOnly(getComputedStyle(columns).transform).m41);
-        const whole = Math.round(offset / spread.clientWidth) * spread.clientWidth;
-        return Math.abs(offset - whole) < 1.5;
-    }), { message: 'the book has not re-measured its pages for the room beside the panel', timeout: 5000 }).toBe(true);
+async function bookSettled(page, blockId = devaBlock.id) {
+    await expect.poll(() => page.evaluate(async id => {
+        const read = () => {
+            const spread = document.getElementById('book-spread');
+            const card = document.getElementById(`book-${id}`);
+            if (!spread || !card || !spread.clientWidth) return null;
+            const s = spread.getBoundingClientRect();
+            const r = card.getBoundingClientRect();
+            const middle = (r.left + r.right) / 2;
+            return { inside: middle > s.left && middle < s.right, where: [s.left, s.width, r.left, r.top, r.width, r.height].map(Math.round).join() };
+        };
+        const before = read();
+        await new Promise(done => setTimeout(done, 250));
+        const after = read();
+        return !!before && !!after && before.inside && after.inside && before.where === after.where;
+    }, blockId), { message: 'the book has not settled on the block it jumped to', timeout: 5000 }).toBe(true);
+}
+
+/** A screenshot of the book once it has settled (see bookSettled). */
+async function shootBook(page, name) {
+    await bookSettled(page);
+    await shoot(page, name);
 }
 
 /** Opens the book at the page that holds the Deva Moodhata block (not the cover), then ticks it. */
@@ -139,7 +154,7 @@ test('book view, 1600px wide: two pages beside the panel; the nudge stands above
     const nudge = await page.locator('#study-nudge').boundingBox();
     const nav = await page.locator('.book-nav').boundingBox();
     expect(nudge.y + nudge.height).toBeLessThanOrEqual(nav.y + 1);          // it does not cover the Prev / Next bar
-    await shoot(page, 'study-book-1600-1-nudge-above-bar.png');
+    await shootBook(page, 'study-book-1600-1-nudge-above-bar.png');
 
     await page.locator('#study-nudge .study-nudge-open').click();
     expect(await bodyHas(page, 'panel-push')).toBe(true);
@@ -147,8 +162,7 @@ test('book view, 1600px wide: two pages beside the panel; the nudge stands above
     const spread = await page.locator('#book-spread').boundingBox();
     const drawer = await page.locator('#study-drawer').boundingBox();
     expect(spread.x + spread.width).toBeLessThanOrEqual(drawer.x);          // the pages are not under the panel
-    await bookSettled(page);
-    await shoot(page, 'study-book-1600-2-two-pages-beside-panel.png');
+    await shootBook(page, 'study-book-1600-2-two-pages-beside-panel.png');
 });
 
 test('book view, 1280px wide: one page beside the panel, and two again when it closes', async ({ page }) => {
@@ -159,8 +173,7 @@ test('book view, 1280px wide: one page beside the panel, and two again when it c
     expect(await bodyHas(page, 'panel-single')).toBe(true);                 // 860px left: one page, not two cramped ones
     await expect(page.locator('#book-page-num-right')).toBeHidden();         // one page: no second page number
     await expect(page.locator('#book-page-num-left')).toHaveText(/^\d+$/);   // and not the cover
-    await bookSettled(page);                                                // the pages are re-measured: one whole page, not the old spread cut off
-    await shoot(page, 'study-book-1280-1-one-page-beside-panel.png');
+    await shootBook(page, 'study-book-1280-1-one-page-beside-panel.png');   // after the pages are re-measured: one whole page, not the old spread cut off
     await page.locator('#study-drawer .ai-close').click();
     expect(await bodyHas(page, 'panel-single')).toBe(false);
     await expect(page.locator('#book-page-num-right')).toHaveText(/^\d+$/);  // the spread is back, on the same content
