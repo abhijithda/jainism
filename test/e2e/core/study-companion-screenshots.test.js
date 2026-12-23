@@ -36,13 +36,12 @@ test.beforeEach(async ({ page }) => {
     await page.addInitScript(id => { if (!sessionStorage.getItem('seededRead')) { localStorage.setItem('readBlocks', JSON.stringify([id])); sessionStorage.setItem('seededRead', '1'); } }, lokaNote.id);
 });
 
-/**
- * The screenshot, with the mouse parked in a corner first. The pointer is left wherever the last click was, and when the
- * layout changes under it (the panel opens, the book goes to one page) Chromium re-checks what is hovered on a timer,
- * so a tick or a card could be drawn hovered or not depending on how busy the machine was.
- */
+/** The book re-measures its pages 150 ms after a layout change (book-view.js, scheduleResync). Playwright treats two
+ *  identical captures 100 ms apart as "stable", so without this wait it can photograph the page before the re-measure. */
+const RELAYOUT_MS = 400;
 async function shoot(page, name) {
     await page.mouse.move(2, page.viewportSize().height - 2);
+    await page.waitForTimeout(RELAYOUT_MS);
     await expect(page).toHaveScreenshot(name, SHOT);
 }
 
