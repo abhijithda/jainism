@@ -3164,8 +3164,8 @@
         "type": "paragraph",
         "content": {
           "kn": [
-            "ಒಬ್ಬ ಮುನಿಗಳು ಊರಿಗೆ ಬಂದಾಗ ಒಂದು ರೀತಿಯಲ್ಲಿ ಹೇಳುತ್ತಾರೆ, ಮತ್ತೆ ಬೇರೆ ಮುನಿಗಳು ಬಂದಾಗ ಅದರ ವಿರುದ್ಧ ಹೇಳುತ್ತಾರೆ.",
-            "ಹೀಗಿರುವಾಗ ನಾವು ಶ್ರಾವಕರು ಹಾಗು ಸಮಾಜದವರು ಏನು ಮಾಡಬೇಕು?"
+            "ಒಬ್ಬರು ಮುನಿಗಳು ಊರಿಗೆ ಬಂದಾಗ ಒಂದು ರೀತಿಯಲ್ಲಿ ಹೇಳುತ್ತಾರೆ, ಮತ್ತೊಬ್ಬರು ಮುನಿಗಳು ಬಂದಾಗ ಅದರ ವಿರುದ್ಧ ಹೇಳುತ್ತಾರೆ.",
+            "ಹೀಗಿರುವಾಗ ನಾವು ಶ್ರಾವಕರು ಹಾಗೂ ಸಮಾಜದವರು ಏನು ಮಾಡಬೇಕು?"
           ],
           "en": []
         },
@@ -3872,6 +3872,103 @@
           }
         ],
         "images": []
+      }
+    ]
+  },
+  {
+    "id": "",
+    "type": "question",
+    "timestamp": "2026-12-22T11:08:00Z",
+    "references": [
+      "wzjhuf"
+    ],
+    "blocks": [
+      {
+        "id": "",
+        "num": 1,
+        "type": "paragraph",
+        "content": {
+          "kn": [
+            "ಆದರೆ ಶಾಸ್ತ್ರಗಳಲ್ಲಿ ಪರಸ್ಪರ ವಿರೋಧ ಇದ್ದಾಗ ಏನು ಮಾಡಬೇಕು?"
+          ],
+          "en": [
+            "But what should be done when there are contradictions in the shastras?"
+          ]
+        },
+        "tags": [
+          "Shastra",
+          "Agama"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "",
+    "type": "answer",
+    "timestamp": "2026-12-22T11:15:00Z",
+    "references": [
+      ""
+    ],
+    "blocks": [
+      {
+        "id": "",
+        "num": 1,
+        "type": "paragraph",
+        "content": {
+          "kn": [
+            "ಕ್ಷುಲ್ಲಕ ಮುನಿ ಧ್ಯಾನಸಾಗರರು: ಯಾವ ಆಚಾರ್ಯರೂ ಪರಸ್ಪರ ವಿರುದ್ಧವಾಗಿ ಬರೆದಿಲ್ಲ. ಆದರೆ ಕೆಲವು ಜನರು ತಮ್ಮ ಮನಸ್ಸಿಗೆ ಬೇಕಾದಂತೆ ಅನುವಾದಿಸಿದ್ದಾರೆ / ಬರೆದಿದ್ದಾರೆ; ತಮಗೆ ಏನು ಸರಿ ಎನಿಸಿದೆಯೋ ಅದನ್ನು ಬರೆಸಿದ್ದಾರೆ. ಮೇಲೆ ಸಂಸ್ಕೃತ ಶ್ಲೋಕವನ್ನು ಬರೆದು, ಅದರ ಶಬ್ದಾರ್ಥವನ್ನು ಸಾಮಾನ್ಯವಾಗಿ ಸರಿಯಾಗಿಯೇ ಕೊಟ್ಟಿರುತ್ತಾರೆ. ಆದರೆ ಭಾವಾರ್ಥದಲ್ಲಿ, ಶ್ಲೋಕದ ವಿರುದ್ಧವಾಗಿ ತಮ್ಮ ಮನಸ್ಸಿಗೆ ಬಂದಂತೆ ಬರೆದಿದ್ದಾರೆ. ಇದನ್ನು ಓದಿ ಎಷ್ಟೋ ಜನ ಸಾಧುಗಳು ಕೂಡ ಅದನ್ನೇ ನಂಬಿದ್ದಾರೆ. ಅದಕ್ಕಾಗಿಯೇ ನಮ್ಮ ಆಚಾರ್ಯರು (ಆಚಾರ್ಯ ವಿದ್ಯಾಸಾಗರರು) ಯಾವಾಗಲೂ ಕೇವಲ ಸಂಸ್ಕೃತದಲ್ಲಿರುವ ಮೂಲ ಶ್ಲೋಕಗಳನ್ನು ಮಾತ್ರ ಓದುತ್ತಾರೆ, ಭಾವಾರ್ಥಗಳನ್ನು ಓದುವುದಿಲ್ಲ ಎಂದು ತಿಳಿಸಿದ್ದಾರೆ."
+          ],
+          "en": [
+            "Kshullaka Muni Dhyanasagar: No Acharya has ever written contradictorily. But some people have translated/written according to their own mind; they have written what they thought was correct. They usually write the Sanskrit shloka above and give its word-to-word meaning correctly. But in the commentary, however, they have written according to their mind against the shloka. Many saints have also believed it after reading this. That is why our Acharyas (Acharya Vidyasagar) have always stated that they only read the original shlokas in Sanskrit and do not read the meanings."
+          ]
+        },
+        "tags": [
+          "Shastra",
+          "Agama"
+        ]
+      },
+      {
+        "id": "",
+        "num": 2,
+        "type": "paragraph",
+        "content": {
+          "kn": [
+            "ಆಚಾರ್ಯ ವಿದ್ಯಾಸಾಗರರು: ಅದು ಆಗಮಕ್ಕೆ ಸಂಪೂರ್ಣವಾಗಿ ವಿರುದ್ಧವಾಗಿ ನಡೆಯುತ್ತಿದೆ. ಅಂತಹವರು ಹಿಂದಿಯನ್ನೆಲ್ಲಾ ಮರೆತು, ಸಂಸ್ಕೃತ ಕಲಿಯಲು ಸ್ವಲ್ಪ ಪ್ರಯತ್ನ ಮಾಡಬೇಕು. ಸ್ವಲ್ಪ ಎಂದರೆ ನಾಲ್ಕೈದು ದಿನಗಳಲ್ಲಿ ಬಂದುಬಿಡುತ್ತದೆ ಎಂದಲ್ಲ; ಏಳೆಂಟು ವರ್ಷಗಳು ಬೇಕಾಗಬಹುದು. ಅಷ್ಟಾಧ್ಯಾಯಿ ಪೂರ್ಣವಾಗಲಿ, ಜೈನೇಂದ್ರ ವ್ಯಾಕರಣ ಪೂರ್ಣವಾಗಲಿ, ಅಥವಾ ಸ್ವಲ್ಪ ಕಡಿಮೆ ಪ್ರಯತ್ನ ಮಾಡಲು ಬಯಸಿದರೆ ಕಾತಂತ್ರ ರೂಪಮಾಲಾವನ್ನು ಅಭ್ಯಾಸ ಮಾಡಬಹುದು. ಆದರೆ ಅದಿಲ್ಲದೆ ಈ ಮೂರರ ರಹಸ್ಯವು ಮೂರು ಕಾಲದಲ್ಲೂ ಅರ್ಥವಾಗುವುದಿಲ್ಲ. ಹಿಂದಿ ಓದಿಕೊಂಡು ಮೋಕ್ಷ ಮಾರ್ಗವನ್ನು ಮನೆಯಲ್ಲಿಯೇ ನಿರ್ಮಿಸಿಕೊಳ್ಳಲು ಬಯಸುವ ವ್ಯಕ್ತಿ ಎಷ್ಟು ಅಂಧಕಾರದಲ್ಲಿರುತ್ತಾನೆ ಎಂಬುದನ್ನು ನೀವೇ ಯೋಚಿಸಿ. ಆದರೂ ಅವನು ಅಂಧಕಾರದಲ್ಲಿ ಬೆಳಕನ್ನು ನೋಡುವ ಪ್ರಯತ್ನ ಮಾಡುತ್ತಿದ್ದಾನೆ."
+          ],
+          "en": [
+            "Acharya Vidyasagar: It is completely contrary to the Agama. Such people should forget all Hindi and practice learning Sanskrit. By 'practice,' it does not mean it will be mastered in four or five days; it may take seven or eight years. Whether completing Ashtadhyayi, Jainendra Vyakarana, or if one wishes to make a slightly lesser effort, one can practice the Katantara Rupamala. But without this, the mystery of the three will not be understood in all three times. Think about how much darkness a person who wants to construct the path to liberation at home by reading Hindi is in. Yet he is trying to see the light in the darkness."
+          ]
+        },
+        "tags": [
+          "Shastra",
+          "Agama"
+        ],      
+        "videos": [
+          {
+            "url": "https://youtu.be/ZM8B1X3Xf-4?si=YyvKHMr0lwP_bRd1&t=188",
+            "youtubeId": "ZM8B1X3Xf-4"
+          }
+        ],
+        "images": []
+      },
+      {
+        "id": "",
+        "num": 3,
+        "type": "paragraph",
+        "content": {
+          "kn": [
+            "ಆಚಾರ್ಯ ಕುಂದಕುಂದ ಸ್ವಾಮಿಗಳು: ಪ್ರವಚನಸಾರದಲ್ಲಿ \"ಆಗಮ ಚಕ್ಖು ಸಾಹೂ\" ಎಂದು ತಿಳಿಸಿದ್ದಾರೆ.",
+            "ಅಂದರೆ, ತಮ್ಮ ಸ್ವಂತ ಊಹೆ ಅಥವಾ ಬಾಹ್ಯ ಇಂದ್ರಿಯಗಳ ಮೇಲೆ ಮಾತ್ರ ಅವಲಂಬಿತರಾಗದೆ, ಶಾಸ್ತ್ರವನ್ನೇ (ಆಗಮವನ್ನೇ) ತಮ್ಮ ಕಣ್ಣುಗಳಂತೆ ಇಟ್ಟುಕೊಂಡು ಸರಿ-ತಪ್ಪುಗಳನ್ನು ನೋಡಿ, ಅದರಂತೆಯೇ ಆಚರಣೆ ಮಾಡಬೇಕು ಎಂಬುದು ಇದರ ಭಾವಾರ್ಥ."
+          ],
+          "en": [
+            "Acharya Kundakunda Swami: In the Pravachanasara, he has stated \"Agama Chakkhu Sahoo.\"",
+            "This means that one should not rely solely on their own imagination or external senses, but should regard the scriptures (Agama) as their own eyes, discern right and wrong accordingly, and practice accordingly."
+          ]
+        },
+        "tags": [
+          "Shastra",
+          "Agama"
+        ]        
       }
     ]
   }
