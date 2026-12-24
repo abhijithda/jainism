@@ -3167,7 +3167,10 @@
             "ಒಬ್ಬರು ಮುನಿಗಳು ಊರಿಗೆ ಬಂದಾಗ ಒಂದು ರೀತಿಯಲ್ಲಿ ಹೇಳುತ್ತಾರೆ, ಮತ್ತೊಬ್ಬರು ಮುನಿಗಳು ಬಂದಾಗ ಅದರ ವಿರುದ್ಧ ಹೇಳುತ್ತಾರೆ.",
             "ಹೀಗಿರುವಾಗ ನಾವು ಶ್ರಾವಕರು ಹಾಗೂ ಸಮಾಜದವರು ಏನು ಮಾಡಬೇಕು?"
           ],
-          "en": []
+          "en": [
+            "When sadhus come to the village, one say something, while another says the opposite.",
+            "In such cases, what should the devotees and society do?"
+          ]
         },
         "tags": [
           "Sadhu",
@@ -3194,7 +3197,9 @@
           "kn": [
             "ಯಾವುದು ಶಾಸ್ತ್ರದಲ್ಲಿ ಇರುವುದೋ ಅದನ್ನೇ ಮನ್ನಿಸಬೇಕು / ಅದೇ ಕಲ್ಯಾಣಕಾರಿ."
           ],
-          "en": []
+          "en": [
+            "One should follow what is in the shastra."
+          ]
         },
         "tags": [
           "Shastra",
@@ -3216,7 +3221,9 @@
           "kn": [
             "ವಿಶೇಷ ಸೂಚನೆ: ಸಾಧುಗಳ ಜೊತೆ ವಿವಾದ ಮಾಡಬೇಡಿ ಏಕೆಂದರೆ ಅವರು ದೊಡ್ಡವರು ಎಂದು ಮತ್ತೊಂದೆಡೆ ತಿಳಿಸಿದ್ದಾರೆ."
           ],
-          "en": []
+          "en": [
+            "Special note: In another video it is said, do not argue with sadhus as they are senior."
+          ]
         },
         "tags": [
           "Sadhu",
@@ -3243,7 +3250,9 @@
             "ಭಗವಂತರ ಪ್ರತಿಮೆಯಲ್ಲಿ ಅಥವಾ ಭಗವಂತರ ಪೀಠದಲ್ಲಿ ದೇವತೆಗಳ ಪ್ರತಿಮೆಗಳು ಇದ್ದರೆ, ಅಭಿಷೇಕ ಮಾಡಿದಾಗ, ಗಂಧೋಧಕ (ಪ್ರಸಾದ) ಅಸಂಯಮಿ ದೇವತೆಗಳ ಪ್ರಸಾದ ಮಿಶ್ರವಾಗಿ ಅದು ದೂಷಿತವಾಗುವುದಿಲ್ಲವೇ?",
             "ಅಥವಾ ಅದರ ಶಕ್ತಿ (ಪವ‌ರ್) ಕಡಿಮೆ ಆಗುವುದಲ್ಲವೇ? ಆ ಪ್ರಸಾದ ನಾವು ತೆಗೆದು ಕೊಳ್ಳಬಹುದೇ?"
           ],
-          "en": []
+          "en": [
+            "When other deities are present in Bhagawan's idol or in the same pedastal, doing abhisheka mixes asayami devatas prasada, so doesn't it spoil the prasada? Or, Does it reduce the power? Can we take that prasada?",
+          ]
         },
         "tags": [
           "Gandhodhaka",
@@ -3295,7 +3304,11 @@
             "ಆಚಾರ್ಯ ಶಾಂತಿ ಸಾಗರರು ಆಗಿನ ಕಾಲದಲ್ಲಿ ಜೈನರ ಮನೆಯಲ್ಲಿದ್ದ ಬೇರೆ ದೇವತೆಗಳ ಬಿಂಬಗಳನ್ನು ಕೆರೆ ನದಿಗಳಲ್ಲಿ ವಿಸರ್ಜನೆ ಮಾಡಿಸಿದರು.",
             "ಅಂತಹ ಮಹಾನ್ ಆಚಾರ್ಯರು ಜೈನ ದೇವತೆಗಳ ಪೂಜೆ ಅಭಿಷೇಕ ತಾವೇ ಸ್ವತಃ ನೋಡುತ್ತಿದ್ದರು. ಆಚಾರ್ಯ ಶಾಂತಿ ಸಾಗರರ ಮುಂದೆ ತೀರ್ಥಂಕರರ ಹಾಗು ಪದ್ಮಾವತಿ ದೇವಿಯ ಅಭಿಷೇಕ ಒಂದೇ ಪೀಠದಲ್ಲಿ ನಡೆಯುತ್ತಿರುವುದು:"
           ],
-          "en": []
+          "en": [
+            "Example: ",
+            "In those days, Acharya Shantisagar had the idols of other deities from Jains' homes immersed in lakes and rivers.",
+            "Such a great Acharya personally witnessed the puja and abhisheka of Jain deities. Before Acharya Shantisagar, the abhisheka of the Tirthankaras and Goddess Padmavati taking place on the same pedestal:"
+          ]
         },
         "tags": [
           "Shantisagar",
@@ -3876,15 +3889,15 @@
     ]
   },
   {
-    "id": "",
+    "id": "gf6d3d",
     "type": "question",
     "timestamp": "2026-12-22T11:08:00Z",
     "references": [
-      "wzjhuf"
+      "nv5uaj"
     ],
     "blocks": [
       {
-        "id": "",
+        "id": "tb9fkm",
         "num": 1,
         "type": "paragraph",
         "content": {
@@ -3903,23 +3916,25 @@
     ]
   },
   {
-    "id": "",
+    "id": "h7rb2g",
     "type": "answer",
     "timestamp": "2026-12-22T11:15:00Z",
     "references": [
-      ""
+      "gf6d3d"
     ],
     "blocks": [
       {
-        "id": "",
+        "id": "xfu8fg",
         "num": 1,
         "type": "paragraph",
         "content": {
           "kn": [
-            "ಕ್ಷುಲ್ಲಕ ಮುನಿ ಧ್ಯಾನಸಾಗರರು: ಯಾವ ಆಚಾರ್ಯರೂ ಪರಸ್ಪರ ವಿರುದ್ಧವಾಗಿ ಬರೆದಿಲ್ಲ. ಆದರೆ ಕೆಲವು ಜನರು ತಮ್ಮ ಮನಸ್ಸಿಗೆ ಬೇಕಾದಂತೆ ಅನುವಾದಿಸಿದ್ದಾರೆ / ಬರೆದಿದ್ದಾರೆ; ತಮಗೆ ಏನು ಸರಿ ಎನಿಸಿದೆಯೋ ಅದನ್ನು ಬರೆಸಿದ್ದಾರೆ. ಮೇಲೆ ಸಂಸ್ಕೃತ ಶ್ಲೋಕವನ್ನು ಬರೆದು, ಅದರ ಶಬ್ದಾರ್ಥವನ್ನು ಸಾಮಾನ್ಯವಾಗಿ ಸರಿಯಾಗಿಯೇ ಕೊಟ್ಟಿರುತ್ತಾರೆ. ಆದರೆ ಭಾವಾರ್ಥದಲ್ಲಿ, ಶ್ಲೋಕದ ವಿರುದ್ಧವಾಗಿ ತಮ್ಮ ಮನಸ್ಸಿಗೆ ಬಂದಂತೆ ಬರೆದಿದ್ದಾರೆ. ಇದನ್ನು ಓದಿ ಎಷ್ಟೋ ಜನ ಸಾಧುಗಳು ಕೂಡ ಅದನ್ನೇ ನಂಬಿದ್ದಾರೆ. ಅದಕ್ಕಾಗಿಯೇ ನಮ್ಮ ಆಚಾರ್ಯರು (ಆಚಾರ್ಯ ವಿದ್ಯಾಸಾಗರರು) ಯಾವಾಗಲೂ ಕೇವಲ ಸಂಸ್ಕೃತದಲ್ಲಿರುವ ಮೂಲ ಶ್ಲೋಕಗಳನ್ನು ಮಾತ್ರ ಓದುತ್ತಾರೆ, ಭಾವಾರ್ಥಗಳನ್ನು ಓದುವುದಿಲ್ಲ ಎಂದು ತಿಳಿಸಿದ್ದಾರೆ."
+            "ಕ್ಷುಲ್ಲಕ ಮುನಿ ಧ್ಯಾನಸಾಗರರು: ಯಾವ ಆಚಾರ್ಯರೂ ಪರಸ್ಪರ ವಿರುದ್ಧವಾಗಿ ಬರೆದಿಲ್ಲ.",
+            "ಆದರೆ ಕೆಲವು ಜನರು ತಮ್ಮ ಮನಸ್ಸಿಗೆ ಬೇಕಾದಂತೆ ಅನುವಾದಿಸಿದ್ದಾರೆ / ಬರೆದಿದ್ದಾರೆ; ತಮಗೆ ಏನು ಸರಿ ಎನಿಸಿದೆಯೋ ಅದನ್ನು ಬರೆಸಿದ್ದಾರೆ. ಮೇಲೆ ಸಂಸ್ಕೃತ ಶ್ಲೋಕವನ್ನು ಬರೆದು, ಅದರ ಶಬ್ದಾರ್ಥವನ್ನು ಸಾಮಾನ್ಯವಾಗಿ ಸರಿಯಾಗಿಯೇ ಕೊಟ್ಟಿರುತ್ತಾರೆ. ಆದರೆ ಭಾವಾರ್ಥದಲ್ಲಿ, ಶ್ಲೋಕದ ವಿರುದ್ಧವಾಗಿ ತಮ್ಮ ಮನಸ್ಸಿಗೆ ಬಂದಂತೆ ಬರೆದಿದ್ದಾರೆ/ಬರೆಸಿದ್ದಾರೆ. ಇದನ್ನು ಓದಿ ಎಷ್ಟೋ ಜನ ಸಾಧುಗಳು ಕೂಡ ಅದನ್ನೇ ನಂಬಿದ್ದಾರೆ. ಅದಕ್ಕಾಗಿಯೇ ನಮ್ಮ ಆಚಾರ್ಯರು (ಆಚಾರ್ಯ ವಿದ್ಯಾಸಾಗರರು) ಯಾವಾಗಲೂ ಕೇವಲ ಸಂಸ್ಕೃತದಲ್ಲಿರುವ ಮೂಲ ಶ್ಲೋಕಗಳನ್ನು ಮಾತ್ರ ಓದುತ್ತಾರೆ, ಭಾವಾರ್ಥಗಳನ್ನು ಓದುವುದಿಲ್ಲ ಎಂದು ತಿಳಿಸಿದ್ದಾರೆ."
           ],
           "en": [
-            "Kshullaka Muni Dhyanasagar: No Acharya has ever written contradictorily. But some people have translated/written according to their own mind; they have written what they thought was correct. They usually write the Sanskrit shloka above and give its word-to-word meaning correctly. But in the commentary, however, they have written according to their mind against the shloka. Many saints have also believed it after reading this. That is why our Acharyas (Acharya Vidyasagar) have always stated that they only read the original shlokas in Sanskrit and do not read the meanings."
+            "Kshullaka Muni Dhyanasagar: No Acharya has ever written contradictorily.",
+            "But some people have translated/written according to their own mind; they have written what they thought was correct. They usually write the Sanskrit shloka above and give its word-to-word meaning correctly. In the commentary, however, they have (or got it) written according to their mind against the shloka. Even many sadhus have believed the same after reading these. That is why our Acharyas (Acharya Vidyasagar) have always read only the original shlokas in Sanskrit and do not read the commentaries/purports."
           ]
         },
         "tags": [
@@ -3928,7 +3943,7 @@
         ]
       },
       {
-        "id": "",
+        "id": "cpqwbj",
         "num": 2,
         "type": "paragraph",
         "content": {
@@ -3936,13 +3951,13 @@
             "ಆಚಾರ್ಯ ವಿದ್ಯಾಸಾಗರರು: ಅದು ಆಗಮಕ್ಕೆ ಸಂಪೂರ್ಣವಾಗಿ ವಿರುದ್ಧವಾಗಿ ನಡೆಯುತ್ತಿದೆ. ಅಂತಹವರು ಹಿಂದಿಯನ್ನೆಲ್ಲಾ ಮರೆತು, ಸಂಸ್ಕೃತ ಕಲಿಯಲು ಸ್ವಲ್ಪ ಪ್ರಯತ್ನ ಮಾಡಬೇಕು. ಸ್ವಲ್ಪ ಎಂದರೆ ನಾಲ್ಕೈದು ದಿನಗಳಲ್ಲಿ ಬಂದುಬಿಡುತ್ತದೆ ಎಂದಲ್ಲ; ಏಳೆಂಟು ವರ್ಷಗಳು ಬೇಕಾಗಬಹುದು. ಅಷ್ಟಾಧ್ಯಾಯಿ ಪೂರ್ಣವಾಗಲಿ, ಜೈನೇಂದ್ರ ವ್ಯಾಕರಣ ಪೂರ್ಣವಾಗಲಿ, ಅಥವಾ ಸ್ವಲ್ಪ ಕಡಿಮೆ ಪ್ರಯತ್ನ ಮಾಡಲು ಬಯಸಿದರೆ ಕಾತಂತ್ರ ರೂಪಮಾಲಾವನ್ನು ಅಭ್ಯಾಸ ಮಾಡಬಹುದು. ಆದರೆ ಅದಿಲ್ಲದೆ ಈ ಮೂರರ ರಹಸ್ಯವು ಮೂರು ಕಾಲದಲ್ಲೂ ಅರ್ಥವಾಗುವುದಿಲ್ಲ. ಹಿಂದಿ ಓದಿಕೊಂಡು ಮೋಕ್ಷ ಮಾರ್ಗವನ್ನು ಮನೆಯಲ್ಲಿಯೇ ನಿರ್ಮಿಸಿಕೊಳ್ಳಲು ಬಯಸುವ ವ್ಯಕ್ತಿ ಎಷ್ಟು ಅಂಧಕಾರದಲ್ಲಿರುತ್ತಾನೆ ಎಂಬುದನ್ನು ನೀವೇ ಯೋಚಿಸಿ. ಆದರೂ ಅವನು ಅಂಧಕಾರದಲ್ಲಿ ಬೆಳಕನ್ನು ನೋಡುವ ಪ್ರಯತ್ನ ಮಾಡುತ್ತಿದ್ದಾನೆ."
           ],
           "en": [
-            "Acharya Vidyasagar: It is completely contrary to the Agama. Such people should forget all Hindi and practice learning Sanskrit. By 'practice,' it does not mean it will be mastered in four or five days; it may take seven or eight years. Whether completing Ashtadhyayi, Jainendra Vyakarana, or if one wishes to make a slightly lesser effort, one can practice the Katantara Rupamala. But without this, the mystery of the three will not be understood in all three times. Think about how much darkness a person who wants to construct the path to liberation at home by reading Hindi is in. Yet he is trying to see the light in the darkness."
+            "Acharya Vidyasagar: It is completely contrary to the Agama. Such people should forget all Hindi and try a little learning Sanskrit. By 'a little,' it does not mean it will be mastered in four or five days; it may take seven or eight years. Whether completing Ashtadhyayi, Jainendra Vyakarana, or if one wishes to make a slightly lesser effort, one can practice the Katantara Rupamala. But without this, the mystery of the three will not be understood in all three times. Think about how much darkness a person who wants to construct the path to liberation at home by reading Hindi is in. Yet he is trying to see the light in the darkness."
           ]
         },
         "tags": [
           "Shastra",
           "Agama"
-        ],      
+        ],
         "videos": [
           {
             "url": "https://youtu.be/ZM8B1X3Xf-4?si=YyvKHMr0lwP_bRd1&t=188",
@@ -3952,7 +3967,7 @@
         "images": []
       },
       {
-        "id": "",
+        "id": "pkg2h7",
         "num": 3,
         "type": "paragraph",
         "content": {
@@ -3968,7 +3983,7 @@
         "tags": [
           "Shastra",
           "Agama"
-        ]        
+        ]
       }
     ]
   }
