@@ -1,7 +1,9 @@
 name: Update Thumbnails
 
-# Manual only — never runs on push/PR. Trigger it from the Actions tab
-# ("Run workflow"), pick the branch and a delivery mode:
+# Runs by itself when a branch other than main changes assets/data.json or test/data.json:
+# saves the new thumbnails, commits them to that branch and starts CI for the new commit
+# (a push made with the built-in token does not start workflows by itself). Then "git pull".
+# Can also be run by hand (Actions tab, "Run workflow") with a delivery mode:
 #   commit   — saves any new video thumbnails to assets/images/thumbs/ and pushes them
 #              to the branch (and records videos YouTube has no thumbnail for in
 #              assets/images/thumbs/unavailable.json)
@@ -11,6 +13,9 @@ name: Update Thumbnails
 # Run this BEFORE "Update Playwright Snapshots": the screenshot baselines contain
 # the thumbnails. The project is the repository root, so no sub-folder is needed.
 on:
+  push:
+    branches-ignore: [ main ]
+    paths: [ "assets/data.json", "test/data.json" ]
   workflow_dispatch:
     inputs:
       delivery:
@@ -29,6 +34,11 @@ on:
 
 permissions:
   contents: write
+  actions: write
+
+concurrency:
+  group: thumbnails-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   update-thumbnails:
@@ -45,25 +55,37 @@ jobs:
         node-version: 22
 
     - name: 🖼️ Fetch missing video thumbnails
+      shell: bash
       run: |
-        if [ "${{ inputs.retry_unavailable }}" = "true" ]; then
-          node scripts/fetch-thumbs.js --retry-unavailable
-        else
-          node scripts/fetch-thumbs.js
-        fi
+        ARGS=()
+        if [ "${{ inputs.retry_unavailable }}" = "true" ]; then ARGS+=(--retry-unavailable); fi
+        node scripts/fetch-thumbs.js "${ARGS[@]}" | tee "$RUNNER_TEMP/thumbs.log"
+        # a mistyped video id also looks "unavailable", and the data test then passes: make it visible
+        { grep 'no thumbnail on YouTube' "$RUNNER_TEMP/thumbs.log" || true; } | while read -r line; do
+          echo "::warning::${line} Check that the video link is right."
+        done
 
     - name: 💾 Commit thumbnails
-      if: inputs.delivery == 'commit'
+      id: commit
+      if: github.event_name == 'push' || inputs.delivery == 'commit'
       run: |
         git config user.name "github-actions[bot]"
-        git config user.email "github-actions[bot]@users.noreply.github.com"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git add -A assets/images/thumbs
         if git diff --cached --quiet; then
           echo "No thumbnail changes to commit."
         else
           git commit -m "chore: update video thumbnails"
-          git push
+          # the content agent may have pushed to the same branch meanwhile
+          git push || { git pull --rebase && git push; }
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
         fi
+
+    - name: 🧪 Start CI for the new commit
+      if: steps.commit.outputs.pushed == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh workflow run ci.yml --ref "$GITHUB_REF_NAME"
 
     - name: 📦 Upload thumbnails as an artifact for review
       if: inputs.delivery == 'artifact'
