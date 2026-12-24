@@ -3198,7 +3198,7 @@
             "ಯಾವುದು ಶಾಸ್ತ್ರದಲ್ಲಿ ಇರುವುದೋ ಅದನ್ನೇ ಮನ್ನಿಸಬೇಕು / ಅದೇ ಕಲ್ಯಾಣಕಾರಿ."
           ],
           "en": [
-            "One should follow what is in the shastra."
+            "Accept what is in the shastra—that is the path to well-being."
           ]
         },
         "tags": [
@@ -3652,9 +3652,9 @@
             "ಅವರಲ್ಲಿ “ಪಂಚಾಮೃತ\" ಎಂದರೆ ಗಂಗಾಜಲ ಅಂದರೆ ಕೇವಲ ನೀರಿನ ಉಲ್ಲೇಖ ಮಾತ್ರ."
           ],
           "en": [
-            "Many Jain Digambar Acharyas granthas have panchamruta abhisheka in one form or the other.",
-            "Hindu pandits say none of their granthas have panchamruta abhisheka.",
-            "The panchamruta there is referred to as just gangajal i.e., only water."
+            "References to panchamruta abhisheka in various forms are found in the texts composed by Kundakundacharya, Pujyapada, Jinasenacharya, and many other Digambara Acharyas.",
+            "However, as Hindu scholars themselves state, there is no such rite as panchamruta abhisheka in any of their texts.",
+            "In their texts, \"panchamruta\" refers to Gangajal—that is, merely a reference to water."
           ]
         },
         "tags": [
@@ -3892,6 +3892,7 @@
   {
     "id": "gf6d3d",
     "type": "question",
+    "num": 29,
     "timestamp": "2026-12-22T11:08:00Z",
     "references": [
       "nv5uaj"
