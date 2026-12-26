@@ -44,8 +44,8 @@ body[data-paper-size="a3"] #scroll-container {
     padding-left: 0 !important;
     margin: 20px 0;
     border-radius: 8px;
-    border: 1px solid #e0e0e0;
-    background-color: #fff;
+    border: 1px solid var(--line);
+    background-color: var(--surface);
     box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
     width: 100%;
     display: flex;
@@ -123,7 +123,7 @@ body[data-paper-size="a3"] #scroll-container {
 .title-style-text-rule {
     width: 32px;
     height: 2px;
-    background: #607d8b;
+    background: var(--bar-img);
 }
 
 .title-style-text-line {
@@ -132,18 +132,18 @@ body[data-paper-size="a3"] #scroll-container {
 
 .title-style-text-line.lang-kn {
     font-size: calc(28px * var(--font-scale));
-    color: #111;
+    color: var(--ink);
 }
 
 .title-style-text-line.lang-en {
     font-size: calc(20px * var(--font-scale));
-    color: #555;
+    color: var(--ink-2);
 }
 
 /* Devanagari at the Kannada size (it reads smaller than Latin at the same px), in the second-language colour. */
 .title-style-text-line.lang-hi {
     font-size: calc(24px * var(--font-scale));
-    color: #555;
+    color: var(--ink-2);
 }
 
 /* A content-less insert (no image, no text) — the "blank page" case.
@@ -259,7 +259,7 @@ body[data-paper-size="a3"] #scroll-container {
 
 .col-en p,
 .col-hi p {
-    color: #555;
+    color: var(--ink-2);
 }
 
 /* --- EXCERPT CONTAINER --- */
@@ -306,7 +306,7 @@ body[data-paper-size="a3"] #scroll-container {
     font-size: calc(10px * var(--font-scale)) !important;
     font-family: monospace;
     font-weight: bold;
-    color: #0066cc !important;
+    color: var(--link) !important;
     line-height: 1.1 !important;
     cursor: pointer !important;
 }
@@ -314,7 +314,7 @@ body[data-paper-size="a3"] #scroll-container {
 .excerpt-row .block-id::before {
     content: "Ref: ";
     font-weight: normal;
-    color: #999;
+    color: var(--faint);
     font-size: calc(8px * var(--font-scale));
     display: block;
     line-height: 1;
@@ -354,7 +354,7 @@ body[data-paper-size="a3"] #scroll-container {
     padding: 0 !important;
     font-size: calc(11px * var(--font-scale)) !important;
     line-height: 1.3 !important;
-    color: #444 !important;
+    color: var(--ink-2) !important;
     white-space: nowrap !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
@@ -412,7 +412,7 @@ body[data-paper-size="a3"] #scroll-container {
     }
 
     .excerpt-row .block-id {
-        color: #333 !important;
+        color: var(--ink) !important;
         cursor: default !important;
     }
 
@@ -466,9 +466,9 @@ body[data-paper-size="a3"] #scroll-container {
        so it is continuous down the whole card and ends where the content
        ends. background-clip keeps a row's own fill (strip grey, shloka,
        note, mantra) out of the transparent borders. */
-    .card.question { --bar: #d32f2f; }
-    .card.answer   { --bar: #4caf50; }
-    .card.images   { --bar: #607d8b; }
+    .card.question { --bar: var(--bar-q); }
+    .card.answer   { --bar: var(--bar-a); }
+    .card.images   { --bar: var(--bar-img); }
 
     /* Block flow, not the screen's flex layout, for the container, cards and
        Ref strips: break-after: avoid on the strip is only honoured between
@@ -695,11 +695,11 @@ body[data-paper-size="a3"] #scroll-container {
         font-size: calc(16px * var(--font-scale));   /* same as the body text */
         line-height: var(--id-h);
         font-weight: bold;
-        color: #444;
+        color: var(--ink-2);
     }
 
     .block-row.mantra:not(.excerpt-row) > .block-id {
-        color: #1a1a1a;
+        color: var(--ink);
     }
 
     /* A standalone photo used to sit beside the id, so media.css gave it a 10px top
@@ -727,7 +727,7 @@ body[data-paper-size="a3"] #scroll-container {
     .block-row:not(.excerpt-row) .col-kn ~ .col-en,
     .block-row:not(.excerpt-row) .col-kn ~ .col-hi,
     .block-row:not(.excerpt-row) .col-en ~ .col-hi {
-        border-top: 1px solid #e4dfd4;
+        border-top: 1px solid var(--paper-line);
         padding-top: 6px;
     }
 }
@@ -753,11 +753,11 @@ body[data-paper-size="a3"] #scroll-container {
         font-size: 16px;               /* layout units, same as the body text */
         line-height: 20px;
         font-weight: bold;
-        color: #444;
+        color: var(--ink-2);
     }
 
     .block-row.mantra:not(.excerpt-row) > .block-id {
-        color: #1a1a1a;
+        color: var(--ink);
     }
 
     .block-row.media-only:not(.excerpt-row):not(.title-style-image-row) {
@@ -767,9 +767,9 @@ body[data-paper-size="a3"] #scroll-container {
 
 /* ── Keyboard mode (core/reading-keys.js): the card that R would mark. Shown only after J, K or R; gone when the mouse is used. ── */
 .block-row.kb-current {
-    outline: 2px solid #7a2e1f;
+    outline: 2px solid var(--brand);
     outline-offset: 3px;
     border-radius: 8px;
-    box-shadow: inset 4px 0 0 #7a2e1f;
+    box-shadow: inset 4px 0 0 var(--brand);
 }
 @media print { .block-row.kb-current { outline: none; box-shadow: none; } }

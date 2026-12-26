@@ -10,20 +10,20 @@
    print (the print rules further down already did this). The type is carried by the
    bar and the small block fills below (shloka, note, mantra), not a tinted card. */
 .card.question {
-    background-color: #fff;
-    border-left: 4px solid #d32f2f;
+    background-color: var(--surface);
+    border-left: 4px solid var(--bar-q);
 }
 .card.answer {
-    background-color: #fff;
-    border-left: 4px solid #4caf50;
+    background-color: var(--surface);
+    border-left: 4px solid var(--bar-a);
 }
 .card.images {
-    background-color: #fff;
-    border-left: 4px solid #607d8b;
+    background-color: var(--surface);
+    border-left: 4px solid var(--bar-img);
 }
 .block-row.mantra {
-    background-color: rgb(249, 126, 3);
-    border-left: 5px solid rgb(255, 0, 0);
+    background-color: var(--mantra);
+    border-left: 5px solid var(--mantra-bar);
 }
 /* The second-language text is mid-grey (#555) everywhere, which is hard to
    read on the saturated orange of a mantra block (and prints as a muddy
@@ -32,15 +32,15 @@
 .block-row.mantra .col-hi p,
 .book-card.mantra .book-lang-line.lang-en,
 .book-card.mantra .book-lang-line.lang-hi {
-    color: #1a0d00;
+    color: var(--mantra-ink);
 }
 .block-row.note {
-    background-color: #fdfaf2;
-    border-left: 5px solid #b38f4f;
+    background-color: var(--paper-2);
+    border-left: 5px solid var(--gold);
 }
 .block-row.shloka {
-    background-color: #fff9c4;
-    border-left: 5px solid #fbc02d;
+    background-color: var(--shloka);
+    border-left: 5px solid var(--shloka-bar);
 }
 
 /* ── Book view ───────────────────────────────────────────────────────────── */
@@ -57,9 +57,9 @@
    an images block inside a question/answer gets no colour of its own
    there either; :not() here makes book view match that instead of letting
    `.images`'s rule silently win the cascade over the real item colour). */
-.book-card.question { border-left-color: #c0392b; }
-.book-card.answer   { border-left-color: #27ae60; }
-.book-card.images:not(.question):not(.answer) { border-left-color: #607d8b; }
+.book-card.question { border-left-color: var(--bar-q); }
+.book-card.answer   { border-left-color: var(--bar-a); }
+.book-card.images:not(.question):not(.answer) { border-left-color: var(--bar-img); }
 
 /* Block type (mantra/note/shloka) is the "inner" colour — scroll
    view's nested `.block-row.X`, one level in from the item card's own
@@ -70,9 +70,9 @@
    same as the two real nested elements do in scroll view, rather than
    one flatly overwriting the other the way a single border-left-color
    would. */
-.book-card.note   { background: #fdfaf2; box-shadow: inset 5px 0 0 0 #b38f4f; }
-.book-card.mantra { background: rgb(249, 126, 3); box-shadow: inset 5px 0 0 0 rgb(255, 0, 0); }
-.book-card.shloka { background: #fffde7; box-shadow: inset 5px 0 0 0 #d4a017; }
+.book-card.note   { background: var(--paper-2); box-shadow: inset 5px 0 0 0 var(--gold); }
+.book-card.mantra { background: var(--mantra); box-shadow: inset 5px 0 0 0 var(--mantra-bar); }
+.book-card.shloka { background: var(--shloka-soft); box-shadow: inset 5px 0 0 0 var(--shloka-bar-soft); }
 
 /* Print keeps the card/block colours (question, answer, shloka, mantra, ...)
    in every view, whether or not the person's print dialog has "Background
@@ -89,7 +89,7 @@
        otherwise also print the app's grey page background (and waste ink). */
     html,
     body {
-        background: #fff !important;
+        background: var(--surface) !important;
     }
 
     /* Item cards (question / answer / images) print white with just their
@@ -100,6 +100,6 @@
     .card.question,
     .card.answer,
     .card.images {
-        background-color: #fff;
+        background-color: var(--surface);
     }
 }

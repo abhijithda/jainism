@@ -12,16 +12,16 @@
 
 .video-modal__box {
     width: min(960px, 100%);
-    background: #111; color: #fff; border-radius: 10px; overflow: hidden;
+    background: #111; color: var(--on-fill); border-radius: 10px; overflow: hidden;
     box-shadow: 0 10px 40px rgba(0, 0, 0, .5);
 }
 
 .video-modal__bar { display: flex; align-items: center; gap: 12px; padding: 8px 12px; font-size: 14px; }
 .video-modal__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .video-modal__yt { color: #9fd3ff; font-size: 13px; white-space: nowrap; }
-.video-modal__yt:hover, .video-modal__yt:focus-visible { color: #fff; }
+.video-modal__yt:hover, .video-modal__yt:focus-visible { color: var(--on-fill); }
 .video-modal__close {
-    border: 0; background: none; color: #fff; font-size: 20px; line-height: 1;
+    border: 0; background: none; color: var(--on-fill); font-size: 20px; line-height: 1;
     padding: 4px 8px; cursor: pointer; border-radius: 6px;
 }
 .video-modal__close:hover, .video-modal__close:focus-visible { background: rgba(255, 255, 255, .18); outline: none; }

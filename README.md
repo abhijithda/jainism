@@ -97,6 +97,9 @@ run, test or change the site.
   ([design notes](docs/AI.md), [proxy](proxy/README.md)).
 - **Keyboard shortcuts** for desktop (`?` shows the list; switch them off in Settings). One table, `src/core/shortcuts.js`,
   feeds the list, the tooltips and [docs/SHORTCUTS.md](docs/SHORTCUTS.md); Esc closes one thing per press (`src/core/esc-layers.js`).
+- **Dark mode and reduced motion.** Settings has Theme: Auto (follows the device), Light or Dark. All colours are
+  tokens in `src/core/tokens.css`; dark applies on screen only, so printing and PDFs are always light
+  ([docs/THEMING.md](docs/THEMING.md)). Devices that ask for less motion get no page-turn animation or smooth scrolling.
 - **Tested.** `assets/data.json` is validated against `assets/schema.json` (Ajv),
   hundreds of Jest unit tests cover the logic, and Playwright end-to-end tests
   include screenshot baselines. CI runs all of it on every push and pull request.
@@ -152,6 +155,7 @@ images). Useful commands after changing it:
 | [docs/UI-NOTES.md](docs/UI-NOTES.md) | Layout, media and print rules; how links in text work |
 | [docs/PRINTING.md](docs/PRINTING.md) | Making the folded booklet |
 | [docs/STUDY.md](docs/STUDY.md) | The study companion: questions after you mark a section as read, how they are made, the optional AI part |
+| [docs/THEMING.md](docs/THEMING.md) | Colour tokens, light/dark/auto, why print stays light, reduced motion, how to add a colour |
 | [docs/SHORTCUTS.md](docs/SHORTCUTS.md) | Keyboard shortcuts: every key, where it works, how Esc closes one thing per press. Generated from `src/core/shortcuts.js` with `npm run docs:shortcuts` |
 | [docs/AI.md](docs/AI.md), [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Architecture and design notes, requirements |
 | [docs/CONTENT-AGENT.md](docs/CONTENT-AGENT.md) | The content agent: push a draft to `staging/…` and it adds ids, cross-references and opens the Pull Request |

@@ -53,7 +53,7 @@ jobs:
 
     steps:
     - name: 📥 Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
 
     - name: 🏷️ Name this build
       id: meta
@@ -65,9 +65,9 @@ jobs:
         echo "title=$(node -p "((require('./assets/data.json')[0].blocks[0].content.en||[]).map(s=>s.trim()).filter(Boolean)[0])||'Prints'")" >> "$GITHUB_OUTPUT"
 
     - name: ⚙️ Setup Node.js
-      uses: actions/setup-node@v4
+      uses: actions/setup-node@v7
       with:
-        node-version: 20
+        node-version: 22
         cache: 'npm'
         cache-dependency-path: './package-lock.json'
 
@@ -95,7 +95,7 @@ jobs:
         exit $missing
 
     - name: 📦 Upload prints for review
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ steps.meta.outputs.artifact_name }}
         path: prints/
@@ -114,7 +114,7 @@ jobs:
 
     steps:
     - name: 📥 Download rendered prints
-      uses: actions/download-artifact@v4
+      uses: actions/download-artifact@v8
       with:
         name: ${{ needs.render-prints.outputs.artifact_name }}
         path: prints

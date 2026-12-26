@@ -22,6 +22,11 @@ export const SETTINGS_KEY = 'settings';
 export const PAPER_SIZES = ['dynamic', 'a4', 'a3'];
 const DEFAULT_PAPER_SIZE = 'dynamic';
 
+// Colour theme (see core/theme.js and tokens.css). 'auto' follows the device's light/dark setting and is the
+// default; 'light' and 'dark' override it. Screen only: print is always light. Kept on this device (not synced).
+export const THEMES = ['auto', 'light', 'dark'];
+const DEFAULT_THEME = 'auto';
+
 // AI assistant engine (see ai/). 'off' is the default: 'local' downloads a
 // model of hundreds of MB, and 'cloud' sends the reader's question (plus the
 // passages found for it) to a server, so neither happens until chosen.
@@ -139,6 +144,7 @@ export function loadSettings() {
         aiPanelWidth,
         paperSize,
         fontScale,
+        theme: THEMES.includes(saved?.theme) ? saved.theme : DEFAULT_THEME,
     };
 }
 
@@ -161,7 +167,7 @@ export function saveSettings(partial) {
 // CommonJS shim for Jest
 if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, {
-        SETTINGS_KEY, PAPER_SIZES, AI_ENGINES, AI_CLOUD_SOURCES, AI_LOCAL_TIERS, AI_LOCAL_SOURCES, AI_LOCAL_SERVER_DEFAULT_URL, AI_PROVIDERS, AI_PANEL_WIDTH_MIN, AI_PANEL_WIDTH_MAX, AI_PANEL_WIDTH_DEFAULT, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP,
+        SETTINGS_KEY, PAPER_SIZES, THEMES, AI_ENGINES, AI_CLOUD_SOURCES, AI_LOCAL_TIERS, AI_LOCAL_SOURCES, AI_LOCAL_SERVER_DEFAULT_URL, AI_PROVIDERS, AI_PANEL_WIDTH_MIN, AI_PANEL_WIDTH_MAX, AI_PANEL_WIDTH_DEFAULT, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP,
         loadSettings, saveSettings, round1,
     });
 }

@@ -61,13 +61,13 @@ jobs:
     if: github.actor != 'github-actions[bot]'
     steps:
       - name: 📥 Checkout the staging branch
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ env.BRANCH }}
           fetch-depth: 0
 
       - name: ⚙️ Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22        # the agent import()s src/ai/retrieval.js, an ES module (needs Node 22)
 

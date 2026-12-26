@@ -3,7 +3,7 @@
 .read-progress {
     display: none;
     font-size: 0.85em;
-    color: #555;
+    color: var(--ink-2);
     white-space: nowrap;
     margin-left: 10px;
     margin-right: 15px;
@@ -25,13 +25,13 @@ body.show-read-tracking .read-progress {
     width: 20px;
     height: 20px;
     border-radius: 50%;
-    border: 1.5px solid #b0b0b0;
-    background: #fff;
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
     padding: 0;
     cursor: pointer;
     font-size: 11px;
     line-height: 1;
-    color: #fff;
+    color: var(--on-fill);
 }
 
 body.show-read-tracking .read-tick {
@@ -42,11 +42,11 @@ body.show-read-tracking .read-tick {
 
 .read-tick.read {
     border: none;
-    background: #4caf50;
+    background: var(--bar-a);
 }
 
 body.show-read-tracking .block-row.read {
-    border-right: 3px solid #4caf50;
+    border-right: 3px solid var(--bar-a);
 }
 
 /* Brief highlight when landing on a block via a reply-excerpt jump */
@@ -55,7 +55,7 @@ body.show-read-tracking .block-row.read {
 }
 
 @keyframes jump-flash {
-    0%   { background-color: #fff3b0; }
+    0%   { background-color: var(--mark); }
     100% { background-color: transparent; }
 }
 
@@ -73,14 +73,14 @@ body.show-read-tracking .block-row.read {
         width: 22px !important;
         height: 22px !important;
         border-radius: 50% !important;
-        border: 1.5px solid #555 !important;
+        border: 1.5px solid var(--ink-2) !important;
         background: transparent !important;
         color: transparent !important;
     }
 
     body.show-read-tracking .read-tick.read {
-        background: #4caf50 !important;
-        border-color: #4caf50 !important;
-        color: #fff !important;
+        background: var(--bar-a) !important;
+        border-color: var(--bar-a) !important;
+        color: var(--on-fill) !important;
     }
 }

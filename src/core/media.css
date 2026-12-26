@@ -36,7 +36,7 @@
     font-weight: bold;
     margin-top: 8px;
     font-family: Arial, sans-serif;
-    color: #444;
+    color: var(--ink-2);
 }
 
 @media (max-width: 700px) {
@@ -135,7 +135,7 @@ body.show-qrs .col-media:not(:empty) {
     height: 85px;
     background: white;
     padding: 4px;
-    border: 1px solid #ccc;
+    border: 1px solid var(--line-strong);
     border-radius: 0 0 8px 0;
     z-index: 100;
     box-sizing: border-box;
@@ -228,7 +228,7 @@ body:not(.show-videos).show-qrs .col-media .qr-code {
    Long addresses may wrap anywhere so they can never push a card wider than the
    screen; the underline keeps them recognisable on a black-and-white printout. */
 a.text-link {
-    color: #0b57d0;
+    color: var(--link);
     text-decoration: underline;
     overflow-wrap: anywhere;
 }

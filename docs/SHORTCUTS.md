@@ -34,6 +34,9 @@ Settings → Keyboard shortcuts turns the single keys off (WCAG 2.1.4). That als
 | `T then R` | Read ticks on or off | Anywhere on the page |
 | `T then V` | Videos on or off | Anywhere on the page |
 | `T then Q` | QR codes on or off | Anywhere on the page |
+| `T then T then A` | Theme: Auto, Dark or Light | Anywhere on the page |
+| `T then T then D` | Theme: Auto, Dark or Light | Anywhere on the page |
+| `T then T then L` | Theme: Auto, Dark or Light | Anywhere on the page |
 | `T then L then KN` | Turn a language on or off | Anywhere on the page |
 | `T then L then EN` | Turn a language on or off | Anywhere on the page |
 | `T then L then HI` | Turn a language on or off | Anywhere on the page |

@@ -109,6 +109,7 @@ function renderSettingsMirror() {
     const offline = document.getElementById('home-toggle-offline');
     const study = document.getElementById('home-toggle-study');
     const paperSize = document.getElementById('home-paper-size-select');
+    const theme = document.getElementById('home-theme-select');
     const aiEngine = document.getElementById('home-ai-engine-select');
     const fontDisplay = document.getElementById('home-font-scale-display');
 
@@ -118,6 +119,7 @@ function renderSettingsMirror() {
     if (offline) offline.checked = saved.offline;
     if (study) study.checked = saved.studyCompanion;
     if (paperSize) paperSize.value = saved.paperSize;
+    if (theme) theme.value = saved.theme;
     if (aiEngine) aiEngine.value = saved.aiEngine;
     if (fontDisplay) fontDisplay.textContent = `${Math.round(saved.fontScale * 100)}%`;
 
@@ -158,6 +160,9 @@ export function initHomeControls(data) {
     });
     document.getElementById('home-paper-size-select')?.addEventListener('change', (e) => {
         proxyToHeader('paper-size-select', (headerSelect) => { headerSelect.value = e.target.value; });
+    });
+    document.getElementById('home-theme-select')?.addEventListener('change', (e) => {
+        proxyToHeader('theme-select', (headerSelect) => { headerSelect.value = e.target.value; });
     });
     document.getElementById('home-ai-engine-select')?.addEventListener('change', (e) => {
         proxyToHeader('ai-engine-select', (headerSelect) => { headerSelect.value = e.target.value; });

@@ -14,7 +14,11 @@ work in the offline copy, the print builds don't depend on YouTube being
 reachable, and a video that is later deleted keeps the picture that shows what
 it was.
 
-- Add or change a video in `data.json`, then run `npm run thumbs` (needs
+- On any branch except `main`, pushing a change to `assets/data.json` or `test/data.json`
+  runs **Update Thumbnails** by itself: it commits the new pictures to the branch and
+  starts CI again. Run `git pull` before pushing more. A warning about a video with
+  no thumbnail can mean a mistyped link.
+- To do it by hand: add or change a video in `data.json`, then run `npm run thumbs` (needs
   internet; downloads only what is missing) and commit `assets/images/thumbs/` and
   `assets/images/thumbs/unavailable.json`. Or run the **Update Thumbnails** GitHub workflow
   (Actions tab; `commit` pushes them to the branch, `artifact` gives you a zip to
