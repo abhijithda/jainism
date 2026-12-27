@@ -30,11 +30,11 @@ const NUDGE_MS = 15000;
 const MAX_PENDING = 6;      // waiting in the queue
 const VISIBLE_CARDS = 2;    // shown at once: more than that is too much to take in
 
-const state = { data: null, config: null, onCite: null, model: null, pending: [], log: {}, lastBlockId: null, nudgeTimer: null, aiBusy: false, aiQuestions: [], aiAsked: [], aiFocusUsed: new Set(), sessionReads: [], showAll: false, tab: 'questions', answers: {}, histOpen: null, histConfirm: null, reviewOnly: false };
+const state = { data: null, config: null, getIndex: null, onCite: null, model: null, pending: [], log: {}, lastBlockId: null, nudgeTimer: null, aiBusy: false, aiQuestions: [], aiAsked: [], aiFocusUsed: new Set(), sessionReads: [], showAll: false, tab: 'questions', answers: {}, histOpen: null, histConfirm: null, reviewOnly: false };
 
 // ── Model, log and session ───────────────────────────────────────────────
 function model() {
-    if (!state.model) state.model = buildStudyModel(createIndex(state.data), state.config);
+    if (!state.model) state.model = buildStudyModel(state.getIndex(), state.config);
     return state.model;
 }
 const langs = () => loadSettings().langs;
@@ -656,11 +656,14 @@ export function refreshStudyLog() {
 }
 
 /**
- * @param {{data: Array, onCite: (blockId: string) => void, config?: Object}} args  config: from loadStudyConfig()
+ * @param {{data: Array, onCite: (blockId: string) => void, config?: Object, getIndex?: () => Object}} args  config: from loadStudyConfig()
  */
-export function initStudy({ data, onCite, config }) {
+export function initStudy({ data, onCite, config, getIndex }) {
+    let localIndex = null;
     state.data = data;
     state.config = config || createStudyConfig({});   // the book's names, aliases and title words (study-config.json)
+    state.getIndex = getIndex || (() => (localIndex ||= createIndex(state.data)));
+    state.model = null;
     state.onCite = onCite;
     buildDrawer();
     state.log = loadStudyLog();

@@ -48,7 +48,7 @@ function privacyNote(choice, settings) {
     return '';
 }
 
-const state = { data: null, index: null, vindex: null, onCite: null, onWatch: null, history: [], log: [], abort: null, busy: false };
+const state = { data: null, getIndex: null, vindex: null, onCite: null, onWatch: null, history: [], log: [], abort: null, busy: false };
 
 // ── Surviving a reload ───────────────────────────────────────────────────
 // Browsers discard idle background tabs to save memory and reload them when the reader comes back; a reload
@@ -684,10 +684,10 @@ async function ask(question, { retry = false } = {}) {
             // The current model is loaded: an older build of this size only takes up disk space now.
             if (chosen) removeSuperseded(chosen.tier, window.caches).catch(() => {});
         }
-        state.index ||= createIndex(state.data);
+        const index = state.getIndex();
         const langs = loadSettings().langs;
         const result = await answerQuestion({
-            question, index: state.index, engine, langs,
+            question, index, engine, langs,
             history: state.history, signal: state.abort.signal,
             // Raw model text is not shown while it is written: it hasn't been
             // checked against the book yet (see rag.js).
@@ -806,10 +806,12 @@ function buildDrawer() {
 }
 
 /**
- * @param {{data: Array, onCite: (blockId: string) => void, onWatch?: (m: {videoId: string, start: number, label: string}) => void, getDraft?: () => string, clearDraft?: () => void}} args
+ * @param {{data: Array, onCite: (blockId: string) => void, onWatch?: (m: {videoId: string, start: number, label: string}) => void, getDraft?: () => string, clearDraft?: () => void, getIndex?: () => Object}} args
  */
-export function initAi({ data, onCite, onWatch, getDraft = () => '', clearDraft = () => {} }) {
+export function initAi({ data, onCite, onWatch, getDraft = () => '', clearDraft = () => {}, getIndex } = {}) {
+    let localIndex = null;
     state.data = data;
+    state.getIndex = getIndex || (() => (localIndex ||= createIndex(state.data)));
     state.onCite = onCite;
     state.onWatch = onWatch || null;
     state.vindex = null;
