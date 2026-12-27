@@ -28,6 +28,12 @@ import { LANG_CODES } from '../core/langs.js';
 const K1 = 1.2;           // BM25 term-frequency saturation
 const B = 0.75;           // BM25 length normalisation
 const TAG_WEIGHT = 3;     // a tag hit counts as this many body hits
+const TAG_PHRASE_BOOST = 2; // bonus when a multi-word tag's tokens appear together in order in the query
+const OOV_PREFIX_KEY = 4;   // bucket key length for bounded OOV Latin prefix lookup
+const OOV_MIN_LEN = 5;      // only fall back for longer unknown Latin tokens
+const OOV_MIN_PREFIX = 5;   // minimum shared prefix length with a known corpus term
+const OOV_WEIGHT = 0.5;     // conservative discount so exact matches always outrank fallbacks
+const LATIN_WORD = /^[a-z]+$/;
 // Kannada and Devanagari (Hindi/Sanskrit/Marathi) are agglutinative or carry vowel signs that Latin folding would
 // strip, so both are indexed as character trigrams. (Devanagari matters for the Hindi video transcripts.)
 // eslint-disable-next-line no-misleading-character-class -- a plain range of Kannada and Devanagari code points, matched as such
@@ -96,10 +102,15 @@ export function createIndex(data) {
                 if (lines.length) text[lang] = lines.join(' ');
             }
             const tags = block.tags || [];
+            const tagPhrases = [];
             const tf = new Map();
             const add = (term, n) => tf.set(term, (tf.get(term) || 0) + n);
             Object.values(text).forEach(t => tokenize(t).forEach(term => add(term, 1)));
-            tags.forEach(tag => tokenize(tag).forEach(term => add(term, TAG_WEIGHT)));
+            tags.forEach(tag => {
+                const tagTerms = tokenize(tag);
+                tagTerms.forEach(term => add(term, TAG_WEIGHT));
+                if (tagTerms.length >= 2) tagPhrases.push(tagTerms);
+            });
             let length = 0;
             tf.forEach(n => { length += n; });
             chunks.push({
@@ -108,7 +119,7 @@ export function createIndex(data) {
                 itemId: item.id,
                 itemType: item.type,
                 blockType: block.type,
-                tags, text, tf, length,
+                tags, tagPhrases, text, tf, length,
                 textless: !hasText,
             });
         }
@@ -116,8 +127,58 @@ export function createIndex(data) {
 
     const df = new Map();
     chunks.forEach(c => c.tf.forEach((_, term) => df.set(term, (df.get(term) || 0) + 1)));
+    const byPrefix = new Map();
+    for (const term of df.keys()) {
+        if (term.length < OOV_MIN_LEN || !LATIN_WORD.test(term)) continue;
+        const key = term.slice(0, OOV_PREFIX_KEY);
+        let bucket = byPrefix.get(key);
+        if (!bucket) { bucket = []; byPrefix.set(key, bucket); }
+        bucket.push(term);
+    }
     const avgLength = chunks.length ? chunks.reduce((s, c) => s + c.length, 0) / chunks.length : 0;
-    return { chunks, df, avgLength, blockById, itemById, data };
+    return { chunks, df, byPrefix, avgLength, blockById, itemById, data };
+}
+
+function containsPhrase(haystack, needle) {
+    if (needle.length > haystack.length) return false;
+    for (let i = 0; i <= haystack.length - needle.length; i++) {
+        let match = true;
+        for (let j = 0; j < needle.length; j++) {
+            if (haystack[i + j] !== needle[j]) { match = false; break; }
+        }
+        if (match) return true;
+    }
+    return false;
+}
+
+function commonPrefixLen(a, b) {
+    const len = Math.min(a.length, b.length);
+    let i = 0;
+    while (i < len && a.charCodeAt(i) === b.charCodeAt(i)) i++;
+    return i;
+}
+
+/** Finds the single best corpus term matching an unknown Latin query term by shared prefix (bounded). */
+function resolveOovTerm(index, term) {
+    if (term.length < OOV_MIN_LEN || !LATIN_WORD.test(term)) return null;
+    const bucket = index.byPrefix?.get(term.slice(0, OOV_PREFIX_KEY));
+    if (!bucket?.length) return null;
+    let best = null;
+    let bestLen = 0;
+    let bestRatio = 0;
+    for (let i = 0; i < bucket.length; i++) {
+        const cand = bucket[i];
+        const prefix = commonPrefixLen(term, cand);
+        if (prefix < OOV_MIN_PREFIX) continue;
+        const ratio = prefix / cand.length;
+        if (ratio < 0.75) continue;
+        if (prefix > bestLen || (prefix === bestLen && ratio > bestRatio)) {
+            best = cand;
+            bestLen = prefix;
+            bestRatio = ratio;
+        }
+    }
+    return best;
 }
 
 /**
@@ -127,19 +188,35 @@ export function createIndex(data) {
  * @returns {{chunk: Object, score: number}[]}
  */
 export function search(index, query, { k = 6, textOnly = false } = {}) {
-    const terms = [...new Set(tokenize(query))];
-    if (!terms.length || !index.chunks.length) return [];
+    const queryTerms = tokenize(query);
+    const unique = [...new Set(queryTerms)];
+    if (!unique.length || !index.chunks.length) return [];
+    const termWeights = new Map();
+    for (const term of unique) {
+        if (index.df.has(term)) {
+            termWeights.set(term, 1);
+        } else {
+            const fallback = resolveOovTerm(index, term);
+            if (fallback && !termWeights.has(fallback)) termWeights.set(fallback, OOV_WEIGHT);
+        }
+    }
+    if (!termWeights.size) return [];
     const N = index.chunks.length;
     const scored = [];
     for (const chunk of index.chunks) {
         if (textOnly && chunk.textless) continue;
         let score = 0;
-        for (const term of terms) {
+        for (const [term, weight] of termWeights) {
             const f = chunk.tf.get(term);
             if (!f) continue;
             const n = index.df.get(term) || 0;
             const idf = Math.log(1 + (N - n + 0.5) / (n + 0.5));
-            score += idf * (f * (K1 + 1)) / (f + K1 * (1 - B + B * chunk.length / (index.avgLength || 1)));
+            score += weight * idf * (f * (K1 + 1)) / (f + K1 * (1 - B + B * chunk.length / (index.avgLength || 1)));
+        }
+        if (score > 0 && chunk.tagPhrases?.length) {
+            for (const phrase of chunk.tagPhrases) {
+                if (containsPhrase(queryTerms, phrase)) score += TAG_PHRASE_BOOST;
+            }
         }
         if (score > 0) scored.push({ chunk, score });
     }
