@@ -66,6 +66,21 @@ So, I kind of somewhat like to present topics and follow-ups not grouped togethe
 15. I also want to include photos/images that are kind of randomly inserted without relevant to a topic (and not attached to a topic, and could be treated as separate topic if required, and could have follow-ups much later!). Some may be like my grandparents or parents photos, and some related to Jain Idols. (Some images will be related to follow-up, but not all of them.)
 16. NOTE: The data that was parsed from Google Docs/pdfs is in json format, but the Docs/Pdfs is still not organized. I.e., it starts out randomly. So, the starting point still needs to be updated, and need to add some context - maybe like preface in a book?!. (But those will come much later. Should I say low priority due to time & energy constraints?!)
 
+### Notes for AI assistants and agents: where new content goes
+
+Topics and follow-ups are **deliberately interleaved**, not grouped (see the paragraph above). So:
+
+- A follow-up (answer or question) to an earlier topic goes at the **end** of `assets/data.json`, after the newest item. It is
+  **not** placed right under the answer it extends. The reader should meet the topic again after other topics, as a reminder.
+- Do not move, merge or "tidy" a follow-up next to what it extends, and do not suggest consolidating similar topics.
+- The link to earlier content is `references`: write the ids of the **blocks** it builds on (one or several, possibly from
+  different items). It is drawn as a `Ref:` strip with an excerpt. Position never carries meaning, so do not infer what an item
+  follows from what sits above it.
+- A follow-up answer has no question of its own, so it gets its own `num` (the next free one, which at the end of the file is
+  also the next in order).
+- The same topic can collect several follow-ups over time; each one is appended at the end the same way.
+- When relating content (search, Ask AI, cross-references), go by `references` and tags, not by adjacency in the file.
+
 *A note on printing:* initially I had a print mode that showed only the QR code (no videos), and later removed it so that I can take printouts in different ways to share it with others who need it probably differently. (Older people may not scan QR-code, and may just want to see the thumbnail!)
 
 ---

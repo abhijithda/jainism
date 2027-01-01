@@ -4122,5 +4122,84 @@
         "images": []
       }
     ]
+  },
+  {
+    "id": "qf494k",
+    "num": 30,
+    "type": "answer",
+    "timestamp": "2026-12-31T12:00:00Z",
+    "references": [
+      "y2wy8b",
+      "vcn2pw",
+      "jgb9xs"
+    ],
+    "blocks": [
+      {
+        "id": "mz6ep3",
+        "num": 1,
+        "type": "paragraph",
+        "content": {
+          "kn": [
+            "ಭಕ್ತಾಮರ ಸ್ತೋತ್ರದ ಮಂತ್ರಗಳಲ್ಲೂ ಪುತ್ರ, ಅರ್ಥ ಮತ್ತು ಮೋಕ್ಷ ಸುಖವನ್ನು ಕೇಳಲಾಗಿದೆ."
+          ],
+          "en": [
+            "Bhaktamara stotra's mantras also ask for putra, artha and moksha sukha."
+          ]
+        },
+        "tags": [
+          "Manatunga",
+          "Bhaktamara",
+          "Bhagawan",
+          "Boons"
+        ],
+        "videos": [],
+        "images": []
+      },
+      {
+        "id": "cvk5dm",
+        "num": 2,
+        "type": "mantra",
+        "content": {
+          "kn": [
+            "ಭಕ್ತಾಮರ ಸ್ತೋತ್ರದ ೨೦ನೇ ಶ್ಲೋಕದ ಮಂತ್ರ:",
+            "ಓಂ ನಮೋ ಭಗವತೇ ಪುತ್ರಾಯ, ಅರ್ಥಸೌಖ್ಯಾಯ ಕುರುಕುರು ಸ್ವಾಹಾ । ಹ್ರೀಂ ನಮಃ ॥"
+          ],
+          "en": [
+            "Bhaktamara stotra's 20th shloka's mantra:",
+            "Om Namo Bhagavate Putraaya, Arthasaukhyaaya Kuru Kuru Swaahaa | Hreem Namah ||"
+          ]
+        },
+        "tags": [
+          "Manatunga",
+          "Bhaktamara",
+          "Boons"
+        ],
+        "videos": [],
+        "images": []
+      },
+      {
+        "id": "byj834",
+        "num": 3,
+        "type": "mantra",
+        "content": {
+          "kn": [
+            "ಭಕ್ತಾಮರ ಸ್ತೋತ್ರದ ೨೩ನೇ ಶ್ಲೋಕದ ಮಂತ್ರ:",
+            "ಓಂ ನಮೋ ಭಗವತೇ ಜಯಾವತಿ ಮಮ ಸಮೀಹಿತಾರ್ಥಂ ಮೋಕ್ಷಸುಖ ಕುರು ಕುರು ಸ್ವಾಹಾ ॥"
+          ],
+          "en": [
+            "Bhaktamara stotra's 23rd shloka's mantra:",
+            "Om Namo Bhagavate Jayaavati Mama Sameehitaartham Moksha Sukha Kuru Kuru Swaahaa ||"
+          ]
+        },
+        "tags": [
+          "Manatunga",
+          "Bhaktamara",
+          "Moksha",
+          "Boons"
+        ],
+        "videos": [],
+        "images": []
+      }
+    ]
   }
 ]
