@@ -11,6 +11,9 @@
 // (bigger, slower, but avoids half-precision shaders).
 
 import { WEBLLM_URL, LOCAL_MODEL_ID, LOCAL_MODEL_ID_COMPAT, WEBLLM_WASM_CACHE, MAX_ANSWER_TOKENS } from '../config.js';
+import { cachedState, recordLookup } from './model-files.js';
+import { requestPersistentStorage } from './model-folder-memory.js';
+import { localStore, readJson, writeJson, removeKey } from '../../core/storage.js';
 
 export const LOCAL_GPU_FAILED = 'LOCAL_GPU_FAILED';
 
@@ -24,17 +27,11 @@ export const COMPAT_STORAGE_KEY = 'aiLocalCompat';
 const COMPAT_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 function readCompat(storage, model, now) {
-    try {
-        const v = JSON.parse(storage.getItem(COMPAT_STORAGE_KEY));
-        return !!v && v.model === model && now - v.at >= 0 && now - v.at < COMPAT_TTL_MS;
-    } catch (_) { return false; }
+    const v = readJson(COMPAT_STORAGE_KEY, null, storage);
+    return !!v && v.model === model && now - v.at >= 0 && now - v.at < COMPAT_TTL_MS;
 }
-function writeCompat(storage, model, now) {
-    try { storage.setItem(COMPAT_STORAGE_KEY, JSON.stringify({ model, at: now })); } catch (_) {}
-}
-function clearCompat(storage) {
-    try { storage.removeItem(COMPAT_STORAGE_KEY); } catch (_) {}
-}
+const writeCompat = (storage, model, now) => writeJson(COMPAT_STORAGE_KEY, { model, at: now }, storage);
+const clearCompat = storage => removeKey(COMPAT_STORAGE_KEY, storage);
 
 const GPU_ERROR = /ShaderModule|GPUPipelineError|WebGPU|GPUValidation|GPUDevice|out of memory/i;
 
@@ -75,7 +72,9 @@ async function defaultClearCache() {
 
 export function createLocalEngine({
     loadLibrary, modelId = LOCAL_MODEL_ID, compatModelId = LOCAL_MODEL_ID_COMPAT, clearCache = defaultClearCache,
-    storage = (typeof localStorage !== 'undefined' ? localStorage : null), now = () => Date.now(),
+    storage = localStore(), now = () => Date.now(),
+    cacheStorage = (typeof caches !== 'undefined' ? caches : null),
+    persist = requestPersistentStorage,
 } = {}) {
     // The URL goes through a variable on purpose: sw.js's crawler follows any
     // dynamic import written with a plain quoted path, and this is a CDN module it
@@ -108,6 +107,19 @@ export function createLocalEngine({
             try { e?.unload?.(); } catch (_) { /* already gone */ }
         },
 
+        /**
+         * Points the engine at a different build of the same size (the older one while the reader has skipped an
+         * update, the current one otherwise). Frees what is loaded; the next prepare() loads the new ids.
+         * Does nothing when the ids are the ones already in use.
+         */
+        setModels(model, compatModel) {
+            if (model === modelId && compatModel === compatModelId) return;
+            this.dispose();
+            modelId = model;
+            compatModelId = compatModel;
+            compat = !!storage && readCompat(storage, compatModelId, now());
+        },
+
         /** Switches to the f32 build of the model. The next prepare() loads it. */
         setCompatMode(on) {
             if (compat === !!on) return;
@@ -116,8 +128,13 @@ export function createLocalEngine({
             loading = null;
         },
 
-        /** Downloads/initialises the model. onProgress({ text, progress 0..1 }). Safe to call repeatedly. */
-        prepare(onProgress) {
+        /**
+         * Downloads/initialises the model. onProgress({ text, progress 0..1 }). Safe to call repeatedly.
+         * beforeDownload({ modelIds }) runs only when the model is not in the browser's cache yet, just before the
+         * download would start: the page can use it to offer loading a saved copy from a folder, or downloading into one
+         * first (modelId is the build about to be used). If it throws, the download simply goes ahead; an AbortError stops.
+         */
+        prepare(onProgress, { beforeDownload } = {}) {
             if (engine) return Promise.resolve();
             if (!loading) {
                 let failed = false;
@@ -125,6 +142,9 @@ export function createLocalEngine({
                 const report = p => { if (!failed && onProgress) onProgress({ text: p.text, progress: p.progress }); };
 
                 loading = (async () => {
+                    // Asked here, in the click that starts the first use (never at page load): the browser may show a
+                    // prompt (Firefox) or decide quietly (Chrome). Not waited for, and a refusal changes nothing.
+                    try { Promise.resolve(persist()).catch(() => {}); } catch (_) { /* a convenience only */ }
                     // The WebGPU API can exist while no usable GPU does (blocklisted
                     // driver, remote desktop, VM). Say so before downloading anything.
                     if (typeof navigator !== 'undefined' && navigator.gpu?.requestAdapter) {
@@ -136,6 +156,14 @@ export function createLocalEngine({
                         }
                     }
                     const lib = await load();
+                    if (beforeDownload && cacheStorage) {
+                        try {
+                            const record = recordLookup(lib)(currentModel());
+                            if (record && !(await cachedState(record, cacheStorage)).complete) {
+                                await beforeDownload({ modelIds: [modelId, compatModelId], modelId: currentModel() });
+                            }
+                        } catch (err) { if (err?.name === 'AbortError') throw err; /* anything else: the download goes ahead */ }
+                    }
                     const create = () => lib.CreateMLCEngine(currentModel(), { initProgressCallback: report });
                     try {
                         engine = await create();
@@ -143,7 +171,7 @@ export function createLocalEngine({
                     } catch (err) {
                         if (!GPU_ERROR.test(String(err?.message || err))) throw err;
                         report({ text: 'Retrying with a fresh copy of the model\u2019s code\u2026', progress: 0 });
-                        try { await clearCache(); } catch (_) {}
+                        try { await clearCache(); } catch (_) { /* best effort: the retry below works either way */ }
                         try {
                             engine = await create();
                             if (compat && storage) writeCompat(storage, compatModelId, now());
@@ -171,7 +199,7 @@ export function createLocalEngine({
                     messages, stream: true, temperature: 0.2, max_tokens: MAX_ANSWER_TOKENS,
                 });
                 for await (const chunk of stream) {
-                    if (signal?.aborted) { try { engine.interruptGenerate(); } catch (_) {} break; }
+                    if (signal?.aborted) { try { engine.interruptGenerate(); } catch (_) { /* already stopped */ } break; }
                     text += chunk.choices?.[0]?.delta?.content || '';
                     if (onToken) onToken(text);
                 }

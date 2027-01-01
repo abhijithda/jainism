@@ -3,7 +3,7 @@
 //   - a new question written from the passages the reader just met, and
 //   - feedback on the reader's own answer.
 //
-// Same rules as the "Ask the book" assistant (ai/rag.js): the model may only use
+// Same rules as the "Ask AI" assistant (ai/rag.js): the model may only use
 // the passages it is given, must cite them by label, and anything that cites no
 // real passage is thrown away rather than shown. Only hosted engines (Cloud, or
 // the reader's own service) are used: small on-device models have been seen to
@@ -11,9 +11,7 @@
 // religious content is worse than no feedback.
 
 import { formatPassage, parseCitations } from '../ai/prompt.js';
-import { KNOWN_LANGS } from '../core/langs.js';
-
-const langName = code => KNOWN_LANGS.find(l => l.code === code)?.name || code;
+import { langName } from '../core/langs.js';
 
 /** English whenever the reader has it selected (the study panel's own words are English); else their first language. */
 export const studyLang = langs => (!langs?.length || langs.includes('en') ? 'en' : langs[0]);

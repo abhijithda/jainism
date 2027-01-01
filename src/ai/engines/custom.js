@@ -20,6 +20,7 @@
 // into an error message.
 
 import { MAX_ANSWER_TOKENS } from '../config.js';
+import { localStore, sessionStore, readText, writeText, removeKey } from '../../core/storage.js';
 
 export const KEY_STORAGE_KEY = 'aiCustomKey';
 
@@ -61,29 +62,21 @@ export function isLocalBaseUrl(baseUrl) {
 // ── Key storage ──────────────────────────────────────────────────────────
 // sessionStorage = this tab only; localStorage = remembered on this device.
 // Looking in both means a reader's choice is simply where the key is found.
-export function createKeyStore({ session = safe('sessionStorage'), local = safe('localStorage') } = {}) {
+export function createKeyStore({ session = sessionStore(), local = localStore() } = {}) {
     return {
-        get() {
-            try { return session?.getItem(KEY_STORAGE_KEY) || local?.getItem(KEY_STORAGE_KEY) || ''; } catch (_) { return ''; }
-        },
+        get() { return readText(KEY_STORAGE_KEY, '', session ?? null) || readText(KEY_STORAGE_KEY, '', local ?? null); },
         /** @param {boolean} remember keep on this device rather than for this tab only */
         set(key, remember) {
             this.clear();
             if (!key) return;
-            try { (remember ? local : session)?.setItem(KEY_STORAGE_KEY, key); } catch (_) {}
+            writeText(KEY_STORAGE_KEY, key, (remember ? local : session) ?? null);
         },
-        isRemembered() {
-            try { return !!local?.getItem(KEY_STORAGE_KEY); } catch (_) { return false; }
-        },
+        isRemembered() { return !!readText(KEY_STORAGE_KEY, '', local ?? null); },
         clear() {
-            try { session?.removeItem(KEY_STORAGE_KEY); } catch (_) {}
-            try { local?.removeItem(KEY_STORAGE_KEY); } catch (_) {}
+            removeKey(KEY_STORAGE_KEY, session ?? null);
+            removeKey(KEY_STORAGE_KEY, local ?? null);
         },
     };
-}
-
-function safe(name) {
-    try { return typeof window !== 'undefined' ? window[name] : null; } catch (_) { return null; }
 }
 
 // ── Engine ───────────────────────────────────────────────────────────────
@@ -180,7 +173,8 @@ export function createCustomEngine({
                     if (err?.name === 'AbortError') throw err;
                     // A blocked cross-origin request and a dead address look the same to a web page.
                     throw new Error(unreachable ? unreachable(host)
-                        : `Couldn\u2019t reach ${host}. Check the address and your connection, and that the service allows requests from a web page.`);
+                        : `Couldn\u2019t reach ${host}. Check the address and your connection, and that the service allows requests from a web page.`,
+                        { cause: err });
                 }
             };
             // `detail` is the service's own message, read once (a response body can only be read once).

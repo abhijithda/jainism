@@ -3,6 +3,7 @@ const {
     saveSettings,
     SETTINGS_KEY,
     PAPER_SIZES,
+    THEMES,
     AI_ENGINES,
     AI_CLOUD_SOURCES,
     AI_LOCAL_TIERS,
@@ -17,7 +18,7 @@ const {
 // and font-scale.js each cover their own setting's applied *behavior*; this
 // file only covers the shared schema (defaults/validation) that both of
 // those settings, and every other one, are validated against here.
-const DEFAULT_PAPER_FONT = { paperSize: 'dynamic', fontScale: 1, studyCompanion: false, aiEngine: 'off', aiCloudSource: 'site', aiLocalModel: 'small', aiCustom: { provider: 'anthropic', baseUrl: '', model: '' }, aiLocalSource: 'browser', aiLocalServer: { baseUrl: 'http://localhost:11434/v1', model: '' }, aiPanelWidth: 420 };
+const DEFAULT_PAPER_FONT = { paperSize: 'dynamic', fontScale: 1, studyCompanion: false, studyKeepAnswers: true, aiEngine: 'off', aiCloudSource: 'site', aiLocalModel: 'small', aiCustom: { provider: 'anthropic', baseUrl: '', model: '' }, aiLocalSource: 'browser', aiLocalServer: { baseUrl: 'http://localhost:11434/v1', model: '' }, aiPanelWidth: 420, keyboardShortcuts: true, theme: 'auto' };
 
 beforeEach(() => {
     localStorage.clear();
@@ -135,9 +136,22 @@ describe('loadSettings / saveSettings', () => {
         expect(localStorage.length).toBe(1);
         const raw = JSON.parse(localStorage.getItem(SETTINGS_KEY));
         expect(raw).toEqual({
-            langs: ['kn', 'en'], videos: true, readTracking: false, offline: false, studyCompanion: false, aiEngine: 'off', aiCloudSource: 'site', aiLocalModel: 'small', aiCustom: { provider: 'anthropic', baseUrl: '', model: '' }, aiLocalSource: 'browser', aiLocalServer: { baseUrl: 'http://localhost:11434/v1', model: '' }, aiPanelWidth: 420,
+            langs: ['kn', 'en'], videos: true, readTracking: false, offline: false, studyCompanion: false, studyKeepAnswers: true, aiEngine: 'off', aiCloudSource: 'site', aiLocalModel: 'small', aiCustom: { provider: 'anthropic', baseUrl: '', model: '' }, aiLocalSource: 'browser', aiLocalServer: { baseUrl: 'http://localhost:11434/v1', model: '' }, aiPanelWidth: 420, keyboardShortcuts: true, theme: 'auto',
             qrs: true, fontScale: 1.1, paperSize: 'a3',
         });
+    });
+
+    test('theme defaults to auto, accepts auto/light/dark, and ignores junk values', () => {
+        expect(THEMES).toEqual(['auto', 'light', 'dark']);
+        expect(loadSettings().theme).toBe('auto');
+        for (const t of THEMES) {
+            saveSettings({ theme: t });
+            expect(loadSettings().theme).toBe(t);
+        }
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: 'sepia' }));
+        expect(loadSettings().theme).toBe('auto');
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ theme: 7 }));
+        expect(loadSettings().theme).toBe('auto');
     });
 
     test('offline copy is off by default, can be turned on, and ignores junk values', () => {
@@ -192,5 +206,13 @@ describe('loadSettings: language limit', () => {
         expect(loadSettings().langs).toEqual(['kn', 'hi']);
         localStorage.setItem(SETTINGS_KEY, JSON.stringify({ langs: ['hi', 'en'] }));
         expect(loadSettings().langs).toEqual(['en', 'hi']);
+    });
+
+    test('keyboard shortcuts are on by default, can be turned off, and ignore junk values', () => {
+        expect(loadSettings().keyboardShortcuts).toBe(true);
+        saveSettings({ keyboardShortcuts: false });
+        expect(loadSettings().keyboardShortcuts).toBe(false);
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ keyboardShortcuts: 'no' }));
+        expect(loadSettings().keyboardShortcuts).toBe(true);
     });
 });

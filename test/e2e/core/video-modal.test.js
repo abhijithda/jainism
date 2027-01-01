@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
 test.describe('video thumbnails', () => {
     test.beforeEach(async ({ page }) => {
         await page.goto('/');
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
         await expect(page.locator('.video-card a').first()).toBeVisible();
     });
 

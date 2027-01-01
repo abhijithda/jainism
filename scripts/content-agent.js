@@ -377,7 +377,7 @@ async function main() {
     const args = parseArgs(process.argv.slice(2));
     const raw = fs.readFileSync(args.data, 'utf8');
     let data;
-    try { data = JSON.parse(raw); } catch (e) { throw new Error(`${args.data} is not valid JSON: ${e.message}`); }
+    try { data = JSON.parse(raw); } catch (e) { throw new Error(`${args.data} is not valid JSON: ${e.message}`, { cause: e }); }
     if (!Array.isArray(data)) throw new Error('data.json must be an array of items');
 
     // retrieval.js is an ES module (it runs in the browser too); import() needs Node 22 (the workflow uses it).

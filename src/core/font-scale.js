@@ -1,7 +1,7 @@
 // core/font-scale.js — Font-size scaling: a multiplier (not an absolute
 // override) applied via the single --font-scale CSS custom property that
 // both screen and @media print rules read (see core/font-scale.css,
-// continuous-view.css, book-view.css), so print can't silently drift out
+// scroll-view.css, book-view.css), so print can't silently drift out
 // of sync with what's shown on screen. Shared across both views — not
 // per-view. Persistence goes through the single unified settings object in
 // settings.js, not a store of its own.

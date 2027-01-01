@@ -9,10 +9,15 @@
 import { KNOWN_LANGS, MAX_ACTIVE_LANGS } from '../core/langs.js';
 import { SETTINGS_KEY, loadSettings, saveSettings } from '../core/settings.js';
 import { PAPER_SIZES, applyPaperSize, initPaperSizeControl } from '../core/paper-size.js';
+import { initThemeControl } from '../core/theme.js';
 import {
     FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP,
     applyFontScale, changeFontScale, initFontScaleControl,
 } from '../core/font-scale.js';
+
+import { initSegmented } from '../core/segmented.js';
+import { notifyLayoutChanged } from '../core/layout-signal.js';
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
 
 export { SETTINGS_KEY, loadSettings, saveSettings };
 export { PAPER_SIZES, applyPaperSize, initPaperSizeControl };
@@ -56,16 +61,25 @@ export function saveActiveLangs(langs) {
  *   #lang-search   (text input inside the panel)
  *   #lang-list     (checkbox rows render here)
  * Calls onLangChange(activeLangs[]) whenever selection changes.
+ * The same picker is on Home too: `prefix` ('home-') gives that copy its own element ids, and a change in either
+ * redraws the other, so the two always agree.
  * At least one and at most MAX_ACTIVE_LANGS (two) languages are active: with
  * two active, the other rows are disabled until one of them is unchecked. What
  * is selected here is what the views show and what gets printed.
  */
-export function initLangPicker(onLangChange) {
-    const trigger = document.getElementById('lang-trigger');
-    const summary = document.getElementById('lang-summary');
-    const panel   = document.getElementById('lang-panel');
-    const search  = document.getElementById('lang-search');
-    const list    = document.getElementById('lang-list');
+const langPickers = new Map();   // prefix -> { refresh }: every picker on the page
+
+/** Redraws every language picker from the saved settings (used when something else may have changed them). */
+export function refreshLangPickers() {
+    langPickers.forEach(p => p.refresh());
+}
+
+export function initLangPicker(onLangChange, prefix = '') {
+    const trigger = document.getElementById(`${prefix}lang-trigger`);
+    const summary = document.getElementById(`${prefix}lang-summary`);
+    const panel   = document.getElementById(`${prefix}lang-panel`);
+    const search  = document.getElementById(`${prefix}lang-search`);
+    const list    = document.getElementById(`${prefix}lang-list`);
     if (!trigger || !panel || !list) return;
 
     function updateSummary() {
@@ -98,11 +112,11 @@ export function initLangPicker(onLangChange) {
 
             const row = document.createElement('label');
             row.className = 'lang-row';
-            row.htmlFor = `lang-chk-${lang.code}`;
+            row.htmlFor = `${prefix}lang-chk-${lang.code}`;
 
             const chk = document.createElement('input');
             chk.type = 'checkbox';
-            chk.id   = `lang-chk-${lang.code}`;
+            chk.id   = `${prefix}lang-chk-${lang.code}`;
             chk.checked = getActiveLangs().includes(lang.code);
             chk.disabled = !chk.checked && getActiveLangs().length >= MAX_ACTIVE_LANGS;
 
@@ -121,7 +135,7 @@ export function initLangPicker(onLangChange) {
 
             chk.addEventListener('change', () => {
                 const newActive = KNOWN_LANGS
-                    .filter(l => document.getElementById(`lang-chk-${l.code}`)?.checked
+                    .filter(l => document.getElementById(`${prefix}lang-chk-${l.code}`)?.checked
                         ?? getActiveLangs().includes(l.code)) // langs filtered out of view keep their prior state
                     .map(l => l.code);
 
@@ -138,6 +152,7 @@ export function initLangPicker(onLangChange) {
                 saveActiveLangs(newActive);
                 updateSummary();
                 refreshDisabled(); // in place: re-rendering the list would drop the keyboard focus from the box just toggled
+                langPickers.forEach((p, key) => { if (key !== prefix) p.refresh(); });   // the other copy follows
                 if (onLangChange) onLangChange(newActive);
             });
         });
@@ -178,10 +193,17 @@ export function initLangPicker(onLangChange) {
         }
     });
 
+    // The header's list lives inside the Settings menu: when that closes, by any route, it folds up too.
+    if (!prefix) document.addEventListener(SETTINGS_CLOSED_EVENT, () => { if (!panel.hidden) closePanel(); });
+
+    // Esc closes this list first and the menu around it on the next press (core/esc-layers.js).
+    registerEscLayer({ id: `${prefix}lang-panel`, rank: ESC_RANK.SUBMENU, isOpen: () => !panel.hidden, close: () => { closePanel(); trigger.focus(); } });
+
     if (search) search.addEventListener('input', () => renderList(search.value));
 
     renderList('');
     updateSummary();
+    langPickers.set(prefix, { refresh: () => { updateSummary(); renderList(search ? search.value : ''); } });
 }
 
 // ── Media visibility ──────────────────────────────────────────────────────
@@ -210,24 +232,44 @@ export function updateReadTrackingVisibility() {
     const readTracking = toggle ? toggle.checked : false;
     document.body.classList.toggle('show-read-tracking', readTracking);
     saveSettings({ readTracking });
+    // Book view keeps text clear of the tick circle, which changes line
+    // breaks, so it must re-measure its pages.
+    notifyLayoutChanged();
 }
 
 // ── Settings dropdown ─────────────────────────────────────────────────────
 
+/** Fired on document when the Settings menu closes (by any route), so a list inside it can fold up too. */
+export const SETTINGS_CLOSED_EVENT = 'pooja:settings-closed';
+
 export function initHeaderDropdown() {
     const btn  = document.getElementById('settings-btn');
     const menu = document.getElementById('settings-menu');
+    const closeBtn = document.getElementById('settings-close');
     if (!btn || !menu) return;
+
+    // body.settings-open dims the page behind the sheet on a phone (header.css); it does nothing on desktop.
+    const setOpen = (open) => {
+        menu.style.display = open ? 'block' : 'none';
+        document.body.classList.toggle('settings-open', open);
+        btn.setAttribute('aria-expanded', String(open));
+        // The gear (and the , key, which presses it) stops its click, so the language list inside never hears an "outside click":
+        // tell it, or it would still be expanded the next time Settings opens.
+        if (!open) document.dispatchEvent(new Event(SETTINGS_CLOSED_EVENT));
+    };
 
     btn.onclick = (e) => {
         e.stopPropagation();
-        menu.style.display = menu.style.display === 'block' ? 'none' : 'block';
+        setOpen(menu.style.display !== 'block');
     };
+    if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
     document.addEventListener('click', (e) => {
-        if (menu && !menu.contains(e.target) && e.target !== btn) {
-            menu.style.display = 'none';
+        if (menu && menu.style.display === 'block' && !menu.contains(e.target) && !btn.contains(e.target)) {
+            setOpen(false);
         }
     });
+    // Esc closes the menu, and only the menu (see core/esc-layers.js).
+    registerEscLayer({ id: 'settings-menu', rank: ESC_RANK.MENU, isOpen: () => menu.style.display === 'block', close: () => { setOpen(false); btn.focus(); } });
 }
 
 /**
@@ -235,7 +277,7 @@ export function initHeaderDropdown() {
  * @param {Function} onLangChange  - callback(activeLangs[]) on lang change
  * @param {Function} [onReadToggle] - callback when read-tracking toggle changes
  */
-// ── Focus / zen mode ─────────────────────────────────────────────────────
+// ── Full screen / zen mode ─────────────────────────────────────────────────────
 // Hides the header and, best-effort, requests real browser Fullscreen so
 // the browser's own chrome gets out of the way too — see the CSS comment
 // on body.zen-mode in header.css for why Fullscreen is optional rather
@@ -245,6 +287,22 @@ export function initHeaderDropdown() {
 // glance at Settings. Deliberately not persisted (see the same comment):
 // requestFullscreen() needs a fresh user gesture on every load anyway, so
 // there's nothing meaningful to restore.
+// True when the header was brought in by a key (/ or ,) while in full screen, not by the peek button: then Esc hides it
+// again (one step before leaving full screen). A header the reader opened with the button stays until they close it.
+let peekedByKey = false;
+
+/**
+ * In full screen, shows the header without leaving full screen (what the peek button does), for the / and , keys.
+ * Does nothing outside full screen or when the header is already showing.
+ */
+export function peekHeader() {
+    const body = document.body;
+    if (!body.classList.contains('zen-mode') || body.classList.contains('zen-header-visible')) return;
+    body.classList.add('zen-header-visible');
+    peekedByKey = true;
+    notifyLayoutChanged();
+}
+
 export function initZenModeControl() {
     const enterBtn = document.getElementById('zen-mode-btn');
     const exitBtn  = document.getElementById('zen-exit-btn');
@@ -254,7 +312,7 @@ export function initZenModeControl() {
         document.body.classList.toggle('zen-mode', on);
         if (exitBtn) exitBtn.hidden = !on;
         if (peekBtn) peekBtn.hidden = !on;
-        if (!on) document.body.classList.remove('zen-header-visible');
+        if (!on) { document.body.classList.remove('zen-header-visible'); peekedByKey = false; }
     }
 
     async function enterZen() {
@@ -276,7 +334,7 @@ export function initZenModeControl() {
             if (document.fullscreenElement && document.exitFullscreen) {
                 await document.exitFullscreen();
             }
-        } catch (_) {}
+        } catch (_) { /* the page already left full screen */ }
     }
 
     if (enterBtn) enterBtn.addEventListener('click', () => {
@@ -292,7 +350,9 @@ export function initZenModeControl() {
     });
     if (exitBtn)  exitBtn.addEventListener('click', exitZen);
     if (peekBtn)  peekBtn.addEventListener('click', () => {
+        peekedByKey = false;     // the reader took over: Esc leaves full screen as before
         document.body.classList.toggle('zen-header-visible');
+        notifyLayoutChanged();   // the header takes (or gives back) its height: the book re-fits its page to the room that is left
     });
 
     // If real fullscreen was entered and the user exits it some other way
@@ -306,11 +366,13 @@ export function initZenModeControl() {
         // Also handle Escape when fullscreen was never actually entered
         // (e.g. the request above was denied) — the browser only
         // auto-handles Escape for its own real fullscreen state.
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape' && document.body.classList.contains('zen-mode')) {
-                exitZen();
-            }
+        // Two layers (core/esc-layers.js): first a header that a key brought in hides again, then full screen is left.
+        registerEscLayer({
+            id: 'zen-peek', rank: ESC_RANK.PEEK,
+            isOpen: () => peekedByKey && document.body.classList.contains('zen-mode') && document.body.classList.contains('zen-header-visible'),
+            close: () => { peekedByKey = false; document.body.classList.remove('zen-header-visible'); notifyLayoutChanged(); },
         });
+        registerEscLayer({ id: 'full-screen', rank: ESC_RANK.FULL_SCREEN, isOpen: () => document.body.classList.contains('zen-mode'), close: exitZen });
     }
 }
 
@@ -329,9 +391,13 @@ export function initHeaderControls(onLangChange, onReadToggle) {
     });
 
     initLangPicker(onLangChange);
+    initLangPicker(onLangChange, 'home-');   // the same picker on the Home page
     initHeaderDropdown();
     initPaperSizeControl();
+    initThemeControl();
     initFontScaleControl();
+    // The page-size and AI choices are a row of buttons instead of a drop-down (the <select> stays underneath).
+    initSegmented(['paper-size-select', 'home-paper-size-select', 'theme-select', 'home-theme-select', 'ai-engine-select', 'home-ai-engine-select']);
     initZenModeControl();
     updateMediaVisibility();
     updateReadTrackingVisibility();

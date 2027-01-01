@@ -11,6 +11,11 @@ other devices. Signed out, the site works exactly as before (everything stays in
 - The browser keeps working from `localStorage` as always. Sync copies to and from Drive in the background:
   at sign-in, a few seconds after a change, when the tab comes back, and when the device is back online.
 - **Merging:** every tick, study answer and setting carries the time it last changed; per item, the newer change wins.
+  The one exception is the **typed answers** of the Study panel's History (`answers` in the file): they are a list of
+  tries, so every try from every device is kept (a try is told by its time, at most 10 per question), and "Delete
+  answers" travels as a `cleared` time that removes older typed text everywhere but not an answer typed after it. The
+  merge is in `src/study/study-answers.js` (`mergeAnswers`); 1,000,000 characters of typed text at most (the browser's localStorage, about 5 million characters for the whole site, is the real limit, not Drive), the oldest
+  questions going first.
   Reading on a phone and a laptop in the same week gives both sets of ticks. Un-ticking on one device un-ticks the
   other (kept as a small "tombstone"). Ticks that existed before sync was switched on are never lost: a first sign-in
   is a union, not a replacement. Code: `src/sync/sync-merge.js` (pure, unit-tested).
@@ -18,7 +23,11 @@ other devices. Signed out, the site works exactly as before (everything stays in
   panel width, API keys), and the scroll position. Those are about the device, not the reader.
 - **Display settings** found on Drive are offered ("Use settings from my other device"), never forced onto a page
   someone is reading.
-- Study answers are stored as short descriptors only, never the book's text (same as on the device).
+- The Got it / Review status of a study question is stored as a short descriptor only, never the book's text (same as on
+  the device). **What the reader typed** in the Study panel is the one thing that is the reader's own words: it is saved
+  in the same hidden Drive file, readable only by the reader's sign-in, and can be removed with "Delete answers" in History.
+  Questions the AI wrote are saved with their question text (so History can show them) and the id of the block they were
+  about, nothing more.
 
 ## Limits worth knowing
 

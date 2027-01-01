@@ -31,7 +31,7 @@ export function getBookTitle(data) {
     return { kn: one('kn'), en: one('en') };
 }
 
-/** "Kannada title | English title" — the plain form (continuous view, share bar, link preview). */
+/** "Kannada title | English title" — the plain form (scroll view, share bar, link preview). */
 export function joinTitle(title) {
     return [title.kn.title, title.en.title].filter(Boolean).join(' | ');
 }

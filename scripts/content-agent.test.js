@@ -231,7 +231,7 @@ describe('content agent: follow-up answer (an answer that updates the answer abo
         expect(real[i - 1].type).toBe('answer');
         const draft = clone(real[i]);
         delete draft.id; delete draft.references; delete draft.timestamp;
-        draft.blocks = draft.blocks.map(({ id, ...rest }) => rest);
+        draft.blocks = draft.blocks.map(({ id: _id, ...rest }) => rest);
         const { data, report } = processDraft([...clone(real.slice(0, i)), draft], { retrieval, now: NOW });
         const parentIds = real[i - 1].blocks.map((b) => b.id);
         const linked = report.newItems[0].followUpOf.blocks.map((b) => b.blockId);
@@ -391,7 +391,7 @@ describe('content agent on the real data.json', () => {
         const i = real.findIndex((x) => x.type === 'question' && x.num === 13);
         const draft = clone(real[i]);
         delete draft.id; delete draft.num; delete draft.references; delete draft.timestamp;
-        draft.blocks = draft.blocks.map(({ id, ...rest }) => rest);
+        draft.blocks = draft.blocks.map(({ id: _id, ...rest }) => rest);
         const { data, report } = processDraft([...clone(real.slice(0, i)), draft], { retrieval, now: NOW });
         const added = report.newItems[0].added;
         expect(added.length).toBeGreaterThan(0);

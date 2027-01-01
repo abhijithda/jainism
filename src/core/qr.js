@@ -41,7 +41,7 @@ const MAX_VERSION = 20;
 
 function utf8Bytes(text) {
     if (typeof TextEncoder !== 'undefined') return Array.from(new TextEncoder().encode(text));
-    return Array.from(Buffer.from(text, 'utf8'));            // Node without TextEncoder
+    return Array.from(globalThis.Buffer.from(text, 'utf8'));   // Node without TextEncoder
 }
 
 function appendBits(value, length, bits) {
@@ -307,11 +307,11 @@ export function encodeQr(text, ecc = 'M') {
     const bytes = utf8Bytes(String(text));
 
     // Smallest version that fits: 4 mode bits + character count + the bytes
-    let version = MIN_VERSION, dataBits = 0;
+    let version = MIN_VERSION;
     for (;; version++) {
         if (version > MAX_VERSION) throw new Error('Text is too long for a QR code (version 20 is the largest supported)');
         const countBits = version < 10 ? 8 : 16;
-        dataBits = 4 + countBits + bytes.length * 8;
+        const dataBits = 4 + countBits + bytes.length * 8;
         if (dataBits <= numDataCodewords(version, eclIndex) * 8) break;
     }
 

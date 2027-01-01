@@ -77,7 +77,7 @@ test("another device's ticks appear here and onApplied hears about it", async ()
     const { engine } = make({ drive: fakeDrive({ v: 1, read: { z: [1, 900] }, study: {}, prefs: {} }), extra: { onApplied } });
     await engine.signIn();
     expect(read()).toEqual(['z']);
-    expect(onApplied).toHaveBeenCalledWith({ read: true, study: false });
+    expect(onApplied).toHaveBeenCalledWith({ read: true, study: false, answers: false });
 });
 
 test('ids the book does not have are kept on Drive but not stored here', async () => {
@@ -220,5 +220,48 @@ describe('sign out', () => {
         bad.findFile = async () => 'f1';
         expect(await m.engine.signOut({ deleteCloud: true })).toBe(false);
         expect(m.engine.isSignedIn()).toBe(true);
+    });
+});
+
+describe('typed answers', () => {
+    const answerEntry = (at, text) => ({ kind: 'ai', title: 'What happens to a follower?', focus: 'N-2.3', tries: [{ at, text, status: 'got' }] });
+    const saveAnswersHere = answers => localStorage.setItem('studyAnswers', JSON.stringify(answers));
+    const announce = () => document.dispatchEvent(new CustomEvent('pooja:study-answers-changed'));
+
+    test('a change to the answers schedules a sync and the typed answer reaches Drive', async () => {
+        const { engine, drive } = make();
+        engine.start();
+        await engine.signIn();
+        engine.fire = null;
+        saveAnswersHere({ 'ai:1': answerEntry(100, 'adhogati') });
+        announce();
+        expect(typeof engine.fire).toBe('function');                      // a sync was scheduled
+        await engine.fire();
+        expect(drive.file.answers['ai:1'].tries[0].text).toBe('adhogati');
+    });
+
+    test('answers typed on another device arrive here and the app is told (so History refreshes)', async () => {
+        const onApplied = jest.fn();
+        const { engine } = make({ drive: fakeDrive({ v: 2, answers: { 'ai:9': answerEntry(50, 'from the other device') } }), extra: { onApplied } });
+        await engine.signIn();
+        expect(JSON.parse(localStorage.getItem('studyAnswers'))['ai:9'].tries[0].text).toBe('from the other device');
+        expect(onApplied).toHaveBeenCalledWith(expect.objectContaining({ answers: true }));
+    });
+
+    test('both devices\u2019 tries are kept, not one replacing the other', async () => {
+        saveAnswersHere({ 'ai:1': answerEntry(10, 'typed here') });
+        const { engine, drive } = make({ drive: fakeDrive({ v: 2, answers: { 'ai:1': answerEntry(20, 'typed there') } }) });
+        await engine.signIn();
+        expect(drive.file.answers['ai:1'].tries.map(t => t.text)).toEqual(['typed here', 'typed there']);
+        expect(JSON.parse(localStorage.getItem('studyAnswers'))['ai:1'].tries.map(t => t.text)).toEqual(['typed here', 'typed there']);
+    });
+
+    test('a deletion made here removes the typed text on Drive too', async () => {
+        const { engine, drive } = make({ drive: fakeDrive({ v: 2, answers: { 'ai:1': answerEntry(10, 'private') } }) });
+        saveAnswersHere({ 'ai:1': { ...answerEntry(10, ''), cleared: 500 } });
+        await engine.signIn();
+        expect(drive.file.answers['ai:1'].tries[0].text).toBe('');
+        expect(drive.file.answers['ai:1'].cleared).toBe(500);
+        expect(JSON.parse(localStorage.getItem('studyAnswers'))['ai:1'].tries[0].text).toBe('');
     });
 });

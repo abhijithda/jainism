@@ -60,13 +60,13 @@ jobs:
     timeout-minutes: 20
     steps:
       - name: 📥 Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
 
       - name: ⚙️ Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
 
@@ -113,7 +113,7 @@ jobs:
 
       - name: 📎 Keep the transcript (dry run)
         if: github.event.inputs.dry_run == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: transcript
           path: ${{ runner.temp }}/transcript.txt

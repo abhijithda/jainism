@@ -1,5 +1,5 @@
 {
- "_about": "Jain terms for scripts/translate-transcripts.js. hi: how the Hindi captions may spell it (a word-start match; several words = exact phrase). kn / en: the spelling to use in the translation. inBook: how often the kn spelling occurs in assets/data.json (0 = my suggestion, not seen in the book). check: true = please look at this one. Edit freely: add entries, fix spellings; the file is only read by the script.",
+ "_about": "Jain terms for scripts/translate-transcripts.js. hi: how the Hindi captions may spell it (a word-start match; several words = exact phrase). kn / en: the spelling to use in the translation. inBook: how often the kn spelling occurs in assets/data.json (0 = not seen in the book). check: true = review spelling/meaning. Edit freely: add entries, fix spellings; the file is only read by the script. not: Hindi words that begin like one of the spellings but mean something else (धर्मेंद्र is not धर्म, आगमन 'arrival' is not आगम, इंद्रिय 'sense' is not इंद्र); they do not bring this entry's line into the prompt. knAlso: other Kannada spellings of the term (two words, or samyak instead of samyag), used only to FIND the term in a video spoken in Kannada; the spelling written in a translation is always kn.",
  "terms": [
   {
    "hi": [
@@ -31,12 +31,28 @@
   },
   {
    "hi": [
-    "सम्यक्त्व",
-    "सम्यक्तव"
+    "सम्यक्त्व"
    ],
    "kn": "ಸಮ್ಯಕ್ತ್ವ",
    "en": "Samyaktva",
    "inBook": 9
+  },
+  {
+   "hi": [
+    "सम्यग्दर्शन",
+    "सम्यग दर्शन",
+    "सम्यक दर्शन",
+    "सम्यक् दर्शन"
+   ],
+   "kn": "ಸಮ್ಯಗ್ದರ್ಶನ",
+   "en": "Samyag Darshana",
+   "inBook": 0,
+   "check": true,
+   "knAlso": [
+    "ಸಮ್ಯಗ್ ದರ್ಶನ",
+    "ಸಮ್ಯಕ್ ದರ್ಶನ",
+    "ಸಮ್ಯಕ್ದರ್ಶನ"
+   ]
   },
   {
    "hi": [
@@ -46,16 +62,33 @@
    ],
    "kn": "ಸಮ್ಯಗ್ದೃಷ್ಟಿ",
    "en": "Samyag Drishti",
-   "inBook": 1
+   "inBook": 1,
+   "knAlso": [
+    "ಸಮ್ಯಗ್ ದೃಷ್ಟಿ",
+    "ಸಮ್ಯಕ್ ದೃಷ್ಟಿ",
+    "ಸಮ್ಯಕ್ದೃಷ್ಟಿ"
+   ]
   },
   {
    "hi": [
-    "मिथ्यात्व",
-    "मिथ्या दृष्टि"
+    "मिथ्यात्व"
    ],
    "kn": "ಮಿಥ್ಯಾತ್ವ",
    "en": "Mithyatva",
    "inBook": 1
+  },
+  {
+   "hi": [
+    "मिथ्यादृष्टि",
+    "मिथ्या दृष्टि",
+    "मिथ्या-दृष्टि"
+   ],
+   "kn": "ಮಿಥ್ಯಾದೃಷ್ಟಿ",
+   "en": "Mithya Drishti",
+   "inBook": 1,
+   "knAlso": [
+    "ಮಿಥ್ಯಾ ದೃಷ್ಟಿ"
+   ]
   },
   {
    "hi": [
@@ -516,7 +549,11 @@
    ],
    "kn": "ತಪ",
    "en": "Tapa",
-   "inBook": 4
+   "inBook": 4,
+   "not": [
+    "तपत",
+    "तपन"
+   ]
   },
   {
    "hi": [
@@ -567,7 +604,10 @@
    ],
    "kn": "ಶಾಸ್ತ್ರ",
    "en": "Shastra",
-   "inBook": 4
+   "inBook": 4,
+   "not": [
+    "शास्त्रार्थ"
+   ]
   },
   {
    "hi": [
@@ -575,7 +615,10 @@
    ],
    "kn": "ಆಗಮ",
    "en": "Agama",
-   "inBook": 3
+   "inBook": 3,
+   "not": [
+    "आगमन"
+   ]
   },
   {
    "hi": [
@@ -583,7 +626,11 @@
    ],
    "kn": "ಧರ್ಮ",
    "en": "Dharma",
-   "inBook": 10
+   "inBook": 10,
+   "not": [
+    "धर्मेंद्र",
+    "धर्मेन्द्र"
+   ]
   },
   {
    "hi": [
@@ -676,7 +723,11 @@
    ],
    "kn": "ಮಂತ್ರ",
    "en": "Mantra",
-   "inBook": 3
+   "inBook": 3,
+   "not": [
+    "मंत्री",
+    "मन्त्री"
+   ]
   },
   {
    "hi": [
@@ -717,7 +768,13 @@
    ],
    "kn": "ಇಂದ್ರ",
    "en": "Indra",
-   "inBook": 8
+   "inBook": 8,
+   "not": [
+    "इंद्रिय",
+    "इन्द्रिय",
+    "इंद्रभूति",
+    "इन्द्रभूति"
+   ]
   },
   {
    "hi": [
@@ -742,6 +799,40 @@
    ],
    "kn": "ಆಯತನ",
    "en": "Aayatana",
+   "inBook": 0,
+   "check": true
+  },
+  {
+   "hi": [
+    "सम्यग्ज्ञान",
+    "सम्यक्ज्ञान",
+    "सम्यक ज्ञान",
+    "सम्यक् ज्ञान"
+   ],
+   "kn": "ಸಮ್ಯಗ್ಜ್ಞಾನ",
+   "knAlso": [
+    "ಸಮ್ಯಗ್ ಜ್ಞಾನ",
+    "ಸಮ್ಯಕ್ ಜ್ಞಾನ",
+    "ಸಮ್ಯಕ್ಜ್ಞಾನ"
+   ],
+   "en": "Samyag Jnana",
+   "inBook": 0,
+   "check": true
+  },
+  {
+   "hi": [
+    "सम्यक्चारित्र",
+    "सम्यक चारित्र",
+    "सम्यक् चारित्र"
+   ],
+   "kn": "ಸಮ್ಯಕ್ಚಾರಿತ್ರ",
+   "knAlso": [
+    "ಸಮ್ಯಕ್ ಚಾರಿತ್ರ",
+    "ಸಮ್ಯಕ್ ಚಾರಿತ್ರ್ಯ",
+    "ಸಮ್ಯಕ್ಚಾರಿತ್ರ್ಯ",
+    "ಸಮ್ಯಗ್ ಚಾರಿತ್ರ"
+   ],
+   "en": "Samyak Charitra",
    "inBook": 0,
    "check": true
   }

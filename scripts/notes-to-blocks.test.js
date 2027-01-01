@@ -33,7 +33,6 @@ function fakeAi({ plan, translate } = {}) {
     };
 }
 
-const flatten = (items, lang) => items.flatMap((i) => i.blocks.flatMap((b) => b.content[lang]));
 
 describe('reading a file', () => {
     test('an optional header sets after / lang / followup, and is not part of the text', () => {
@@ -240,7 +239,7 @@ describe('example 2 (rough notes)', () => {
         expect(r.report).toMatch(/same number of lines/);
     });
     test('shloka and mantra blocks are transliterated, not translated, and flagged for checking', async () => {
-        const l = prepare(['ॐ ह्रीं नमः', 'ಓಂ']).lines;
+        prepare(['ॐ ह्रीं नमः', 'ಓಂ']);
         const items = [{ type: 'answer', blocks: [{ num: 1, type: 'mantra', content: { kn: [], en: ['Om hreem namah'] }, tags: [], videos: [], images: [] }] }];
         const meta = [{ blocks: [{ lang: 'en', other: 'kn' }] }];
         const ai = fakeAi({});
@@ -322,7 +321,7 @@ describe('a Kannada word the writer typed next to its Latin spelling', () => {
     test('translateBlocks applies it to the lines the model returns', async () => {
         const items = [{ type: 'answer', blocks: [{ num: 1, type: 'paragraph', content: { kn: [], en: ['1. ಣವಣ / Navana  = Abhishekas'] }, tags: [], videos: [], images: [] }] }];
         const meta = [{ blocks: [{ lang: 'en', other: 'kn' }] }];
-        const ai = { available: true, json: async ({ prompt }) => ({ blocks: [{ key: '0.0', lines: ['1. ಣವಣ / ನವಣ = ಅಭಿಷೇಕಗಳು'] }] }) };
+        const ai = { available: true, json: async () => ({ blocks: [{ key: '0.0', lines: ['1. ಣವಣ / ನವಣ = ಅಭಿಷೇಕಗಳು'] }] }) };
         await translateBlocks(ai, items, meta);
         expect(items[0].blocks[0].content.kn).toEqual(['1. ಣವಣ = ಅಭಿಷೇಕಗಳು']);
     });

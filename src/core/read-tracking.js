@@ -3,6 +3,7 @@
 // The tick button itself is built by read-tick.js.
 
 import { hasAnyText } from './blocks.js';
+import { localStore, readJson, writeJson } from './storage.js';
 
 export const READ_BLOCKS_KEY = 'readBlocks';
 
@@ -11,12 +12,9 @@ export const READ_BLOCKS_KEY = 'readBlocks';
  * @param {Storage|Object} storage - localStorage or a mock
  * @returns {Set<string>}
  */
-export function getReadBlocks(storage) {
-    try {
-        return new Set(JSON.parse(storage.getItem(READ_BLOCKS_KEY)) || []);
-    } catch (e) {
-        return new Set();
-    }
+export function getReadBlocks(storage = localStore()) {
+    const list = readJson(READ_BLOCKS_KEY, [], storage);
+    return new Set(Array.isArray(list) ? list : []);
 }
 
 /**
@@ -24,8 +22,8 @@ export function getReadBlocks(storage) {
  * @param {Set<string>} readSet
  * @param {Storage|Object} storage - localStorage or a mock
  */
-export function saveReadBlocks(readSet, storage) {
-    storage.setItem(READ_BLOCKS_KEY, JSON.stringify([...readSet]));
+export function saveReadBlocks(readSet, storage = localStore()) {
+    return writeJson(READ_BLOCKS_KEY, [...readSet], storage);
 }
 
 /**
@@ -62,7 +60,7 @@ export function toggleBlockRead(blockId, readSet) {
  * trackable — it gets no tick and doesn't count toward the total in
  * computeProgress. A video-only block IS trackable: videos can run long,
  * so marking one "watched" is meaningful even with no accompanying text.
- * Shared across every view (continuous, book, or any future one) so the
+ * Shared across every view (scroll, book, or any future one) so the
  * rule for what counts as "readable" lives in exactly one place.
  * @param {Object} block
  * @returns {boolean}
@@ -104,15 +102,27 @@ export function computeProgress(readSet, totalBlockCount) {
  * Shared by both views so the "find the element, format the text" logic
  * only exists once, and so a view can't silently forget to call it — book
  * view originally only updated this on each tick click, never on its
- * initial render, unlike continuous view; that gap is why this exists as
+ * initial render, unlike scroll view; that gap is why this exists as
  * a single function both views call from both places.
  * @param {Set<string>} readSet
  * @param {number} totalBlockCount
  */
 export function updateProgressDisplay(readSet, totalBlockCount) {
-    const { read, total } = computeProgress(readSet, totalBlockCount);
+    const { read, total, percentage } = computeProgress(readSet, totalBlockCount);
     const el = document.getElementById('read-progress');
     if (el) el.textContent = `✓ ${read}/${total} read`;
+
+    // The header's progress button (ring + card, see header/progress-button.js) shows the same numbers.
+    const ring = document.getElementById('progress-ring-fill');
+    if (ring) ring.setAttribute('stroke-dasharray', `${percentage} 100`);
+    const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
+    set('progress-pct', String(percentage));
+    set('progress-pop-text', `${read} of ${total} read`);
+    set('progress-pop-pct', `${percentage}%`);
+    const ringBtn = document.getElementById('progress-btn');
+    if (ringBtn) { const t = `${percentage}% read (${read} of ${total})`; ringBtn.title = t; ringBtn.setAttribute('aria-label', t); }
+    const bar = document.getElementById('progress-pop-bar');
+    if (bar) bar.style.width = `${percentage}%`;
 }
 
 // CommonJS shim for Jest

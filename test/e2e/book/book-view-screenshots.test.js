@@ -8,11 +8,11 @@ test.describe('Book View - Screenshot Tests (Display Options)', () => {
         await openViewWithSettings(page, VIEWS.book);
     });
 
-    // Default / QR-only / Both / None: shared with continuous view, see ../media-states.js
+    // Default / QR-only / Both / None: shared with scroll view, see ../media-states.js
     defineMediaStateScreenTests(VIEWS.book);
 
     // Standalone image pages are a book-view-only layout (no equivalent in
-    // continuous view's screenshot suite) — worth its own reference shot
+    // scroll view's screenshot suite) — worth its own reference shot
     // since it's governed by different CSS (centered, full-page, no card
     // border) than an inline image block.
     test('Screenshot: standalone image page (i_001)', async ({ page }) => {

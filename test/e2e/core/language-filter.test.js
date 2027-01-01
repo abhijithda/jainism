@@ -5,16 +5,16 @@ const path = require('path');
 // (#lang-trigger -> #lang-panel: the collapsed summary, the search box,
 // the "at least one language must stay active" validation, persistence,
 // closing on an outside click) — the exact same header.js component and
-// DOM regardless of which view happens to be showing. Continuous view is
+// DOM regardless of which view happens to be showing. Scroll view is
 // used here only as the simplest vehicle to reach the DOM; a couple of
-// these lean on continuous-specific `.col-en`/`.col-kn` elements purely as
+// these lean on scroll-specific `.col-en`/`.col-kn` elements purely as
 // the easiest visible proof a setting actually took effect, not because
-// the picker's own behavior is continuous-specific. Book view has its own
+// the picker's own behavior is scroll-specific. Book view has its own
 // content-reaction test in book/book-view.test.js — this file isn't a
 // substitute for that.
 //
-// Split out from continuous/language-filter.test.js, which kept the one
-// test that actually exercises continuous-specific rendering (column
+// Split out from scroll/language-filter.test.js, which kept the one
+// test that actually exercises scroll-specific rendering (column
 // removal and content-text assertions). See that file's own header
 // comment.
 
@@ -26,7 +26,7 @@ test.beforeEach(async ({ page }) => {
   });
 
   await page.goto('/');
-  await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+  await page.locator('.view-toggle-btn[data-view="scroll"]').click();
   await expect(page.locator('.card').first()).toBeVisible();
 
   await page.locator('#settings-btn').click();
@@ -64,7 +64,7 @@ test('at least one language must stay active — unchecking the last one reverts
 
   await expect(page.locator('#lang-chk-en')).toBeChecked();
   // .col-en is just the simplest visible proof English is still active —
-  // this isn't testing continuous-specific rendering, only that the
+  // this isn't testing scroll-specific rendering, only that the
   // picker's own validation held.
   await expect(page.locator('.col-en').first()).toBeVisible();
 });

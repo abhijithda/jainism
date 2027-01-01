@@ -83,7 +83,12 @@ export function collectVideos(data) {
 
 // ── Transcripts ──────────────────────────────────────────────────────────
 
-/** Cues in any of the shapes a file may use -> sorted [{ s, t }] (or []). A cue may be `[seconds, "text"]`, `{ s, t }` or `{ start, text }`. */
+/** YouTube's auto-captions mark non-speech in square brackets ("[संगीत]", "[Music]", "[Applause]"). Those say nothing about
+ *  the talk, so they are removed before anything is searched or shown; short ones only, so a long bracketed remark stays. */
+const SOUND_TAG = /\[[^[\]]{0,40}\]/g;
+
+/** Cues in any of the shapes a file may use -> sorted [{ s, t }] (or []). A cue may be `[seconds, "text"]`, `{ s, t }` or `{ start, text }`.
+ *  Sound tags like "[संगीत]" are taken out of the text; a cue that was only a tag disappears. */
 function cuesFrom(list) {
     if (!Array.isArray(list)) return [];
     const segments = [];
@@ -92,7 +97,7 @@ function cuesFrom(list) {
         if (Array.isArray(seg)) [s, t] = seg;
         else if (seg && typeof seg === 'object') { s = seg.s ?? seg.start; t = seg.t ?? seg.text; }
         s = parseClock(s);
-        t = typeof t === 'string' ? t.replace(/\s+/g, ' ').trim() : '';
+        t = typeof t === 'string' ? t.replace(SOUND_TAG, ' ').replace(/\s+/g, ' ').trim() : '';
         if (s != null && t) segments.push({ s, t });
     }
     return segments.sort((a, b) => a.s - b.s);

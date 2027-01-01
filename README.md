@@ -1,11 +1,11 @@
-# Jainism F.A.Q.s
+# Jainism FAQs on Pooja
 
 [![CI](https://github.com/abhijithda/jainism/actions/workflows/ci.yml/badge.svg)](https://github.com/abhijithda/jainism/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Read it online: <https://abhijithda.github.io/jainism/>**
 
-*Commonly confused concepts, clarified.* A multi-lingual (Kannada, English primarily)
+*Abhisheka, Wishes, Devatas and other commonly confused concepts, clarified.* A multi-lingual (Kannada, English primarily)
 question-and-answer book about Jaina pooja and related ideas. A question is
 answered, and follow-up questions build on parts of those answers. Reference
 videos, shlokas, mantras, notes and pictures sit alongside, so you can read at
@@ -13,12 +13,12 @@ your own pace and come back to it.
 
 <!-- Add screenshots here, for example:
 ![Book view](docs/screenshots/book-view.png)
-![Continuous view](docs/screenshots/continuous-view.png)
+![Scroll view](docs/screenshots/scroll-view.png)
 -->
 
 ## What you can do
 
-- **Read it your way.** The *Book* view shows numbered pages; the *Continuous*
+- **Read it your way.** The *Book* view shows numbered pages; the *Scroll*
   view is one long page you scroll.
 - **Choose your language.** Kannada, English, or both side by side.
 - **Watch the reference videos.** Videos play on YouTube. Switch on 🎬 Videos for
@@ -44,7 +44,7 @@ videos and thumbnails from other sources belong to their owners.
 
 ## Vision and goals
 
-A Jain Pooja (or confusing Jainism Concepts related to that) F.A.Q.s style based website - where a question would be answered, and then follow-up questions on parts of those answers could be asked. In other words, a topic would be shared, and follow-ups questions will be asked, or more follow-up details will be added emphasizing the points of the previous ones.
+A Jain Pooja (or confusing Jainism Concepts related to that) FAQs style based website - where a question would be answered, and then follow-up questions on parts of those answers could be asked. In other words, a topic would be shared, and follow-ups questions will be asked, or more follow-up details will be added emphasizing the points of the previous ones.
 
 The information I've gathered is over-time, and I expect one to follow to similar pattern!!! Not expecting anyone to complete this entire content in one day! But rather keep coming back to read and continue. 
 So, I kind of somewhat like to present topics and follow-ups not grouped together, but rather present in interleaved fashion i.e., rather than consolidating similar topics now, I like to keep it spread out. This probably re-emphasizes what was said earlier, and gives times to one to think about it and come back, and/or remember previously discussed points even after changing the topics. I believe this'll kind of help solidify one on those topics.
@@ -94,7 +94,7 @@ run, test or change the site.
 
 - **No build step.** Plain ES modules in `src/`, served as-is. It is hosted on
   GitHub Pages straight from the repository.
-- **Two ways to read.** A paged *Book* view and a *Continuous* view, with a
+- **Two ways to read.** A paged *Book* view and a *Scroll* view, with a
   Kannada/English language picker, font scaling, paper size, read tracking and
   links that point to a specific block of text.
 - **Opt-in offline copy.** A service worker (`sw.js`) crawls the app and the
@@ -103,13 +103,18 @@ run, test or change the site.
 - **QR codes drawn in the browser.** Our own encoder (`src/core/qr.js`, checked
   against OpenCV's decoder) turns each video link into a QR code, so they work
   offline and print as vector shapes ([details](docs/THUMBNAILS.md)).
-- **Real print output.** A GitHub workflow renders six PDFs (Continuous, Book and
+- **Real print output.** A GitHub workflow renders six PDFs (Scroll, Book and
   imposed Booklet, each in A4 and A3) with Playwright and pdf-lib, ready to print
   double-sided and fold ([printing guide](docs/PRINTING.md)).
 - **Optional AI question panel** (`src/ai/`) that answers from the book's own
   content, with cloud, local and custom engines. The cloud engine goes through a
   Cloudflare Worker (`proxy/`) with rate limits and an exact daily budget
   ([design notes](docs/AI.md), [proxy](proxy/README.md)).
+- **Keyboard shortcuts** for desktop (`?` shows the list; switch them off in Settings). One table, `src/core/shortcuts.js`,
+  feeds the list, the tooltips and [docs/SHORTCUTS.md](docs/SHORTCUTS.md); Esc closes one thing per press (`src/core/esc-layers.js`).
+- **Dark mode and reduced motion.** Settings has Theme: Auto (follows the device), Light or Dark. All colours are
+  tokens in `src/core/tokens.css`; dark applies on screen only, so printing and PDFs are always light
+  ([docs/THEMING.md](docs/THEMING.md)). Devices that ask for less motion get no page-turn animation or smooth scrolling.
 - **Tested.** `assets/data.json` is validated against `assets/schema.json` (Ajv),
   hundreds of Jest unit tests cover the logic, and Playwright end-to-end tests
   include screenshot baselines. CI runs all of it on every push and pull request.
@@ -119,12 +124,15 @@ run, test or change the site.
 ```bash
 npm ci
 npx http-server -p 8080      # then open http://localhost:8080/
+npm run lint                 # ESLint (also runs in CI)
 npm run test:unit            # Jest unit tests
+npm run test:coverage        # ...with a coverage report and the minimum coverage CI enforces
+npm run setup:browsers       # once: installs the Playwright browsers for the end-to-end tests
 npm test                     # unit tests + Playwright end-to-end tests
 ```
 
-`npm ci` also installs the Playwright browsers (the `postinstall` script). The
-offline copy only works over https or `localhost`.
+`npm ci` does not download browsers; run `npm run setup:browsers` once before the
+end-to-end tests. The offline copy only works over https or `localhost`.
 
 ### Content and scripts
 
@@ -162,11 +170,15 @@ images). Useful commands after changing it:
 | [docs/UI-NOTES.md](docs/UI-NOTES.md) | Layout, media and print rules; how links in text work |
 | [docs/PRINTING.md](docs/PRINTING.md) | Making the folded booklet |
 | [docs/STUDY.md](docs/STUDY.md) | The study companion: questions after you mark a section as read, how they are made, the optional AI part |
+| [docs/THEMING.md](docs/THEMING.md) | Colour tokens, light/dark/auto, why print stays light, reduced motion, how to add a colour |
+| [docs/SHORTCUTS.md](docs/SHORTCUTS.md) | Keyboard shortcuts: every key, where it works, how Esc closes one thing per press. Generated from `src/core/shortcuts.js` with `npm run docs:shortcuts` |
 | [docs/AI.md](docs/AI.md), [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Architecture and design notes, requirements |
 | [docs/CONTENT-AGENT.md](docs/CONTENT-AGENT.md) | The content agent: push a draft to `staging/…` and it adds ids, cross-references and opens the Pull Request |
 
 ## License
 
 Code: [MIT](LICENSE)
+
+No license is claimed on the written content: most of it comes from YouTube videos and other sources, translated mainly from Hindi into Kannada and English by the author, and partly by Gemini/Google.
 
 Photos, videos and thumbnails from other sources belong to their owners. If you own something here and want it credited or removed, please open an issue.

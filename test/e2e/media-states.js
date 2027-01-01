@@ -1,4 +1,4 @@
-// media-states.js — Parametrised e2e tests shared by book view and continuous
+// media-states.js — Parametrised e2e tests shared by book view and scroll
 // view: the Videos/QR display states (on screen and in print) and the print
 // paper-size screenshots.
 //
@@ -36,7 +36,7 @@ const VIEWS = {
         // The first video row in the book. (.media-wrap exists in both views'
         // DOM, so it is always scoped to its view's container.)
         mediaRow: page => page.locator('#book-container .media-wrap').first(),
-        // With both toggles off book view hides the whole row; continuous
+        // With both toggles off book view hides the whole row; scroll
         // view leaves an empty wrapper (it has no layout of its own to hide).
         rowHiddenWhenNone: true,
         readTick: '#book-q_001_b_1 .read-tick',
@@ -49,13 +49,13 @@ const VIEWS = {
             await expect(page.locator('#book-columns .book-card').first()).toBeVisible();
         },
     },
-    continuous: {
-        id: 'continuous',
-        container: '#continuous-container',
-        mediaRow: page => page.locator('#continuous-container .media-wrap').first(),
+    scroll: {
+        id: 'scroll',
+        container: '#scroll-container',
+        mediaRow: page => page.locator('#scroll-container .media-wrap').first(),
         rowHiddenWhenNone: false,
         readTick: '#q_001_b_1 .read-tick',
-        screenWait: '#continuous-container .card .video-card',
+        screenWait: '#scroll-container .card .video-card',
         screenStates: ['default', 'qrOnly', 'both', 'none', 'videosOnly'],
         // Baselines kept as captured: this one was taken viewport-only.
         screenshotOptions: { none: { fullPage: false, maxDiffPixels: 1000 } },
@@ -63,7 +63,7 @@ const VIEWS = {
         extraChecks: {
             // Both on: the QR is an overlay (picture-in-picture) inside .media-wrap.
             both: async page => {
-                const wrap = page.locator('#continuous-container .card:has(.video-card) .media-wrap').first();
+                const wrap = page.locator('#scroll-container .card:has(.video-card) .media-wrap').first();
                 const wrapBox = await wrap.boundingBox();
                 const qrBox = await wrap.locator('.qr-code').boundingBox();
                 if (qrBox && wrapBox) {
@@ -73,7 +73,7 @@ const VIEWS = {
             },
         },
         async open(page) {
-            await page.locator('.view-toggle-btn[data-view="continuous"]').click();
+            await page.locator('.view-toggle-btn[data-view="scroll"]').click();
             await expect(page.locator('.card').first()).toBeVisible();
         },
     },

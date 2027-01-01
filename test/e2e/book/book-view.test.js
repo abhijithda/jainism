@@ -10,7 +10,7 @@ const { VIEWS } = require('../media-states');
 // default spread is the (unnumbered) cover when the data has one, so
 // "some card is visible" is the only thing every caller can rely on.
 // Tests that specifically need numbered content check for it themselves.
-const openBookView = page => VIEWS.book.open(page);   // shared with the other book/continuous e2e files
+const openBookView = page => VIEWS.book.open(page);   // shared with the other book/scroll e2e files
 
 test.describe('Book View — using the small controlled fixture', () => {
     test.beforeEach(async ({ page }) => {
@@ -25,10 +25,10 @@ test.describe('Book View — using the small controlled fixture', () => {
         await page.goto('/');
     });
 
-    test('the view-toggle button switches from continuous to book view', async ({ page }) => {
+    test('the view-toggle button switches from scroll to book view', async ({ page }) => {
         await openBookView(page);
 
-        await expect(page.locator('#continuous-container')).toHaveCSS('display', 'none');
+        await expect(page.locator('#scroll-container')).toHaveCSS('display', 'none');
         await expect(page.locator('.view-toggle-btn[data-view="book"]')).toHaveClass(/active/);
     });
 
@@ -47,11 +47,28 @@ test.describe('Book View — using the small controlled fixture', () => {
 
             const card = page.locator('#book-ins_001');
             await expect(card).toBeVisible();
-            const cardBox = await card.boundingBox();
-            const imgBox = await card.locator('.title-style-image').boundingBox();
 
-            for (const sel of ['.title-style-text-line.lang-kn', '.title-style-text-line.lang-en']) {
-                const box = await card.locator(sel).boundingBox();
+            // All the boxes are read in ONE script turn, so they come from the same layout. Reading them one by one
+            // (boundingBox() per element) let the book's fit-to-window zoom (book-zoom.js, applied a moment after a
+            // resize) land between two reads: the card was measured at 100% and the title at the zoomed size, which
+            // put the title "outside" the card by the zoom difference on a slow runner. The coordinates are the same
+            // ones boundingBox() gives (viewport, in pixels).
+            const boxes = await page.evaluate(() => {
+                const rect = el => { const r = el.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; };
+                const card = document.getElementById('book-ins_001');
+                const out = { card: rect(card), img: rect(card.querySelector('.title-style-image')) };
+                for (const lang of ['kn', 'en']) {
+                    const line = card.querySelector(`.title-style-text-line.lang-${lang}`);
+                    out[lang] = line ? rect(line) : null;
+                }
+                return out;
+            });
+            const cardBox = boxes.card;
+            const imgBox = boxes.img;
+
+            for (const lang of ['kn', 'en']) {
+                const sel = `.title-style-text-line.lang-${lang}`;
+                const box = boxes[lang];
                 expect(box, `${sel} should be rendered`).not.toBeNull();
                 // Same column: horizontally inside the card, and vertically
                 // below the image and above the card's bottom edge.
@@ -85,7 +102,7 @@ test.describe('Book View — using the small controlled fixture', () => {
     test('an answer that references its question shows a book-excerpt strip', async ({ page }) => {
         await openBookView(page);
 
-        // a_001 references q_001 in the fixture (same relationship reply-excerpt.test.js checks in continuous view).
+        // a_001 references q_001 in the fixture (same relationship reply-excerpt.test.js checks in scroll view).
         // Preview uses the first active language (kn here) — same fix as
         // applied to the unit test earlier; this e2e test had the same
         // English-text assumption and was never corrected.
@@ -153,15 +170,15 @@ test.describe('Book View — using the small controlled fixture', () => {
 
     // Regression coverage for the read-state-shared-across-views design in
     // AI.md: marking a block read in book view must still show as read if
-    // the user switches to continuous view (same localStorage key).
-    test('a block marked read in book view also shows read in continuous view', async ({ page }) => {
+    // the user switches to scroll view (same localStorage key).
+    test('a block marked read in book view also shows read in scroll view', async ({ page }) => {
         await openBookView(page);
         await page.locator('#settings-btn').click();
         await page.locator('#toggle-read-tracking').check();
         await page.locator('#book-q_001_b_1 .read-tick').click();
 
-        await page.locator('.view-toggle-btn[data-view="continuous"]').click();
-        await expect(page.locator('#continuous-container')).toHaveCSS('display', 'flex');
+        await page.locator('.view-toggle-btn[data-view="scroll"]').click();
+        await expect(page.locator('#scroll-container')).toHaveCSS('display', 'flex');
 
         await expect(page.locator('#q_001_b_1')).toHaveClass(/read/);
     });

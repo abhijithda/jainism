@@ -1,7 +1,7 @@
 /* print-vars.css — Print spacing both views' print layouts share, as custom
    properties, so "how tight is a printed page" is decided in ONE place.
 
-   Continuous view's print comments say its spacing is "kept compact, close to
+   Scroll view's print comments say its spacing is "kept compact, close to
    book view's print density". Those numbers used to be typed out separately in
    each stylesheet (6px here, 3px there, orphans: 3 twice) and could drift
    apart silently. Now both print blocks read these; change one value and both
@@ -19,12 +19,12 @@
     /* Space under a Ref strip, before the block it introduces. */
     --print-ref-gap: 6px;
 
-    /* Space between two consecutive blocks (rows) of a card. Continuous view
+    /* Space between two consecutive blocks (rows) of a card. Scroll view
        draws it as a transparent border of half this size on each row; book
        view's equivalent is the gap between a card's language lines. */
     --print-block-gap: 6px;
 
-    /* Continuous view: padding inside a row, and above/below a card's first/
+    /* Scroll view: padding inside a row, and above/below a card's first/
        last row. (The screen uses 8px row padding; print is kept compact.) */
     --print-row-pad: 4px;
     --print-card-edge: 10px;

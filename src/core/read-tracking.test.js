@@ -56,7 +56,7 @@ describe('toggleBlockRead', () => {
 });
 
 // Shared across every view — the rule for what counts as "readable" lives
-// here once, instead of each view (continuous, book, or a future one)
+// here once, instead of each view (scroll, book, or a future one)
 // reimplementing its own version of it.
 describe('isBlockTrackable', () => {
     test('a block with text is trackable', () => {

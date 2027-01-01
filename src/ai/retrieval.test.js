@@ -130,6 +130,32 @@ describe('search (real data.json)', () => {
         expect(search(index, 'zzqxv wwkjh')).toEqual([]);
         expect(search(index, '   ')).toEqual([]);
     });
+
+    test('boosts a block when a multi-word tag phrase matches consecutively in the query', () => {
+        const synthetic = [
+            { id: 'i1', num: 1, type: 'answer', blocks: [{ id: 'b1', num: 1, type: 'paragraph', tags: ['alpha beta'], content: { kn: [], en: ['Notes about alpha and beta separately.'] } }] },
+            { id: 'i2', num: 2, type: 'answer', blocks: [{ id: 'b2', num: 1, type: 'paragraph', tags: ['alpha', 'beta'], content: { kn: [], en: ['Notes about alpha and beta separately.'] } }] },
+        ];
+        const synIndex = createIndex(synthetic);
+        const hits = search(synIndex, 'what is alpha beta', { k: 2 });
+        expect(hits[0].chunk.id).toBe('b1');
+        expect(hits[0].score).toBeGreaterThan(hits[1].score);
+    });
+
+    test('resolves an unknown long Latin term via bounded prefix fallback at lower weight than exact match', () => {
+        const synthetic = [
+            { id: 'i1', num: 1, type: 'answer', blocks: [{ id: 'b1', num: 1, type: 'paragraph', tags: [], content: { kn: [], en: ['Details about festival celebrations.'] } }] },
+        ];
+        const synIndex = createIndex(synthetic);
+        const exact = search(synIndex, 'festival', { k: 1 });
+        const inflected = search(synIndex, 'festivalsx', { k: 1 });
+        expect(exact).toHaveLength(1);
+        expect(inflected).toHaveLength(1);
+        expect(inflected[0].chunk.id).toBe('b1');
+        expect(inflected[0].score).toBeLessThan(exact[0].score);
+        // Unrelated short/non-matching word still returns nothing
+        expect(search(synIndex, 'fxyzabc', { k: 1 })).toEqual([]);
+    });
 });
 
 describe('getContext', () => {

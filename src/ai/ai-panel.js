@@ -11,10 +11,18 @@ import { answerQuestion } from './rag.js';
 import { getEngine } from './engines/index.js';
 import { LOCAL_TIERS } from './config.js';
 import { LOCAL_GPU_FAILED } from './engines/local.js';
+import { loadModelsFromFolder, downloadModelToFolder, folderSource, loadRecordLookup, NoSavedCopyError } from './engines/model-files.js';
+import { recallFolder, rememberFolder, folderAccess } from './engines/model-folder-memory.js';
+import { tierUpdateStatus, buildToUse, skipVersion, clearSkip, removeSuperseded } from './engines/model-update.js';
 import { destinationHost, isLocalBaseUrl, normalizeBaseUrl } from './engines/custom.js';
 import { openAiConfig } from './ai-config.js';
 import { loadTranscripts, createVideoIndex, findMoments } from './video-nav.js';
 import { formatTime } from '../core/video-time.js';
+import { icon } from '../core/icons.js';
+import { registerEscLayer, ESC_RANK } from '../core/esc-layers.js';
+import { watchPanel, syncPanelLayout } from '../core/panel-layout.js';
+import { byId } from '../core/dom.js';
+import { readJson, writeJson, localStore, sessionStore } from '../core/storage.js';
 
 // Short on purpose: it sits under the picker in the Settings menu.
 function privacyNote(choice, settings) {
@@ -40,7 +48,7 @@ function privacyNote(choice, settings) {
     return '';
 }
 
-let state = { data: null, index: null, vindex: null, onCite: null, onWatch: null, history: [], log: [], abort: null, busy: false };
+const state = { data: null, getIndex: null, vindex: null, onCite: null, onWatch: null, history: [], log: [], abort: null, busy: false };
 
 // ── Surviving a reload ───────────────────────────────────────────────────
 // Browsers discard idle background tabs to save memory and reload them when the reader comes back; a reload
@@ -52,20 +60,16 @@ const SESSION_MAX_ENTRIES = 24;
 const SESSION_MAX_HISTORY = 12;
 
 function readSession() {
-    try {
-        const v = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-        return v && typeof v === 'object' && Array.isArray(v.log) ? v : null;
-    } catch (_) { return null; }
+    const v = readJson(SESSION_KEY, null, sessionStore());
+    return v && typeof v === 'object' && Array.isArray(v.log) ? v : null;
 }
 
 function saveSession() {
-    try {
-        sessionStorage.setItem(SESSION_KEY, JSON.stringify({
-            open: !!$('ai-drawer') && !$('ai-drawer').hidden,
-            log: state.log.slice(-SESSION_MAX_ENTRIES),
-            history: state.history.slice(-SESSION_MAX_HISTORY),
-        }));
-    } catch (_) { /* storage full or blocked: the panel just won't survive a reload */ }
+    writeJson(SESSION_KEY, {   // storage full or blocked: the panel just won't survive a reload
+        open: !!byId('ai-drawer') && !byId('ai-drawer').hidden,
+        log: state.log.slice(-SESSION_MAX_ENTRIES),
+        history: state.history.slice(-SESSION_MAX_HISTORY),
+    }, sessionStore());
 }
 
 function logEntry(entry) { state.log.push(entry); saveSession(); }
@@ -79,8 +83,6 @@ function trimPassages(list) {
     }));
 }
 
-const $ = id => document.getElementById(id);
-
 /** Splits an answer into text and [label] citations and appends them as nodes. */
 export function renderAnswer(container, text, citations, onCite) {
     container.replaceChildren();
@@ -92,7 +94,7 @@ export function renderAnswer(container, text, citations, onCite) {
             chip.type = 'button';
             chip.className = 'ai-cite';
             chip.textContent = label;
-            chip.title = 'Go to this passage in the book';
+            chip.title = 'Go to this passage';
             chip.addEventListener('click', () => onCite && onCite(byLabel.get(label)));
             container.appendChild(chip);
         } else if (part) {
@@ -127,7 +129,7 @@ export function renderPassages(container, passages, onCite, { title, open, more 
         chip.type = 'button';
         chip.className = 'ai-cite';
         chip.textContent = p.label;
-        chip.title = 'Open this passage in the book';
+        chip.title = 'Open this passage';
         chip.addEventListener('click', () => onCite && onCite(p.id));
         card.appendChild(chip);
         Object.values(p.text).forEach(text => {
@@ -244,8 +246,17 @@ export function renderMoments(container, moments, onWatch) {
     container.appendChild(box);
 }
 
+/** Scrolls the conversation so the top of `el` (an answer) is in view, not its end: a long answer with its passages open is read from the start. */
+function showStartOf(el) {
+    const list = byId('ai-messages');
+    if (!list || !el) return;
+    const delta = el.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop += delta - 8;     // a little air above; the browser stops at the end when the answer is short
+}
+
 function addMessage(role, text = '') {
-    const list = $('ai-messages');
+    const list = byId('ai-messages');
+    byId('ai-empty')?.remove();
     const el = document.createElement('div');
     el.className = `ai-msg ai-msg--${role}`;
     el.textContent = text;
@@ -255,7 +266,7 @@ function addMessage(role, text = '') {
 }
 
 function setStatus(text) {
-    const el = $('ai-status');
+    const el = byId('ai-status');
     if (el) el.textContent = text || '';
 }
 
@@ -270,8 +281,10 @@ export function applyAiSetting() {
     const engine = getEngine(choice);
     // The picker exists twice (header Settings menu and the Home page's mirror);
     // both always show the same value and the same one-line note.
-    const selects = [$('ai-engine-select'), $('home-ai-engine-select')];
-    const notes = [$('ai-engine-note'), $('home-ai-engine-note')];
+    const selects = [byId('ai-engine-select'), byId('home-ai-engine-select')];
+    const tag = byId('ai-engine-tag');
+    if (tag) tag.textContent = choice === 'cloud' ? 'Online' : choice === 'local' ? 'On this device' : '';
+    const notes = [byId('ai-engine-note'), byId('home-ai-engine-note')];
     selects.forEach(sel => { if (sel) sel.value = choice; });
 
     let reason = '';
@@ -283,9 +296,16 @@ export function applyAiSetting() {
     // Both hosted and on-device engines have something to set: Cloud (whose service, and the key if it is your own),
     // Local (model size). Only "off" has nothing.
     const showConfigure = choice === 'cloud' || choice === 'local';
-    [$('ai-config-btn'), $('home-ai-config-btn')].forEach(b => { if (b) b.hidden = !showConfigure; });
+    // The button says what there is to choose: Online = which service, On this device = which model.
+    const configureText = choice === 'local' ? 'Choose model…' : 'Choose service…';
+    [byId('ai-config-btn'), byId('home-ai-config-btn')].forEach(b => {
+        if (!b) return;
+        b.hidden = !showConfigure;
+        const label = b.querySelector('.ai-config-btn-text');
+        if (label) label.textContent = configureText;
+    });
     const usable = !!engine && !reason;
-    const btn = $('ai-btn');
+    const btn = byId('ai-btn');
     if (btn) btn.hidden = !usable;
     if (!usable) closeDrawer();
 }
@@ -310,6 +330,36 @@ export function setPanelWidth(width, { save = true } = {}) {
 
 export function currentPanelWidth() {
     return parseInt(document.querySelector('.ai-drawer')?.style.getPropertyValue('--ai-width'), 10) || loadSettings().aiPanelWidth;
+}
+
+/**
+ * The top bar both side panels share (Ask AI and Study): an icon and a title, the wider / narrower button and the close
+ * button. `tag` is an optional element shown after the title; `onClose` is what the close button does.
+ */
+export function buildPanelHead({ iconName, title, tag = null, onClose }) {
+    const head = document.createElement('div');
+    head.className = 'ai-head';
+    const strong = document.createElement('strong');
+    const ic = document.createElement('span');
+    ic.className = 'ic';
+    ic.appendChild(icon(document, iconName));
+    strong.append(ic, title);
+    if (tag) strong.append(tag);
+    const expand = document.createElement('button');
+    expand.type = 'button';
+    expand.className = 'ai-expand';
+    expand.appendChild(icon(document, 'arrows-diagonal'));
+    expand.title = 'Wider / narrower';
+    expand.setAttribute('aria-label', 'Make the panel wider or narrower');
+    expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'ai-close';
+    close.appendChild(icon(document, 'x'));
+    close.setAttribute('aria-label', 'Close');
+    close.addEventListener('click', onClose);
+    head.append(strong, expand, close);
+    return head;
 }
 
 export function buildResizeHandle(id = 'ai-resize', label = 'Resize the assistant panel (drag, or use the arrow keys)') {
@@ -373,32 +423,57 @@ export function revealTargetWhenSettled(blockId, { interval = 120, maxWait = 150
     setTimeout(tick, interval);
 }
 
-export function openDrawer({ focus = true } = {}) {
-    const d = $('ai-drawer');
-    if (d) { d.hidden = false; if (focus) $('ai-input')?.focus(); }
+export function openDrawer({ focus = true, prefill } = {}) {
+    const d = byId('ai-drawer');
+    const input = byId('ai-input');
+    // A question typed in the header's search box arrives here. It is only filled in: the reader presses Ask.
+    if (input && typeof prefill === 'string' && prefill) input.value = prefill;
+    if (d) {
+        // Only one panel at a time: the Study panel (study-panel.js) closes itself when it hears this.
+        window.dispatchEvent(new Event('pooja:ai-opening'));
+        d.hidden = false;
+        syncPanelLayout();   // on a wide window the page makes room for it (core/panel-layout.js)
+        if (focus && input) { input.focus(); input.setSelectionRange?.(input.value.length, input.value.length); }
+    }
     hideBackPill();
     saveSession();
 }
-export function closeDrawer() { const d = $('ai-drawer'); if (d) d.hidden = true; hideBackPill(); saveSession(); }
+
+/** Opens the panel with `question` typed in (used by the header's "Ask AI" row). */
+export function askWith(question) { openDrawer({ prefill: question }); }
+/** Closes the panel. With `returnFocus`, focus goes back to the Ask AI button (as the Study panel does for its button). */
+export function closeDrawer({ returnFocus = false } = {}) {
+    const d = byId('ai-drawer');
+    const wasOpen = !!d && !d.hidden;
+    if (d) d.hidden = true;
+    syncPanelLayout();
+    hideBackPill();
+    saveSession();
+    if (wasOpen && returnFocus) {
+        const b = byId('ai-btn');
+        if (b && !b.hidden && getComputedStyle(b).display !== 'none') b.focus();
+    }
+}
 
 // ── Reading a cited passage ──────────────────────────────────────────────
-// The drawer is an overlay, so it can sit on top of the very passage a citation
-// just opened. Then it steps aside to a small "Back to answer" button instead of
-// vanishing: one tap brings the conversation back, exactly as it was.
-function hideBackPill() { const b = $('ai-back'); if (b) b.hidden = true; }
+// On a narrow window the drawer is an overlay (on a wide one the page makes room for it, see core/panel-layout.js),
+// so it can sit on top of the very passage a citation just opened. Then it steps aside to a small "Back to answer"
+// button instead of vanishing: one tap brings the conversation back, exactly as it was.
+function hideBackPill() { const b = byId('ai-back'); if (b) b.hidden = true; }
 
 export function collapseToPill() {
-    const d = $('ai-drawer');
+    const d = byId('ai-drawer');
     if (!d || d.hidden) return;
     d.hidden = true;
-    const b = $('ai-back');
+    syncPanelLayout();
+    const b = byId('ai-back');
     if (b) b.hidden = false;
     saveSession();
 }
 
 /** After a citation jump: step aside only if the drawer is covering the target. */
 export function revealTarget(blockId) {
-    const drawer = $('ai-drawer');
+    const drawer = byId('ai-drawer');
     if (!drawer || drawer.hidden) return false;
     const target = document.getElementById(`book-${blockId}`) || document.getElementById(blockId);
     if (!target) return false;
@@ -407,6 +482,175 @@ export function revealTarget(blockId) {
     const covered = t.right > d.left && t.left < d.right && t.bottom > 0 && t.top < window.innerHeight;
     if (covered) collapseToPill();
     return covered;
+}
+
+// Local is about to download its model. Two offers, both about a folder on the reader's computer:
+//  1. If a saved copy of this size exists in the remembered folder, load it instead of downloading (the browser
+//     usually wants a click before it lets the page read the folder again; if it still allows reading, no question).
+//  2. Otherwise offer to download the model into a folder first (a copy that survives clearing the browser's data),
+//     then load it into the browser from there. Only the size about to be used is downloaded.
+// Declining, cancelling the folder picker, or any failure leaves the normal download in the browser to go ahead
+// (Stop is the exception: it stops).
+async function offerSavedFolder({ modelIds, modelId }) {
+    const signal = state.abort?.signal;
+    const saved = await recallFolder();
+    if (saved) {
+        const outcome = await loadFromFolder(saved, modelIds, signal);
+        if (outcome === 'loaded' || outcome === 'declined') return;
+    }
+    if (typeof window.showDirectoryPicker !== 'function') return;     // other browsers: the download goes to the browser only
+
+    const tier = Object.values(LOCAL_TIERS).find(t => t.model === modelId || t.compat === modelId);
+    const what = tier ? `the ${tier.label.toLowerCase()} model (${tier.size})` : 'the model';
+    // A folder the reader already chose, with write access still granted, needs no question.
+    const writable = !!saved && await folderAccess(saved, { mode: 'readwrite' }) === 'granted';
+    const yes = writable || await askInChat(
+        saved
+            ? `Download ${what} into the folder \u201c${saved.name}\u201d first, then load it from there? You keep a copy that can be loaded again if the browser\u2019s data is cleared. It takes disk space twice: once in the folder, once in the browser.`
+            : `Download ${what} into a folder on this computer first, then load it from there? You keep a copy that can be loaded again if the browser\u2019s data is cleared. It takes disk space twice: once in the folder, once in the browser.`,
+        saved ? 'Download into the folder' : 'Choose a folder', 'Browser only');
+    if (!yes) return;
+
+    let dir = null;
+    try {
+        // Straight after the click: the folder picker (or the permission prompt) needs it.
+        if (saved && (writable || await folderAccess(saved, { request: true, mode: 'readwrite' }) === 'granted')) dir = saved;
+        else if (!saved) dir = await window.showDirectoryPicker({ mode: 'readwrite', id: 'pooja-model' });
+        else addMessage('assistant', 'The browser didn\u2019t allow writing to that folder, so the model will be downloaded into the browser only.');
+    } catch (err) {
+        if (err?.name === 'AbortError') addMessage('assistant', 'No folder chosen, so the model will be downloaded into the browser only.');
+        else addMessage('assistant', `${err?.message || 'The folder couldn\u2019t be opened.'} The model will be downloaded into the browser only.`);
+    }
+    if (!dir) return;
+
+    try {
+        const lookup = await loadRecordLookup();
+        const record = lookup(modelId);
+        if (!record) return;
+        await downloadModelToFolder({ modelId, record, dir, signal, onProgress: p => setStatus(p.text) });
+        await rememberFolder(dir);
+        setStatus('Loading the saved model\u2026');
+        await loadModelsFromFolder({
+            source: folderSource(dir), recordFor: lookup, caches: window.caches, modelIds: [modelId], signal,
+            onProgress: p => setStatus(p.text),
+        });
+    } catch (err) {
+        if (err?.name === 'AbortError') throw err;
+        // What reached the folder stays there (a retry continues from it); the browser's own download goes ahead now.
+        addMessage('assistant', `${err?.message || 'The download into the folder failed.'} The model will be downloaded into the browser only.`);
+    }
+}
+
+// Loads this size from a folder that holds it. Resolves 'loaded', 'declined' (the reader chose to download),
+// or 'none' (nothing usable there: no copy of this size, no permission, or an error, each said in the chat).
+async function loadFromFolder(handle, modelIds, signal) {
+    let access = await folderAccess(handle);
+    let asked = false;
+    const attempt = async () => {
+        setStatus('Loading the saved model\u2026');
+        await loadModelsFromFolder({
+            source: folderSource(handle), recordFor: await loadRecordLookup(), caches: window.caches, modelIds, signal,
+            onProgress: p => setStatus(p.text),
+        });
+    };
+    try {
+        if (access !== 'granted') {
+            // The folder can't be looked into until the browser allows it, so this asks before knowing whether it has this size.
+            const yes = await askInChat(`Load the saved model from the folder \u201c${handle.name}\u201d instead of downloading it?`, 'Load from folder', 'Download instead');
+            asked = true;
+            if (!yes) return 'declined';
+            access = await folderAccess(handle, { request: true });   // straight after the click, so the browser may show its prompt
+            if (access !== 'granted') {
+                addMessage('assistant', 'The browser didn\u2019t allow reading that folder, so the model will be downloaded.');
+                return 'none';
+            }
+        }
+        await attempt();
+        return 'loaded';
+    } catch (err) {
+        if (err?.name === 'AbortError') throw err;
+        if (err instanceof NoSavedCopyError) { addMessage('assistant', 'That folder has no saved copy of this size.'); return 'none'; }
+        addMessage('assistant', `${err?.message || 'The saved model couldn\u2019t be loaded.'} ${asked ? 'The model will be downloaded instead.' : ''}`.trim());
+        return 'none';
+    }
+}
+
+// A question in the chat with two buttons; resolves true for the first, false for the second (or when stopped).
+function askInChat(text, yesLabel, noLabel) {
+    return new Promise(resolve => {
+        const box = addMessage('assistant', text);
+        const done = answer => { box.querySelectorAll('button').forEach(b => { b.disabled = true; }); resolve(answer); };
+        const mk = (label, answer) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'ai-retry';
+            b.textContent = label;
+            b.addEventListener('click', () => done(answer));
+            return b;
+        };
+        box.append(document.createElement('br'), mk(yesLabel, true), ' ', mk(noLabel, false));
+        state.abort?.signal.addEventListener('abort', () => done(false), { once: true });
+    });
+}
+
+// A size's model id can change over time (config/local-models.js). A reader who already holds the older build is
+// asked before anything new downloads: "Update model" fetches the current one, "Skip this version" keeps the older
+// one running and remembers the choice for this model only (engines/model-update.js). Nothing downloads here.
+// Inert for the model-server source, for engines without setModels, and where the browser has no cache storage.
+async function resolveLocalBuild(engine) {
+    const settings = loadSettings();
+    if (settings.aiLocalSource === 'server' || typeof engine.setModels !== 'function' || !window.caches) return null;
+    const tierId = LOCAL_TIERS[settings.aiLocalModel] ? settings.aiLocalModel : 'small';
+    const tier = LOCAL_TIERS[tierId];
+    let status = await tierUpdateStatus(tierId, tier, window.caches, localStore());
+    if (status.state === 'update') {
+        const yes = await askInChat(
+            `A newer ${tier.label.toLowerCase()} model is available (${tier.size}). Update now, or skip this version and keep using the one you have?`,
+            'Update model', 'Skip this version');
+        if (state.abort?.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+        if (yes) clearSkip(localStore(), tierId);
+        else { skipVersion(localStore(), tierId, tier); status = { ...status, state: 'skipped' }; }
+    }
+    const use = buildToUse(tier, status);
+    engine.setModels(use.model, use.compat);
+    return { tierId, tier };
+}
+
+// "Update now" in the model dialog: switch to that size and load its current model, in the chat, with progress.
+// The older build is removed from the browser only after the new one has loaded, so a failed update loses nothing.
+async function updateLocalNow(tierId) {
+    const tier = LOCAL_TIERS[tierId];
+    if (!tier || state.busy) return;
+    clearSkip(localStore(), tierId);
+    saveSettings({ aiEngine: 'local', aiLocalSource: 'browser', aiLocalModel: tierId });
+    state.history = [];
+    applyAiSetting();
+    openDrawer();
+    const engine = getEngine('local');
+    if (!engine || typeof engine.setModels !== 'function' || !engine.available().ok) return;   // the note under the picker says why
+    const what = `${tier.label.toLowerCase()} model`;
+    state.busy = true;
+    byId('ai-send').disabled = true;
+    state.abort = new AbortController();
+    const note = addMessage('assistant', `Updating the ${what} (${tier.size})\u2026`);
+    try {
+        engine.setModels(tier.model, tier.compat);
+        await engine.prepare(p => setStatus(p.text || 'Preparing the on-device model\u2026'), { beforeDownload: offerSavedFolder });
+        setStatus('');
+        const cleared = await removeSuperseded(tier, window.caches).catch(() => []);
+        note.textContent = `The ${what} is updated.${cleared.length ? ' The previous version was removed from this browser to free the space.' : ''} Ask your question when you\u2019re ready.`;
+    } catch (err) {
+        setStatus('');
+        note.textContent = err?.name === 'AbortError'
+            ? 'Update stopped. The model you had is still in this browser.'
+            : `${err?.message || 'The update didn\u2019t finish.'} The model you had is still in this browser.`;
+        if (err?.name !== 'AbortError') note.classList.add('ai-msg--error');
+    } finally {
+        state.busy = false;
+        state.abort = null;
+        byId('ai-send').disabled = false;
+        byId('ai-messages').scrollTop = byId('ai-messages').scrollHeight;
+    }
 }
 
 async function ask(question, { retry = false } = {}) {
@@ -427,20 +671,23 @@ async function ask(question, { retry = false } = {}) {
         return;
     }
     state.busy = true;
-    $('ai-send').disabled = true;
+    byId('ai-send').disabled = true;
     if (!retry) { addMessage('user', question); logEntry({ r: 'user', text: question }); }
     const reply = addMessage('assistant', '…');
     state.abort = new AbortController();
 
     try {
         if (engine.id === 'local') {
-            await engine.prepare(p => setStatus(p.text || 'Preparing the on-device model…'));
+            const chosen = await resolveLocalBuild(engine);
+            await engine.prepare(p => setStatus(p.text || 'Preparing the on-device model…'), { beforeDownload: offerSavedFolder });
             setStatus('');
+            // The current model is loaded: an older build of this size only takes up disk space now.
+            if (chosen) removeSuperseded(chosen.tier, window.caches).catch(() => {});
         }
-        state.index ||= createIndex(state.data);
+        const index = state.getIndex();
         const langs = loadSettings().langs;
         const result = await answerQuestion({
-            question, index: state.index, engine, langs,
+            question, index, engine, langs,
             history: state.history, signal: state.abort.signal,
             // Raw model text is not shown while it is written: it hasn't been
             // checked against the book yet (see rag.js).
@@ -448,7 +695,7 @@ async function ask(question, { retry = false } = {}) {
         });
         setStatus('');
         renderAnswer(reply, result.text, result.citations, state.onCite);
-        const title = result.fallback ? 'Matching passages in the book' : (engine.id === 'local' ? 'From the book' : 'Passages cited');
+        const title = result.fallback ? 'Matching passages' : (engine.id === 'local' ? 'From the FAQs' : 'Passages cited');
         const open = result.fallback || engine.id === 'local';
         renderPassages(reply, result.shown, state.onCite, { title, open, more: result.more });
         const moments = await momentsFor(question, result);
@@ -480,42 +727,36 @@ async function ask(question, { retry = false } = {}) {
     } finally {
         state.busy = false;
         state.abort = null;
-        $('ai-send').disabled = false;
-        $('ai-messages').scrollTop = $('ai-messages').scrollHeight;
+        byId('ai-send').disabled = false;
+        showStartOf(reply);   // the answer was just filled in below the question: start reading at its top
     }
 }
 
 function buildDrawer() {
-    if ($('ai-drawer')) return;
+    if (byId('ai-drawer')) return;
     const drawer = document.createElement('aside');
     drawer.id = 'ai-drawer';
     drawer.className = 'ai-drawer';
     drawer.hidden = true;
-    drawer.setAttribute('aria-label', 'Ask about this book');
+    drawer.setAttribute('aria-label', 'Ask AI');
 
-    const head = document.createElement('div');
-    head.className = 'ai-head';
-    const title = document.createElement('strong');
-    title.textContent = 'Ask the book';
-    const expand = document.createElement('button');
-    expand.type = 'button';
-    expand.className = 'ai-expand';
-    expand.textContent = '\u2922';
-    expand.title = 'Wider / narrower';
-    expand.setAttribute('aria-label', 'Make the panel wider or narrower');
-    expand.addEventListener('click', () => setPanelWidth(currentPanelWidth() < 700 ? WIDE_PANEL : AI_PANEL_WIDTH_DEFAULT));
-    const close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'ai-close';
-    close.textContent = '✕';
-    close.setAttribute('aria-label', 'Close');
-    close.addEventListener('click', closeDrawer);
-    head.append(title, expand, close);
+    const tag = document.createElement('span');
+    tag.id = 'ai-engine-tag';
+    tag.className = 'ai-tag';
+    const head = buildPanelHead({ iconName: 'sparkles', title: 'Ask AI', tag, onClose: () => closeDrawer({ returnFocus: true }) });
 
     const messages = document.createElement('div');
     messages.id = 'ai-messages';
     messages.className = 'ai-messages';
     messages.setAttribute('aria-live', 'polite');
+    const empty = document.createElement('div');
+    empty.id = 'ai-empty';
+    empty.className = 'ai-empty';
+    const emptyIcon = document.createElement('span');
+    emptyIcon.className = 'ic';
+    emptyIcon.appendChild(icon(document, 'sparkles', 26));
+    empty.append(emptyIcon, 'Ask a question. Answers come from the FAQs themselves, with the passages shown so you can check them.');
+    messages.appendChild(empty);
 
     const status = document.createElement('div');
     status.id = 'ai-status';
@@ -530,7 +771,9 @@ function buildDrawer() {
     const send = document.createElement('button');
     send.type = 'button';
     send.id = 'ai-send';
-    send.textContent = 'Ask';
+    send.setAttribute('aria-label', 'Ask');
+    send.title = 'Ask';
+    send.appendChild(icon(document, 'arrow-up', 18));
     const submit = () => {
         const q = input.value.trim();
         if (!q) return;
@@ -545,27 +788,30 @@ function buildDrawer() {
 
     const note = document.createElement('div');
     note.className = 'ai-disclaimer';
-    note.textContent = 'Answers use only this book\u2019s text and can still be wrong. Check the cited passages, and ask a guru or scholar for guidance.';
+    note.textContent = 'Answers come only from the FAQs and can still be wrong. Check the cited passages, shlokas and videos.';
 
     drawer.append(buildResizeHandle(), head, messages, status, form, note);
     document.body.appendChild(drawer);
+    watchPanel(drawer);   // the page follows the panel: its width, the window's size, and which view is showing
 
     const back = document.createElement('button');
     back.type = 'button';
     back.id = 'ai-back';
     back.className = 'ai-back';
     back.hidden = true;
-    back.textContent = '\u{1F4AC} Back to answer';
+    back.append(icon(document, 'sparkles', 18), 'Back to answer');
     back.addEventListener('click', openDrawer);
     document.body.appendChild(back);
     setPanelWidth(loadSettings().aiPanelWidth, { save: false });
 }
 
 /**
- * @param {{data: Array, onCite: (blockId: string) => void, onWatch?: (m: {videoId: string, start: number, label: string}) => void}} args
+ * @param {{data: Array, onCite: (blockId: string) => void, onWatch?: (m: {videoId: string, start: number, label: string}) => void, getDraft?: () => string, clearDraft?: () => void, getIndex?: () => Object}} args
  */
-export function initAi({ data, onCite, onWatch }) {
+export function initAi({ data, onCite, onWatch, getDraft = () => '', clearDraft = () => {}, getIndex } = {}) {
+    let localIndex = null;
     state.data = data;
+    state.getIndex = getIndex || (() => (localIndex ||= createIndex(state.data)));
     state.onCite = onCite;
     state.onWatch = onWatch || null;
     state.vindex = null;
@@ -576,22 +822,35 @@ export function initAi({ data, onCite, onWatch }) {
     buildDrawer();
     if (saved) restoreSession(saved);
 
-    const configure = () => openAiConfig({ section: loadSettings().aiEngine, onSaved: () => { state.history = []; applyAiSetting(); } });
-    $('ai-engine-select')?.addEventListener('change', e => {
+    const configure = () => openAiConfig({ section: loadSettings().aiEngine, onSaved: () => { state.history = []; applyAiSetting(); }, onUpdate: updateLocalNow });
+    byId('ai-engine-select')?.addEventListener('change', e => {
         saveSettings({ aiEngine: e.target.value });
         state.history = [];
         applyAiSetting();
         // Cloud with the reader's own service does nothing until it has a service and a key: take them straight to that.
         if (e.target.value === 'cloud' && loadSettings().aiCloudSource === 'own' && !getEngine('cloud').available().ok) configure();
     });
-    $('ai-config-btn')?.addEventListener('click', configure);
+    byId('ai-config-btn')?.addEventListener('click', configure);
     // Home's button just presses the header's, like the rest of Home's settings.
-    $('home-ai-config-btn')?.addEventListener('click', () => $('ai-config-btn')?.click());
-    $('ai-btn')?.addEventListener('click', () => ($('ai-drawer').hidden ? openDrawer() : closeDrawer()));
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+    byId('home-ai-config-btn')?.addEventListener('click', () => byId('ai-config-btn')?.click());
+    byId('ai-btn')?.addEventListener('click', () => {
+        // With something typed in the search box the chip means "ask this"; with nothing typed it opens/closes the panel.
+        const typed = getDraft();
+        if (typed) { clearDraft(); openDrawer({ prefill: typed }); return; }
+        if (byId('ai-drawer').hidden) openDrawer(); else closeDrawer({ returnFocus: true });
+    });
+    // Esc closes the panel: before any menu or full screen when focus is inside it, after them when focus is elsewhere
+    // (core/esc-layers.js). One press does one thing.
+    const focusInDrawer = e => { const d = byId('ai-drawer'); return !!d && (d.contains(document.activeElement) || (!!e && d.contains(e.target))); };
+    registerEscLayer({
+        id: 'ask-ai',
+        rank: e => (focusInDrawer(e) ? ESC_RANK.PANEL_FOCUSED : ESC_RANK.PANEL),
+        isOpen: () => { const d = byId('ai-drawer'); return !!d && !d.hidden; },
+        close: e => closeDrawer({ returnFocus: focusInDrawer(e) }),
+    });
     applyAiSetting();
     // Bring the panel back if it was open (applyAiSetting has by now closed it if the assistant is off or unusable).
-    if (saved?.open && $('ai-btn') && !$('ai-btn').hidden) openDrawer({ focus: false });
+    if (saved?.open && byId('ai-btn') && !byId('ai-btn').hidden) openDrawer({ focus: false });
 }
 
 /** Draws the earlier conversation again from what was kept. */
@@ -610,6 +869,6 @@ function restoreSession(saved) {
             renderMoments(el, e.moments || [], state.onWatch);
         }
     });
-    const box = $('ai-messages');
+    const box = byId('ai-messages');
     if (box) box.scrollTop = box.scrollHeight;
 }

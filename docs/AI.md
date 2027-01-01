@@ -27,6 +27,8 @@ jainism/
 │   ├── core/                     ← shared by every view
 │   │   ├── blocks.js                 (ID formatting, reference resolution, block indexing)
 │   │   ├── langs.js                  (KNOWN_LANGS — supported languages)
+│   │   ├── fold.js                   (search folding: ṇ/ḷ dots and doubled vowels; findFolded)
+│   │   ├── title-text.js             (the text of a title-style insert page, shared by both views)
 │   │   ├── media.js / media.css      (video/QR utilities + styles)
 │   │   ├── video-modal.js / .css     (the player dialog; thumbnails open it)
 │   │   ├── video-time.js             (start times in links, m:ss, the embed/watch addresses)
@@ -41,8 +43,8 @@ jainism/
 │   │       lang picker, toggle wiring); the settings it toggles live in core/, see below
 │   ├── home/                     ← the landing page
 │   ├── views/
-│   │   ├── continuous/
-│   │   │   └── continuous-view.js / .css / .test.js
+│   │   ├── scroll/
+│   │   │   └── scroll-view.js / .css / .test.js
 │   │   └── book/
 │   │       └── book-view.js / .css / .test.js
 │   └── ai/                       ← the assistant: retrieval, RAG, prompt, engines, panel, video-nav
@@ -55,8 +57,8 @@ jainism/
 │       ├── book/                     (book-view.test.js, book-view-print.test.js,
 │       │                              book-view-screenshots.test.js + -snapshots/,
 │       │                              book-print-regressions.test.js)
-│       ├── continuous/                (continuous-view-print.test.js,
-│       │                              continuous-view-screenshots.test.js + -snapshots/,
+│       ├── scroll/                (scroll-view-print.test.js,
+│       │                              scroll-view-screenshots.test.js + -snapshots/,
 │       │                              language-filter.test.js, media-visibility.test.js,
 │       │                              read-tracking.test.js, reply-excerpt.test.js,
 │       │                              site-preview.spec.js)
@@ -65,7 +67,7 @@ jainism/
 ├── docs/                       ← AI.md (this file), PRINTING.md, REQUIREMENTS.md
 ├── notes/                      ← older notes and song texts (source material)
 ├── .github/workflows/
-├── LICENSE, LICENSE-CONTENT.md, README.md
+├── LICENSE, README.md
 └── babel.config.js, playwright.config.js, package.json
 ```
 
@@ -82,7 +84,7 @@ a shared layer, plus one folder per view.
 
 **Deleting or adding a view should cost exactly one folder, not a hunt
 through mixed-concern files.** This is true on both sides now:
-- *Source*: `book-view.js` and `continuous-view.js` never import from each
+- *Source*: `book-view.js` and `scroll-view.js` never import from each
   other — only `app.js` (the composition root) imports from both (see
   **Module boundaries** below for the history of this). Removing
   `src/views/book/` entirely means deleting that folder plus book-related
@@ -91,7 +93,7 @@ through mixed-concern files.** This is true on both sides now:
   by name.
 - *Tests*: `test/e2e/` mirrors `src/views/` for exactly this reason —
   `test/e2e/book/` holds every book-view-specific Playwright test,
-  `test/e2e/continuous/` every continuous-view-specific one. Deleting
+  `test/e2e/scroll/` every scroll-view-specific one. Deleting
   `src/views/book/` means deleting `test/e2e/book/` too, full stop — no
   book-view assertions live outside that folder. `test/e2e/core/` is the
   deliberate exception: paper size, font scale, and zen mode are
@@ -104,26 +106,26 @@ through mixed-concern files.** This is true on both sides now:
 
   **Getting this categorization right took a second pass.**
   `read-tracking.test.js` and `language-filter.test.js` initially landed
-  in `continuous/` because that's the only view their test bodies happened
+  in `scroll/` because that's the only view their test bodies happened
   to exercise at the time — the wrong test for the job. Most of what they
   actually verify (localStorage persistence of read state, the Settings
   visibility toggle, the base print CSS rule, the language-picker's
   trigger/search/"at least one active"/persistence/click-outside behavior)
   is the shared `header.js`/`src/core/read-tracking.js` mechanism itself, not
-  continuous-view rendering — it's the exact same DOM and code regardless
-  of which view happens to be showing, with continuous view used only as
-  the simplest vehicle to reach it. Deleting `continuous/` would have
+  scroll-view rendering — it's the exact same DOM and code regardless
+  of which view happens to be showing, with scroll view used only as
+  the simplest vehicle to reach it. Deleting `scroll/` would have
   silently deleted that coverage, with nothing under `book/` filling the
   gap (book view's own tests only ever checked its own rendering
   reaction, never the shared mechanism underneath). Split: the
   mechanism/settings tests moved to `test/e2e/core/read-tracking.test.js`
-  and `test/e2e/core/language-filter.test.js`; each `continuous/` file
-  kept only the tests that actually exercise continuous-specific
+  and `test/e2e/core/language-filter.test.js`; each `scroll/` file
+  kept only the tests that actually exercise scroll-specific
   rendering (progress-counter updates, sibling-block independence, column
-  removal on a language change, continuous's own print rendering).
+  removal on a language change, scroll's own print rendering).
   `media-visibility.test.js` was checked against the same question and
-  found to genuinely belong in `continuous/` — its tests exercise
-  `.image-card`, a class that exists only in `continuous-view.js`; book
+  found to genuinely belong in `scroll/` — its tests exercise
+  `.image-card`, a class that exists only in `scroll-view.js`; book
   view's media-visibility has its own separate tests in `book/`.
   The test: would this test still make sense, unchanged, if the *other*
   view didn't exist? If yes, it's testing something shared and belongs in
@@ -156,10 +158,12 @@ to a real file) as part of building this structure.
 |---|---|---|
 | `app.js` | Entry point; composes modules; owns `setViewMode()` | ✅ Current |
 | `src/header/header.js` | Settings dropdown, lang picker, media/read-tracking toggle wiring | ✅ Current |
-| `src/views/continuous/continuous-view.js` | Continuous scroll view rendering (verbatim from original `script.js`) | ✅ Current |
+| `src/views/scroll/scroll-view.js` | Scroll view rendering (verbatim from original `script.js`) | ✅ Current |
 | `src/views/book/book-view.js` | Book spread view: pagination (CSS columns), card creation, navigation | ✅ Current |
 | `src/core/blocks.js` | Pure data-model helpers shared by both views: `formatIdForDisplay`, `buildBlockIndex`, `resolveReference`, the content helpers (`hasLangText`, `langsWithText`, `hasAnyText`, `imageUrl`) and `classifyInsert()` | ✅ Current |
-| `src/core/langs.js` | `KNOWN_LANGS` / `LANG_CODES` — single source of truth for supported languages; `activeLangCodes()` turns continuous view's `'kn'\|'en'\|'all'` into a list | ✅ Current |
+| `src/core/fold.js` | Search folding, applied to what the reader typed and to the text: lower-case, drop the dots/marks of Latin letters (`ṇ`→`n`, `ḷ`→`l`), write a doubled vowel as one (`aa`→`a`, `ee`/`ii`→`i`, `oo`/`uu`→`u`). Kannada is untouched. `findFolded(text, foldedQuery)` maps a hit back to the original characters (folding shortens text), which `core/search.js` needs for its excerpt. Used by `core/search.js` and both views' search | ✅ Current |
+| `src/core/title-text.js` | `titleTextGroups` and `buildTitleTextWrap`: the text of a title-style insert page — dash, lines per language, a short dash **between** languages (only on a page without a picture), dash. Both views use it; it sets `.many-lines` (3+ lines) for the font step-down in `book-view.css` | ✅ Current |
+| `src/core/langs.js` | `KNOWN_LANGS` / `LANG_CODES` — single source of truth for supported languages; `activeLangCodes()` turns scroll view's `'kn'\|'en'\|'all'` into a list | ✅ Current |
 | `src/core/media.js` | Video/QR utilities (`createVideoCard` — THE video markup both views use — `extractYouTubeId`, `escapeHtml`, `linkify`, etc.) and the global photo-size hook (`--ar`/`--nw`) | ✅ Current |
 | `src/core/video-modal.js` / `.css` | The player dialog: `openVideoModal({videoId, start, label})`; `installVideoModal()` makes a plain click on any video thumbnail open it (modified clicks still open YouTube) | ✅ Current |
 | `src/core/video-time.js` | Pure helpers: `parseStartSeconds` (a link's `?t=`), `parseClock` (`12:34`, `1m30s`), `formatTime`, `buildEmbedUrl` / `buildWatchUrl` (null for anything that isn't a video id) | ✅ Current |
@@ -176,18 +180,18 @@ to a real file) as part of building this structure.
 | `src/core/card-types.css` | Card type colours — single source of truth for both views | ✅ Current |
 | `src/core/font-scale.css` | `:root { --font-scale: 1 }` — single source of truth read by both screen and `@media print` rules in both views | ✅ Current |
 | `src/header/header.css` | App header, search bar, settings dropdown, view toggle, lang picker, paper-size/font-scale control chrome | ✅ Current |
-| `src/views/continuous/continuous-view.css` | Card layout, block rows, excerpts — scoped to `#continuous-container`; also the paper-size width cap and font-scale sizing for this view's content | ✅ Current |
+| `src/views/scroll/scroll-view.css` | Card layout, block rows, excerpts — scoped to `#scroll-container`; also the paper-size width cap and font-scale sizing for this view's content | ✅ Current |
 | `src/views/book/book-view.css` | Book spread layout, pages, cards, nav, print reflow — scoped to `#book-container`; also the paper-size physical width and font-scale sizing for this view's content | ✅ Current |
-| `src/core/media.css` | Video/QR/image styles — scoped to `#continuous-container` (continuous view only; book view has its own media styles inline in `book-view.css`) | ✅ Current |
+| `src/core/media.css` | Video/QR/image styles — scoped to `#scroll-container` (scroll view only; book view has its own media styles inline in `book-view.css`) | ✅ Current |
 | `src/core/read-tracking.css` | Read tick and progress counter styles | ✅ Current |
 
 ### Module boundaries (why things live where they do)
 - `blocks.js` and `langs.js` were extracted specifically so `book-view.js`
-  wouldn't have to import from `continuous-view.js`/`header.js` directly, or
+  wouldn't have to import from `scroll-view.js`/`header.js` directly, or
   duplicate its own copies. Before this, `book-view.js` defined its own
   `KNOWN_LANGS` (which `header.js` then imported *from* `book-view.js` — an
   inverted dependency) and imported `formatIdForDisplay`/`resolveReference`
-  straight out of `continuous-view.js`. Both fixed as part of the book-view
+  straight out of `scroll-view.js`. Both fixed as part of the book-view
   merge: `book-view.js` now imports from `src/core/` like everything else, and
   no longer defines or re-exports `KNOWN_LANGS` at all (it never actually
   used the constant internally — `activeLangs` always arrives as a
@@ -196,7 +200,7 @@ to a real file) as part of building this structure.
   decides whether a block gets a read-tick at all — both views call this
   rather than each re-deriving the rule (see **Read Tracking** below).
 - `card-types.css` needs **no container-id scoping** (e.g.
-  `#continuous-container .card.X`) — continuous view's `.card`/`.block-row`
+  `#scroll-container .card.X`) — scroll view's `.card`/`.block-row`
   and book view's `.book-card` are already distinct class names, so there's
   nothing to collide. An earlier draft of this file did add that scoping;
   removed as unnecessary complexity once actually checked against the real
@@ -216,7 +220,7 @@ to a real file) as part of building this structure.
 
 ## Views
 
-### Continuous View — ✅ Current
+### Scroll View — ✅ Current
 - Verbatim rendering logic from the original `script.js`, refactored into ES
   modules with no behaviour change.
 - Two-column layout: Kannada (left) | English (right) per block row, or a
@@ -224,7 +228,7 @@ to a real file) as part of building this structure.
 - Media (video thumbnail + QR) in a `col-media` column to the right.
 - Excerpt strip (`.reply-excerpt`) shows referenced blocks above a card when
   `item.references` points at earlier content.
-- Search bar filters (hides non-matching) `.card` elements.
+- Search never hides cards: the header search box lists matches and picking one scrolls to it (`header/omnibox.js`).
 
 ### Book View — ✅ Current
 - Two-page spread rendered via **native CSS multi-column layout**
@@ -240,9 +244,9 @@ to a real file) as part of building this structure.
   `←`/`→`/`PageUp`/`PageDown` keyboard navigation.
 - A standalone image item (`item.type === 'images'`) renders as a single
   centered page — never enters the regular card-creation path at all.
-- `setViewMode()` in `app.js` toggles both `#continuous-container`/
+- `setViewMode()` in `app.js` toggles both `#scroll-container`/
   `#book-container` visibility and disables the inactive view's own
-  `<link id="css-continuous">`/`<link id="css-book">` stylesheet, so only the
+  `<link id="css-scroll">`/`<link id="css-book">` stylesheet, so only the
   active view's CSS is parsed at a time. `card-types.css` is loaded
   unconditionally (both views need it, always).
 - Views are activated lazily, not both rendered eagerly at boot: `app.js`'s
@@ -256,9 +260,9 @@ to a real file) as part of building this structure.
   was wasted work that got thrown away the moment (if ever) it was opened.
 - Default view on first load is **book** — `app.js` falls back to
   `localStorage.getItem('viewMode') || 'book'`, and the static HTML
-  (`#book-container` starts with `class="active"`, `#continuous-container`
+  (`#book-container` starts with `class="active"`, `#scroll-container`
   starts `display:none`, the Book toggle button starts `active`) matches
-  that default too, so there's no flash of continuous view before JS runs.
+  that default too, so there's no flash of scroll view before JS runs.
 
 ---
 
@@ -296,7 +300,7 @@ to a real file) as part of building this structure.
 - `hideId: true` — meant for the front cover specifically, not dividers or
   photos in general. It suppresses exactly two things, **identically in
   both views**: the DOM id (so `jumpToReference()` can never land on it)
-  and the visible id badge (`.block-id` in continuous view, `.book-bid` in
+  and the visible id badge (`.block-id` in scroll view, `.book-bid` in
   book view). **It does not hide the item's content** — the image and text
   still render completely normally either way. An insert *without*
   `hideId` is fully referenceable: its DOM id is the **block's** id, not
@@ -308,21 +312,21 @@ to a real file) as part of building this structure.
   itself a fix: an earlier version had a leftover CSS rule
   (`.standalone-image .book-bid { display: none !important; }`) from the
   old plain-`images` type, unconditionally hiding the badge for every
-  insert regardless of `hideId` — meaning continuous view showed ids for
+  insert regardless of `hideId` — meaning scroll view showed ids for
   ordinary photos/dividers but book view never did for any insert at all.
   That rule is gone; book view now renders the same `.book-bid` badge
   `createBookCard` always has, governed by `hideId` exactly like
-  continuous view's badge is.
+  scroll view's badge is.
 - **The id badge is always left-aligned, in both views, regardless of
   which card style it's sitting inside.** `.standalone-image`/
-  `.title-style-page` (book view) and `.card.title-style` (continuous
+  `.title-style-page` (book view) and `.card.title-style` (scroll
   view) all use a centered flex column for everything else they
   contain — image, caption, title text — and without an explicit
   `align-self: flex-start` override on `.book-bid`/`.block-id`
   specifically, the badge inherited that centering too, which looked
   inconsistent next to every normal Q&A card's left-aligned numbering.
   Both views' CSS now carries that override.
-- **Continuous view shows exactly the same content as book view — nothing
+- **Scroll view shows exactly the same content as book view — nothing
   is ever skipped or omitted.** But only the two cases with no equivalent
   in the normal per-block row actually get special rendering there:
   - `block.content` present -> the big centered title-style card.
@@ -330,7 +334,7 @@ to a real file) as part of building this structure.
     forced onto its own printed page (see below) — the "blank page" idea,
     same as book view's.
   A **plain standalone photo** (image + per-image caption, no
-  `block.content`) is deliberately **not** special-cased in continuous
+  `block.content`) is deliberately **not** special-cased in scroll
   view — it falls through to the exact same per-block row rendering every
   other block gets: left-aligned `.block-id` column, `.image-card` at its
   original size, same as before "insert" existed. An earlier version of
@@ -342,7 +346,7 @@ to a real file) as part of building this structure.
   rule in the first place — an earlier version of *that* feature also
   skipped blank inserts entirely, which was also wrong (fixed alongside
   this one).
-  - Blank inserts specifically get a print-only forced page: continuous
+  - Blank inserts specifically get a print-only forced page: scroll
     view has **no other per-item page-break mechanism at all** (unlike book
     view's deliberate `break-after: column` on every page) — print there is
     just natural document flow, breaking wherever content runs out. Without
@@ -352,14 +356,14 @@ to a real file) as part of building this structure.
     sheet.
 - **Title-style images are sized by the same rules as every other photo,
   in both views — and the book-view cap reserves room for the text.**
-  - Continuous view renders a title-style insert's image inside the exact
+  - Scroll view renders a title-style insert's image inside the exact
     same `.block-row.media-only > .col-media.has-images > .image-card > img`
     markup a normal photo block gets, so `src/core/media.css` sizes it
     (screen, mobile, print). An earlier version gave `.title-style-image`
     its own `max-height: 70vh` rule, so the same photo visibly shrank the
     moment it gained a title. The `.title-style-image` class remains only as
     a hook; it deliberately carries no size rules in
-    `continuous-view.css`.
+    `scroll-view.css`.
   - Book view guarantees the image and title share one page **by
     construction, not by estimate.** On screen, `.title-style-page` is
     exactly one page column tall (`calc(100cqh - 70px)`: the spread is a
@@ -377,18 +381,32 @@ to a real file) as part of building this structure.
     `flex: 1 1 0` fill *grew* the image wrap to the leftover height, which
     left a tall empty band above and below any image that doesn't fill it
     (a landscape cover looked like a small image floating between big
-    gaps). Print is unchanged (fixed paper size, mm-based caps). Only if
-    the text block alone is taller than a page (tiny viewport + large font
-    scale) can it still overflow — nothing can keep that on one page. An
-    e2e test checks the bounds at four viewport sizes.
+    gaps). Print is unchanged (fixed paper size, mm-based caps). A
+    text-only title page (front matter such as the Namokara list, a section
+    divider) has no image to shrink, so it is fitted by measuring instead:
+    `fitTextInserts()` in `book-view.js` rebuilds each one after layout
+    (and again when the page size, text size or languages change) —
+    **if both languages don't fit together, each gets its own page** (the
+    first keeps `book-<item id>`, the next is `book-<item id>-<lang>`); if
+    one language alone is still too tall, its text is shrunk with
+    `--ts-scale` (down to `MIN_TEXT_SCALE`, 0.6) rather than cut off. It
+    never runs on the cover (an image plus text) and never before layout
+    (a hidden book has no size). Print ignores the shrink (`--ts-scale: 1`
+    in the print block). A text-only page also gets a short dash between
+    its languages; the dash above and below is the page's frame and is
+    always drawn. Only if the text block alone is taller than a page at the
+    smallest scale (tiny viewport + large font scale) can it still
+    overflow — nothing can keep that on one page. e2e tests check the
+    bounds at four viewport sizes and the text-only pages
+    (`book-view-insert-fit.test.js`).
 - **Multi-language captions/titles are always one line per language, never
   joined onto a single line with "/".** This applies everywhere a caption
   or title can show more than one language at once — the per-image caption
-  in continuous view's normal `.image-card` (an earlier version joined
+  in scroll view's normal `.image-card` (an earlier version joined
   `kn`/`en` with " / " when the active language was "all" — fixed), book
   view's standalone-image caption, and both views' title-style text.
 - Excluded from the read-progress denominator entirely, in all three
-  places that compute it (`book-view.js`, `continuous-view.js`,
+  places that compute it (`book-view.js`, `scroll-view.js`,
   `src/home/home.js`) — by item type, unconditionally, even though an insert's
   block may carry real title text that would otherwise look "trackable" by
   the generic per-block rule (`isBlockTrackable` only looks at
@@ -441,8 +459,8 @@ to a real file) as part of building this structure.
 ## Home Surface — ✅ Current
 - A full-page landing page (`#home-view`, `src/home/home.js`, `src/home/home.css`),
   not a modal and not a third value of `viewMode` — `localStorage`'s
-  `viewMode` only ever holds `book`/`continuous`, same as before.
-  Visibility of `#home-view`/`#book-container`/`#continuous-container` is
+  `viewMode` only ever holds `book`/`scroll`, same as before.
+  Visibility of `#home-view`/`#book-container`/`#scroll-container` is
   centralized in one function, `app.js`'s `setActiveScreen(screen)` — every
   other function (`showHome()`, `setViewMode()`) calls through it rather
   than toggling `style.display` itself, so the three can't end up
@@ -454,11 +472,11 @@ to a real file) as part of building this structure.
   and calls `showHome()` when nothing is stored, or when it's `'home'`;
   otherwise it calls `activateView()` with that remembered screen, which
   restores book view's current page (`initBookView` already reads
-  `bookSpread` from `localStorage` on its own) or continuous view's scroll
+  `bookSpread` from `localStorage` on its own) or scroll view's scroll
   position. `lastScreen` is set inside `setActiveScreen()` itself — every
   visible-screen change writes it, Home included — and is deliberately a
   **different key from `viewMode`**: `viewMode` only ever holds
-  `book`/`continuous` and exists purely for print/title formatting, so it
+  `book`/`scroll` and exists purely for print/title formatting, so it
   is never touched by opening Home. An earlier version used `viewMode` for
   this boot decision instead of a dedicated key, which seemed equivalent
   but wasn't: opening Home left `viewMode` still pointing at whichever real
@@ -469,41 +487,41 @@ to a real file) as part of building this structure.
   a button was clicked, so there was nothing for either view's position
   restore to act on.)
   - The global `window.addEventListener('scroll', ...)` that saves
-    continuous view's position has its own matching guard: it only writes
-    `scrollPosition` while `currentScreen === 'continuous'` (an in-memory
+    scroll view's position has its own matching guard: it only writes
+    `scrollPosition` while `currentScreen === 'scroll'` (an in-memory
     variable `setActiveScreen()` also sets). Without it, simply *opening*
     Home — whose content is short, so the window sits near `scrollY` 0 —
-    fired the same global listener and silently overwrote continuous
+    fired the same global listener and silently overwrote scroll
     view's saved position with 0, well before any reload; the reload only
     ever revealed damage that had already happened the moment Home was
     opened.
   - *Saving* the position correctly was only half the fix — *restoring*
-    it has to happen every time continuous view becomes the active screen,
-    not just once at boot. `activateView()`'s `continuous` branch now does
+    it has to happen every time scroll view becomes the active screen,
+    not just once at boot. `activateView()`'s `scroll` branch now does
     the `scrollTo` restore itself (short `setTimeout`, same reasoning as
     before: the container needs a moment to lay out before `scrollTo` has
     a real scrollable height to target), rather than that restore living
     only in `init()`'s one-time startup code. An earlier version had it
     only in `init()`, which meant a straight page *reload* while on
-    continuous view worked (that path goes through `init()`), but
+    scroll view worked (that path goes through `init()`), but
     navigating away to Home or book view and back *mid-session* did not —
     the position was saved correctly the whole time, just never
     re-applied on the way back in. Book view never had this problem
     because its own position restore (`bookSpread` in `localStorage`)
     already lived inside `initBookView()` itself, which runs fresh on
-    every activation regardless of path — continuous view's restore now
+    every activation regardless of path — scroll view's restore now
     follows the same pattern.
-  - The 🏠 icon (`#home-btn`), left of the Book/Continuous toggle
+  - The 🏠 icon (`#home-btn`), left of the Book/Scroll toggle
     in the header, is still always available to go back to Home
     deliberately — clicking it, either of Home's own two option buttons, or
-    the header's Book/Continuous toggle buttons all call
+    the header's Book/Scroll toggle buttons all call
     `activateView()`/`showHome()`, which switch the active screen as part
     of `setViewMode()`/`setActiveScreen()`.
-- Layout mirrors a continuous-view cover card, not a small icon-sized
+- Layout mirrors a scroll-view cover card, not a small icon-sized
   preview: full-width image (`object-fit: contain`, not `cover` — the whole
   image is visible, nothing cropped off the top or bottom to fill a fixed
   box), then the title below it with the same "rule line, title, rule line"
-  styling as the book/continuous title pages, sourced from `data[0]` when
+  styling as the book/scroll title pages, sourced from `data[0]` when
   it's an `insert`-type item (`home.js`'s `coverItem`, read from
   `data[0].blocks[0].images[0]`/`.content`, not a search across the whole
   array — see the **"insert" Item Type** section above) and filtered by
@@ -512,7 +530,7 @@ to a real file) as part of building this structure.
 - Below the cover: an overall read-progress summary
   (`computeProgress`/`getReadBlocks` from `src/core/read-tracking.js`, same
   total-block-count formula as both views), then two side-by-side option
-  cards explaining Book vs. Continuous in plain language (page-by-page vs.
+  cards explaining Book vs. Scroll in plain language (page-by-page vs.
   one long scroll) with a button into each, then settings.
 - **Settings are editable from Home, not just previewed — deliberately not
   a second copy of the settings state.** Every Home control (language
@@ -583,7 +601,7 @@ schema owned by `src/core/settings.js`:
   the equivalent wrappers for their own field.
 - Book view doesn't read `settings` directly — `app.js` calls
   `getActiveLangs()` fresh each time a view is activated (boot or toggle
-  click) and passes the result into `initBookView`/`renderContinuousView`,
+  click) and passes the result into `initBookView`/`renderScrollView`,
   and both views' media toggles wire through the same `toggle-videos`/
   `toggle-qrs` checkboxes. `header.js`'s `updateMediaVisibility()` is the
   only code that reacts to them: it sets `body.show-videos`/`show-qrs` and
@@ -603,7 +621,7 @@ Two related Settings-dropdown controls, both persisted in the one unified
 and `src/core/font-scale.js`.
 
 **Paper size** (`Dynamic` / `A4` / `A3`), applied via `body[data-paper-size]`:
-- *Continuous view*: a live width cap previewing print width only — cosmetic,
+- *Scroll view*: a live width cap previewing print width only — cosmetic,
   **not** real pagination (no page numbers/breaks appear on screen either way).
 - *Book view*: **real** physical pagination — the wider container genuinely
   changes how much content fits per spread (via the `cqi`/`cqh`-based
@@ -624,7 +642,7 @@ and `src/core/font-scale.js`.
   effective print size is written as text into the `#print-page-size
   <style>` element in `index.html` by `applyPaperSize()` — `A3` only for the
   `a3` choice, `A4` otherwise, re-applied on every view toggle (`app.js`'s
-  `setViewMode()`). **Continuous**: the paper size is the printed page
+  `setViewMode()`). **Scroll**: the paper size is the printed page
   (portrait, 15mm margins). **Book**: the paper size is the *sheet you print
   on and fold*, and a book page is half a sheet — A4 sheet → **A5** portrait
   pages, A3 sheet → **A4** portrait pages — with one book page per printed
@@ -634,7 +652,7 @@ and `src/core/font-scale.js`.
   CSS in `book-view.css`: a **named page** (`@page book` with a bottom-centre
   `counter(page)` margin box, `@page book:first` hiding it on the title page)
   applied via `#book-container { page: book }` in `@media print`, so
-  Continuous prints don't get them. They are deliberately not in the
+  Scroll prints don't get them. They are deliberately not in the
   generated text: jsdom's CSS parser rejects nested margin-box at-rules and
   logged "Could not parse CSS stylesheet" on every `applyPaperSize()` call in
   the unit tests. Why single pages: CSS cannot do arithmetic across `@page` margin
@@ -651,24 +669,24 @@ layout.
 - **Insert classification** — `classifyInsert(item, activeLangs)` returns
   `{ block, image, hasContent, kind: 'title'|'photo'|'blank', showId }`. Book
   view maps title → title-style page, photo/blank → standalone page;
-  continuous view renders title/blank as a title-style card and lets a plain
+  scroll view renders title/blank as a title-style card and lets a plain
   photo fall through to a normal row. Add a new insert flavour *here*.
 - **Content helpers** — `hasLangText`, `langsWithText`, `hasAnyText`,
   `imageUrl`, `activeLangCodes`. Don't write `block.content?.kn?.some(l =>
   l.trim() !== '')` in a view; both views iterate `langsWithText(block, langs)`
   (so a new language in `KNOWN_LANGS` needs no view change besides a `.col-xx`
-  style). `imageUrl` accepts absolute URLs everywhere (continuous inline
+  style). `imageUrl` accepts absolute URLs everywhere (scroll inline
   images previously ignored them).
 - **Read tick** — `buildReadTick(block, { isRead, totalBlockCount, onToggle })`.
-  Continuous passes an `onToggle` that also marks the row read.
+  Scroll passes an `onToggle` that also marks the row read.
 - **Video card** — one markup, `.media-wrap > .video-card + .qr-code`, from
   `createVideoCard()`; QR source is 200px (printed up to 80px). **The play
   badge is one rule**, `.video-card a::after` in `src/core/media.css`, sized by
   `--play-size` / `--play-inset` / `--play-font` (book view sets them on
-  `.book-card`; defaults are continuous view's). To hide or restyle the badge
+  `.book-card`; defaults are scroll view's). To hide or restyle the badge
   everywhere, that is the only place. Each view only *lays out* the shared
   elements (`.book-card .media-wrap` … in `book-view.css`); anything
-  continuous-only on the shared classes is scoped under `.col-media`.
+  scroll-only on the shared classes is scoped under `.col-media`.
 - **Print spacing** — `src/core/print-vars.css`. Only values that already matched
   in both views were centralised (orphans/widows, the gap under a Ref strip,
   the gap between blocks); per-view numbers (photo caps, card padding) stay
@@ -693,8 +711,8 @@ the photo's pixels support*:
   (so the 0.5px frame hugs the picture — no letterbox bands) and every
   `.book-image` has `max-width: min(100%, --nw × 96/--min-dpi)`. Print sets
   `--min-dpi: 150`, `--img-cap` 145mm (A4 sheet) / 215mm (A3 sheet).
-- Continuous (print, standalone photos): same formula using `100cqw` (the
-  `.col-media` is a size container). **Continuous prints scaled**: it lays out
+- Scroll (print, standalone photos): same formula using `100cqw` (the
+  `.col-media` is a size container). **Scroll prints scaled**: it lays out
   at 210mm / 297mm and Chrome shrinks it to the 180mm / 267mm printable
   width (scale 0.857 / 0.899), so its `--min-dpi` and `--img-cap` are written
   in layout units (real value ÷ scale). Book has no such shrink.
@@ -710,7 +728,7 @@ the photo's pixels support*:
   a fixed physical width naturally reflows to more lines/pages.
 - Default value lives once in `src/core/font-scale.css`'s `:root` rule;
   `applyFontScale()` overrides it with an inline style on `<html>`. Both
-  screen and `@media print` rules in `continuous-view.css`/`book-view.css`
+  screen and `@media print` rules in `scroll-view.css`/`book-view.css`
   read this **same** property (every content font-size there is
   `calc(Npx * var(--font-scale))`, including inside `clamp()`), so print
   can never silently drift out of sync with what's shown on screen.
@@ -746,15 +764,15 @@ overflowing item via the parent's box-alignment (`align-items`/
 clipped and unreachable no matter how far you scroll, because the browser's
 scrollable-overflow calculation for centered flex/grid items only accounts
 for the end direction. `margin: auto` centering on the child itself doesn't
-have this bug (this is the standard, documented workaround). Continuous
-view was never affected — `#continuous-container` was already centered with
+have this bug (this is the standard, documented workaround). Scroll
+view was never affected — `#scroll-container` was already centered with
 `margin: 40px auto`, not flex `align-items`.
 
 ---
 
-## Focus / Zen Mode — ✅ Current
+## Full screen / Zen Mode — ✅ Current
 
-A header button (`#zen-mode-btn`, "⛶ Focus") that hides the entire
+A header icon button (`#zen-mode-btn`, the full-screen arrows icon) that hides the entire
 `.app-header` (search, view toggle, settings) via a `body.zen-mode` class,
 and best-effort requests real browser Fullscreen so the browser's own
 chrome (tabs, address bar) gets out of the way too. Works identically from
@@ -786,7 +804,7 @@ both views.
   with no visible way back in.
 - `body.zen-mode #book-container { min-height: 100vh; }` reclaims the 60px
   the header would otherwise have occupied, rather than leaving a dead gap
-  at the top — continuous view has no equivalent header-height assumption
+  at the top — scroll view has no equivalent header-height assumption
   to correct.
 
 ---
@@ -804,7 +822,7 @@ both views.
     denominator of the `✓ N/total read` progress counter.
 - Book view previously rendered a tick on every block unconditionally
   (including inline image-only blocks) — this was a real inconsistency with
-  continuous view's rule, fixed as part of this merge by having
+  scroll view's rule, fixed as part of this merge by having
   `createBookCard` check `isBlockTrackable(block)` before rendering a tick,
   and `initBookView`'s `totalBlockCount` filtering the same way.
 - A standalone image *item* (`item.type === 'images'`) never had a tick
@@ -813,30 +831,30 @@ both views.
 - `computeProgress(readSet, totalBlockCount)` computes the counter.
 - Read state persists in `localStorage` under `readBlocks`, shared between
   both views (marking something read in book view shows as read in
-  continuous view and vice versa — same key, same block IDs).
+  scroll view and vice versa — same key, same block IDs).
 
 ---
 
 ## Card Type Colours (`src/core/card-types.css`) — ✅ Current
 
-| Type | Continuous border/bg | Book border/bg |
+| Type | Scroll border/bg | Book border/bg |
 |---|---|---|
 | `question` (item) | `#d32f2f` / `#ffebee` | `#c0392b` |
 | `answer` (item) | `#4caf50` / `#f1f8e9` | `#27ae60` |
 | `images` (item) | `#607d8b` / `#fafafa` | `#607d8b` |
 | `note` (block) | `#b38f4f` / `#fdfaf2` | `#b38f4f` / `#fdfaf2` |
-| `mantra` (block) | `rgb(255,0,0)` / `rgb(249,126,3)` | `rgb(255,0,0)` / `rgb(249,126,3)` — kept identical to continuous, unlike the rest of this table |
+| `mantra` (block) | `rgb(255,0,0)` / `rgb(249,126,3)` | `rgb(255,0,0)` / `rgb(249,126,3)` — kept identical to scroll, unlike the rest of this table |
 | `shloka` (block) | `#fbc02d` / `#fff9c4` | `#d4a017` / `#fffde7` |
 
 Book view intentionally uses lighter tints and thinner borders (3px vs.
-4-5px) than continuous view — print-friendly, minimal ink, per the original
+4-5px) than scroll view — print-friendly, minimal ink, per the original
 book-view design intent (mantra is the deliberate exception noted above).
 No container-id scoping needed (see **Module boundaries** above).
 
 **Item type vs. block type — two different colour roles, not one.**
 `question`/`answer`/`images` only ever apply to an *item* (a Q&A pair or an
 images group); `note`/`mantra`/`shloka` only ever apply to a *block*
-nested inside one. Continuous view keeps these as two genuinely separate
+nested inside one. Scroll view keeps these as two genuinely separate
 DOM elements — the outer `.card.X` (item) and, nested inside it, the
 `.block-row.X` (block) — so both colours are simply, independently visible:
 the item's border at the true left edge, the block's own border a little
@@ -853,7 +871,7 @@ green to `.book-card.images`'s own colour). Fixed without touching the
 merged-classes structure in `book-view.js`:
 - The three **item**-type rules keep `border-left-color` (the true border,
   at the left edge) — `.images` is additionally guarded with
-  `:not(.question):not(.answer)`, since continuous view has no
+  `:not(.question):not(.answer)`, since scroll view has no
   `.block-row.images` equivalent (an images block nested in a
   question/answer gets no extra colour of its own there either — book view
   now matches, rather than letting `.book-card.images` win the cascade
@@ -865,7 +883,7 @@ merged-classes structure in `book-view.js`:
   CSS trick for a second "border" without a second element. Since it's a
   different property than `border-left-color`, it can never compete with
   the item's own border colour — both are visible side by side, same as
-  continuous view's two real nested elements, rather than one flatly
+  scroll view's two real nested elements, rather than one flatly
   overwriting the other.
 
 ---
@@ -893,7 +911,7 @@ approach works correctly for navigation/pagination purposes, but:
 
 ## Print (Book View) — ✅ Current, but different mechanism than documented
 
-`@media print` in `book-view.css` hides `.app-header`, `#continuous-container`,
+`@media print` in `book-view.css` hides `.app-header`, `#scroll-container`,
 `#back-to-message`, and `.book-nav`, then forces `.book-columns` to
 **keep** `column-count: 2` (not reflow to a single column — the two
 print-facing columns are the same "left page / right page" structure as a
@@ -1000,7 +1018,7 @@ leaking into print without a strong-enough print-side override:**
   `test/unit/data.test.js`, `src/core/blocks.test.js`, `src/core/media.test.js`,
   `src/core/read-tracking.test.js`, `src/core/settings.test.js`,
   `src/core/paper-size.test.js`, `src/core/font-scale.test.js`, `src/header/header.test.js`,
-  `src/views/continuous/continuous-view.test.js`, `src/views/book/book-view.test.js`.
+  `src/views/scroll/scroll-view.test.js`, `src/views/book/book-view.test.js`.
 - **E2E** (Playwright, `test/e2e/` — mirrors `src/views/`, see **Directory
   Structure** above for why):
   - `test/e2e/book/`: `book-view.test.js`, `book-view-print.test.js`
@@ -1008,14 +1026,14 @@ leaking into print without a strong-enough print-side override:**
     with a full-page screenshot — see its own header comment for why both;
     also includes Dynamic/A4/A3 print screenshots), `book-view-screenshots.test.js`
     (+ `-snapshots/`), `book-print-regressions.test.js`.
-  - `test/e2e/continuous/`: `continuous-view-print.test.js` (same
+  - `test/e2e/scroll/`: `scroll-view-print.test.js` (same
     assertion+screenshot pairing as book's equivalent, plus Dynamic/A4/A3
-    print screenshots), `continuous-view-screenshots.test.js`
+    print screenshots), `scroll-view-screenshots.test.js`
     (+ `-snapshots/`), `language-filter.test.js`, `media-visibility.test.js`,
     `read-tracking.test.js`, `reply-excerpt.test.js`, `site-preview.spec.js`.
   - `test/e2e/core/`: `paper-size-font-scale.test.js`, `zen-mode.test.js`,
     `read-tracking.test.js`, `language-filter.test.js` — see the note below
-    on the last two; they were originally miscategorized into `continuous/`.
+    on the last two; they were originally miscategorized into `scroll/`.
   - `test/e2e/test-utils.js`: shared helpers, not a test file itself
     (doesn't match `*.test.js`/`*.spec.js`, so Playwright doesn't try to
     run it) — currently just `hasClass()`, see the gotcha below.
@@ -1041,7 +1059,7 @@ element's own base class could contain the substring being matched,
 - `playwright.config.js` explicitly sets `reporter: [['html', {open:'never'}], ['list']]`
   — without this, no reporter writes an HTML report at all (Playwright's
   built-in default doesn't). `testDir`/`testMatch` needed no changes for the
-  `book`/`continuous`/`core` split — Playwright recursively discovers
+  `book`/`scroll`/`core` split — Playwright recursively discovers
   `*.test.js`/`*.spec.js` under `testDir` by default.
 - Screenshot baselines are Linux-only (`*-linux.png`), generated via a
   dedicated `update-snapshots.yml` GitHub Actions workflow rather than
@@ -1078,11 +1096,8 @@ element's own base class could contain the substring being matched,
 - Caption/user-authored text inserted via `innerHTML` in a few places is not
   HTML-escaped — low real risk since `data.json` is author-controlled
   content, not user input.
-- Search in book view (`searchBookView`) jumps to the first spread
-  containing a text match by scanning rendered `.book-card` elements'
-  `offsetLeft` — works, but has no highlighting of the matched text itself
-  (unlike continuous view's filter, which the user visually confirms by
-  what's left on screen).
+- Picking a search result in Book view turns to the spread that holds the block (`jumpToBlock`, using the rendered
+  card's `offsetLeft`). The matched text itself is not highlighted on the page.
 - **No real printed page numbers.** `.book-static-foot`'s on-screen numbers
   are JS-computed from spread index and explicitly hidden in print
   (`display: none !important` — see **Print** above); print itself has no
@@ -1136,8 +1151,8 @@ the core requirement without needing a separate render pass.
   shows the whole card; a **block id** shows just that block. Ids only — never numbers — so reordering never breaks links.
 - `src/core/share.js` (pure: parse/build links, what a link resolves to), `src/core/share-ui.js` (the share icon and the sheet:
   bottom sheet on phones, popover beside the icon on wide screens; Copy link, native "Share…" where the browser has it),
-  `src/core/share.css`. Icons: every block in both views, plus one per card in continuous view. Hidden in print.
-- The page a link opens (`renderSharedView` in `app.js`) is the continuous renderer fed only the shared items, with
+  `src/core/share.css`. Icons: every block in both views, plus one per card in scroll view. Hidden in print.
+- The page a link opens (`renderSharedView` in `app.js`) is the scroll renderer fed only the shared items, with
   `opts.indexData` = full data so labels (A-3.2) and the question excerpt above a shared answer still resolve. It has a
   plain-text title bar and **no header, Home, book view or links** — and it never touches the visitor's saved
   `lastScreen` / `viewMode` / scroll / read ticks. Editing the hash while open reloads the page into the right mode.
@@ -1148,12 +1163,13 @@ the core requirement without needing a separate render pass.
 
 ---
 
-## AI assistant ("Ask the book") — ✅ Phase 1 current
+## AI assistant ("Ask AI") — ✅ Phase 1 current
 
-Opt-in (**Settings → 💬 AI assistant: Off | Cloud | Local**, setting `aiEngine`
-in `src/core/settings.js`, default `off`). A header **Ask** button appears only when
-the chosen engine is usable; it opens an overlay drawer (an overlay, never a
-column, so book pagination is unaffected; hidden in print).
+Opt-in (**Settings → AI assistant: Off | Cloud | Local**, with a Configure button for Cloud and Local, setting `aiEngine`
+in `src/core/settings.js`, default `off`). An **Ask AI** chip inside the header search box appears only when
+the chosen engine is usable; it opens the side panel (hidden in print). The panel
+behaves exactly like the Study panel, because both use `src/core/panel-layout.js`: on a window at least 1000px wide the page
+makes room for it and the header keeps its full width; on a narrower window or a phone it is an overlay.
 
 ```
 ai/
@@ -1161,7 +1177,7 @@ ai/
 ├── retrieval.js       in-browser BM25 + tag boost over data.json, spelling-folded Latin terms (no build step)
 ├── prompt.js          system rules, message building, [A-3.1] citation parsing
 ├── rag.js             single-shot RAG: retrieve -> one engine call
-├── ai-panel.js / .css Settings picker, Ask button, drawer, citation chips
+├── ai-panel.js / .css Settings picker, Ask button, drawer, citation chips (page layout: core/panel-layout.js / .css)
 ├── engines/           cloud.js (via proxy), custom.js (reader's own service + key), local.js (WebLLM/WebGPU), index.js
 ├── ai-config.js       the Configure dialog (on-device size; own service and key)
 └── proxy/             worker.js (+ test), wrangler.toml, README.md — the Cloud proxy (deployed separately, not part of the site)
@@ -1258,8 +1274,9 @@ ai/
   Once compatibility mode has worked it is remembered (localStorage key `aiLocalCompat`,
   expires after 30 days, tied to the model id) so reloads skip the failing build.
 - **Drawer behaviour:**
+  - Only one of the Ask AI and Study panels is open at a time (opening one closes the other). Closing with the close button or Esc from inside the panel puts focus back on the Ask AI button.
   - Resize by dragging its left edge (arrow keys too; double-click or Home resets), or the ⤢ button for a wide reading size. Width is saved in Settings (`aiPanelWidth`).
-  - A citation chip opens the passage in the view the reader is already using (Book turns to the right spread; Continuous scrolls to it). If the drawer would sit on top of that passage it steps aside to a "Back to answer" button instead of vanishing; one tap restores the same conversation.
+  - A citation chip opens the passage in the view the reader is already using (Book turns to the right spread; Scroll scrolls to it). If the drawer would sit on top of that passage it steps aside to a "Back to answer" button instead of vanishing; one tap restores the same conversation.
   - "Show N more matching passages" lists further matches (up to 12) for broad one-word queries.
   - "really?" and other follow-ups with no searchable words: searched together with the previous question; the on-device model isn't asked again (it would only repeat itself), the hosted model is.
 - **Done, partly:** the conversation now survives a reload (sessionStorage, this tab only, last 24 entries; see "Surviving a
@@ -1290,8 +1307,29 @@ ai/
   (`engines/model-files.test.js`) and the real Cache API plus a real folder handle (`test/e2e/core/model-files.test.js`, using a
   small stand-in model); the real multi-GB model and the real folder picker were not exercised. **Verify on his machine:** save
   after a real download, clear site data, load, confirm Local starts with no network traffic.
-- **Idea, not built:** `navigator.storage.persist()` before the first download would protect the model from the browser's
-  automatic eviction under disk pressure (not from the reader clearing data, which is what the folder copy is for).
+- **Built, not yet verified in a real browser: persistent storage, a download folder, and download-into-a-folder-first** (`engines/model-folder-memory.js`,
+  `downloadModelToFolder` in `engines/model-files.js`, hooks in `engines/local.js`, the offers in `ai-panel.js`, the folder row in Configure). (1) When Local's
+  first use starts (the click that sends a question, never page load) the engine calls `navigator.storage.persist()` without waiting for the answer; it only
+  stops automatic eviction, not the reader clearing site data. (2) Everything works on the **selected size only**: Save copies just that size from the
+  browser's cache, Load restores just that size (a folder without it says so), and the manifest keeps other sizes already listed. (3) **Configure, \"On-device
+  model\":** each size shows tags (In browser / Not in browser / Not downloaded, and In folder once the folder is readable). The browser tag is found by
+  looking in the cache for the model id's usual address (`MODEL_HOST`), without loading WebLLM, so it is best effort and cosmetic. Folder row: Choose folder
+  (picker with write access, remembered at once), Change, Forget, and Check folder when the browser hasn't allowed reading it yet. Buttons depend on the
+  selected size: Load X now (in folder, not in browser), Download X into folder (in neither), Save X to folder (only in browser); Save uses the remembered
+  folder when write access is granted. \"Load from a folder\" is only a fallback link for browsers without a folder picker (Firefox, Safari): it loads the selected size through a file input, and those browsers show no download folder row. In Chrome and Edge, Change\u2026 plus Load now covers loading from any folder. (4) Just before Local would download (model not
+  completely cached) the panel loads the selected size from the remembered folder (no question if the browser still allows reading, one click otherwise);
+  if the folder has no copy, or none is chosen, it downloads into the chosen folder (no question if write access is still granted, otherwise one click) or
+  offers \"Choose a folder / Browser only\" (Chrome/Edge on a computer only). `downloadModelToFolder` streams one model (config, file list, weights,
+  tokenizer files, compiled code) to disk, keeps weight files already there at the right size (a resumed download), checks sizes, writes the manifest last;
+  then `loadModelsFromFolder` puts it in the cache. Tokenizer files and compiled code are best effort (WebLLM fetches a missing one itself); the tokenizer list
+  comes from `tokenizer_files` in mlc-chat-config.json, assumed, not yet checked against the real file. The Configure download button fetches the normal
+  (f16) build; if the device needs the compatibility build, Local's first start offers that one. It costs disk space twice (folder + browser) and a second
+  pass of copying. Declining, cancelling or any failure leaves the normal browser download to go ahead; Stop stops. Unit tests with fakes
+  (`model-files.test.js`, `model-folder-memory.test.js`, `ai-panel-folder.test.js`, `ai-config.test.js`); real IndexedDB check in
+  `test/e2e/core/model-folder-memory.test.js` (not run yet); the \"Choose a local model\" dialog has layout checks and screenshot baselines in
+  `test/e2e/core/model-dialog.test.js` (baselines not generated yet: run `npm run test:update-snapshots` or the Update Playwright Snapshots workflow once, and review the images). **Verify on his machine:** choose a folder, download a size into it, clear site data, reopen
+  Configure (tags, Load now), change the size; the permission prompt after a browser restart; the folder holds the tokenizer files and Local starts with
+  no further downloads.
 - **TODO (decide later):** keep or remove the optional Anthropic backend in the proxy (`BACKEND = "anthropic"`, off by default;
   the free Workers AI backend is the default). He tests with his own Anthropic key meanwhile.
 - **Done (after the tags review, 2026-11-16):** the tag boost already existed (a tag hit counts as 3 body hits) and works with the
@@ -1342,6 +1380,9 @@ Three kinds of evidence, best first (`src/ai/video-nav.js`):
    Every track is searched by its own words and times, so a Kannada or English question can find a second in a
    Hindi-spoken video. A hit from a translated track is labelled "Machine-translated ... check by listening": by
    "Gemini from this video's transcript" when the track has `via: "gemini"`, otherwise "from YouTube's captions".
+   YouTube's auto-captions also mark non-speech in square brackets (`[संगीत]`, `[Music]`, `[Applause]`). These are removed
+   when a transcript is read (short bracketed bits only; a cue that was only a tag disappears), so a tag is never searched
+   or shown in a snippet. This is done in `src/ai/video-nav.js`, so it applies to the transcripts already saved.
 3. **The passage's own video** — a video attached to a block the answer shows is always offered, from its start
    (or the `?t=` already in its link), even if no word of the question matched inside it.
 
@@ -1401,8 +1442,17 @@ the same language; other tracks stay. A video spoken in Kannada gets only Englis
 **One request = a batch of cues, both languages.** Cues go out as `{i, t}` with the three cues before the batch as
 context; the answer must contain every `i` exactly once, a non-empty text for each language, nothing unknown, the right
 script (Kannada letters for `kn`, Latin for `en`) and a plausible length. Anything else throws away the *whole* answer,
-and the batch is asked again in two halves, down to a single cue; a cue that never comes back right is **left out** (a gap,
-never a shifted timestamp) and a rerun tries just those. Alignment is checked; **meaning is not**.
+and what happens next depends on what was wrong:
+- **One named cue is unusable** (not in the language, empty, absurd length): that cue is taken out and asked alone, and the
+  cues before and after it are asked as two batches (3 requests instead of a halving chain). A cue that is wrong again alone,
+  twice, is **kept unchanged** in the alt track, which is what the prompt asks for with a garbled shloka anyway (the log says
+  "kept unchanged"). Three such cues in a row with no good batch between stop the run ("the model is not working"), so a
+  broken model cannot turn a whole video into copies of the Hindi.
+- **The answer is broken as a whole** (bad JSON, unknown or repeated ids, cues missing): the batch is asked again in two
+  halves, down to a single cue; a cue that still fails is **left out** (a gap, never a shifted timestamp) and a rerun tries
+  just that one. After such a failure the next batches are half as big (down to 8, or to `--batch` if smaller), and after
+  three good ones they grow back, because long answers break more often.
+Alignment is checked; **meaning is not**.
 
 **Faithful, not corrected: what really happens.** The prompt says to translate what the captions say (mistakes included)
 and to give back unchanged any cue that is not intelligible speech, such as a Sanskrit/Prakrit shloka the recogniser
@@ -1417,7 +1467,7 @@ the reliable way to point at a shloka.
 **Glossary (`scripts/glossary.json`).** Entries `{ hi: [spellings the captions may use], kn, en }`; only the entries whose
 Hindi occurs in a batch are sent with it (for a video spoken in Kannada, those whose Kannada spelling occurs, so its English follows the glossary too), so the Kannada spellings follow the book (86 terms: 68 seed terms plus 18 added after the first real run, e.g. प्रशस्त -> ಪ್ರಶಸ್ತ because Gemini had written ಪ್ರಶಸ್ತಿ, "award"; `inBook` counts how often
 the Kannada spelling occurs in `data.json`; `check: true` marks the 18 that are suggestions the book does not contain yet).
-Edit it freely, then rerun with `--force` for a video to redo it. Not wired to `notes-to-blocks.js` (it could be).
+An entry may also carry `knAlso`: other Kannada spellings of the same term (written as two words, or with samyak instead of samyag, which the book mixes), used only to find the term in a video spoken in Kannada; what a translation writes is always the entry's `kn`. Searching does not depend on the spelling: a Kannada question finds the right cue whether the transcript says `ಸಮ್ಯಗ್ದೃಷ್ಟಿ`, `ಸಮ್ಯಗ್ ದೃಷ್ಟಿ` or `ಸಮ್ಯಕ್ ದೃಷ್ಟಿ` (tested on the real search code). An entry may carry `not`: Hindi words that begin like one of its spellings but mean something else (`धर्मेंद्र` is not `धर्म`, `आगमन` "arrival" is not `आगम`, `इंद्रिय` "sense" is not `इंद्र`), so they do not pull the entry's line into the prompt; the six in the file were found by listing the words that begin like a glossary spelling in the real transcripts. Edit it freely, then rerun with `--force` for a video to redo it. Not wired to `notes-to-blocks.js` (it could be).
 
 **Free tier, stated plainly.** The script makes about one request every 7 s, waits `--cooldown` after a 429 and stops
 after 3 in a row, saving everything done. Google no longer publishes one fixed free-tier table and the numbers differ per
@@ -1434,6 +1484,28 @@ Errors that asking again cannot fix (bad key, retired model: HTTP 4xx other than
 made with `retries: 0`, so this script is the only retry layer and every counted request is one real call to Google; `--timeout`
 defaults to 90 s (the shared client's own default is 240 s, which makes one hung request take four minutes).
 
+**Together with the shared client (`scripts/lib/gemini.js`).** After a busy server (429, 5xx, timeout) the client marks itself
+`unavailable` and then refuses every later call (that is its way of not wasting requests during an outage). So when a call
+fails with `unavailable`, this script waits (`--cooldown` for a 429, `--retry-wait` otherwise), calls the client's `reset()`
+(which lifts only that flag: the model that answered last, the models to skip and the token totals are kept) and asks the same
+batch again; the stop rules (`--max-429`, `--max-transient`) still apply, so an outage costs at most that many real requests.
+Without `reset()` the script falls back to a fresh client from a factory, and without either it stops at once. (Without all
+this, the first busy moment would have ended the whole run.) The client's token totals are printed at the end of a run.
+`GEMINI_MODELS` (comma-separated, in order of preference) lets the client move to the next model on a 429 or a busy server;
+each model has its own free-tier quota, so a second model is a second quota for this job. The track records every model that
+helped make it, for example `"model": "gemini-3.6-flash, gemini-3.8-flash"`. A busy model is not asked again for every call:
+later calls start with the model that answered last, and the preferred one is tried again after a pause. The same quota is shared with the other
+pipelines that use the same key, so run them at other times. When an answer is not valid JSON the client attaches the whole
+answer as `error.raw` and the log line shows the text around the place where it broke.
+
+**Thinking tokens.** Gemini 3 models think before they answer, and those tokens count against the quota and the time even
+though translation needs no reasoning. Seen: `gemini-4-hydrogen` at `GEMINI_THINKING_LEVEL=low` spent about 4,200 thinking
+tokens on top of 3,000 output tokens per 50-cue request and took 26 to 29 s, while `gemini-3.6-flash` with no thinking took
+about 10 s. For this job set `GEMINI_THINKING_LEVEL=minimal`. Some models have no such level (`gemini-3.8-flash` answered
+"Thinking level MINIMAL is not supported"); the client then uses `low` for that model, still far below the model's own
+default, and only gives up the setting altogether if `low` is refused too. The usage line of every call shows the thinking
+tokens, so the effect of the setting can be read from the log.
+
 **Doing it in several sessions (the normal case on a free key).** The run is built to be repeated:
 1. `node scripts/translate-transcripts.js --max-requests 60` (stops by itself when Google refuses; see above).
 2. `node scripts/translate-transcripts.js --check` shows `done`/`todo` per video and how many cues are translated.
@@ -1441,10 +1513,42 @@ defaults to 90 s (the shared client's own default is 240 s, which makes one hung
 4. Commit `assets/transcripts`. Partly translated videos are fine to publish: a track may have fewer cues than the main
    one (a Kannada question then finds hits only in the translated part; Hindi questions still find everything), and the
    next run asks only for the missing cues, even in a video that was stopped halfway.
-Observed in the first real session: 28 requests translated 445 cues (about 16 cues per request instead of the 50 planned),
-because of 3 batches rejected by the checks on the long, shloka-heavy video (garbled short cues that did not come back as
-Kannada or an exact copy, one malformed JSON answer, one length mismatch) and 429s; the third 429 in a row ended the run
-well before `--max-requests`. Expect roughly 100 to 300 requests for the whole job.
+Observed so far (gemini-3.6-flash): the first session translated 445 cues in 28 requests, stopped by 429s well before
+`--max-requests`. A later session of 60 requests translated 463 cues of the long shloka-heavy video (7.7 cues per request) and
+the next one 690 cues across eight videos (11.5 per request), against the 50 planned. About 40 % of the requests were answers
+that failed the checks. In the 60-request session with the best data, 22 of them did: 11 malformed JSON (`Expected ',' or '}'`,
+`Expected ':'`), 6 "not in Kannada" (3 different cues), 4 "has no en/kn" and 1 absurd length. The JSON failures also hit
+small batches (one at 12 cues, broken at character 670), so length is not the whole story; the likely cause is a straight
+double quote inside a translation, which is why the prompt now forbids those (**unverified**; the log line of a JSON failure
+now shows the text around the place where it broke, `near: "…"`, which will show the real cause). Isolating the bad cue,
+keeping it unchanged and the adaptive batch size were added after these logs, to waste fewer requests; their effect on real
+requests is not measured yet. Expect roughly 150 to 300 more requests for the rest of the job.
+
+**The file layout.** Every transcript file has one cue per line (`[seconds, "text"]`), not the whole file on a single line, so
+git and the Pull Request page show exactly the cues that a session added instead of one 300 KB changed line. The files get
+about 6 % bigger raw and about 1 % bigger gzipped (what GitHub Pages sends); they parse exactly as before. The scripts write
+this layout themselves; `node scripts/fetch-transcripts.js --format` rewrites the files that are still on one line (once, in a
+commit of its own, and again at any time: a file already in the layout is left alone).
+
+**Automatic: `.github/workflows/transcripts.yml`.** It runs every day a little after the free Gemini quota resets, when
+`assets/data.json` changes on the default branch, and by hand (Actions -> Transcripts). It continues on the branch
+`bot/transcripts`, translates what is missing (`--max-requests 60`, stopping cleanly when the quota is used up), runs the data
+test and the video-search tests, and puts the result in ONE rolling Pull Request that it updates on every run (CI is started by
+hand, because a commit made with the built-in token starts nothing). It never merges. A video added to `data.json` is found by
+the next run: if it has a transcript it is translated; if not, the run summary lists it. **Fetching** the transcript from
+YouTube is off unless you tick the box (or set the variable `TRANSCRIPTS_FETCH` to `true`), because YouTube often refuses yt-dlp
+from GitHub's servers; if that happens you get a warning and fetch on your own computer instead (`node scripts/fetch-transcripts.js`,
+commit), and the workflow translates the rest. Not tested in real Actions yet: run it once by hand with "report only" ticked,
+then once normally. Do not translate the same videos on your own computer while its Pull Request is open (both write the same
+files), and note that it shares the free quota of the other Gemini pipelines (`TRANSLATE_GEMINI_MODELS` gives it its own models).
+The Pull Request holds only generated files (`assets/transcripts`), never code or workflow changes, which belong in Pull Requests
+of their own; the file layout above keeps its diff to the added cue lines. To keep it reviewable the workflow pauses (and says so in
+the run summary) once the open Pull Request has added `TRANSCRIPTS_PR_MAX_LINES` lines (repository variable, a whole number, default 8000, about a
+week of daily runs, 0 = no limit; anything else falls back to 8000 with a warning in the run). The limit is soft: it is checked when a run starts, so the
+Pull Request can end up to one run's additions above it (1 to 2.5 thousand lines in practice, 6 thousand at the very most): merge it and the next run starts a new one. Runs never overlap (a concurrency group queues them),
+it never runs for Pull Requests or forks (so the Gemini secret is never given to code from a fork), its permissions are only
+contents, pull-requests and actions (the last one only to start CI), and the token is passed only to the two steps that use `gh`.
+The cron time (09:20 UTC) is 1 h 20 min after the quota reset in winter and 2 h 20 min in summer, never before it.
 
 **Limits and to be verified by hand.**
 - **What is verified and what is not.** The script's logic is tested with a fake client (no network). On the real
@@ -1492,3 +1596,21 @@ network anyway; offline, the passage's own video is still named).
   playing at the right second (no network access to YouTube from where this was built).
 - **Idea, not built:** a mark editor, i.e. "open the player, press a key to copy the current time" for writing marks.
   (follow-up/search tools for Cloud), embeddings only if the eval shows a gap.
+
+## Updating the on-device model
+
+The models Local offers, and the WebLLM version that runs them, are data in `src/ai/local-models.js` (the steps are at the top of that file). Nothing updates by itself, on purpose: a model is a 1–5 GB download, a new WebLLM can change GPU behaviour, and a different model can answer differently from the one the prompts in `rag.js` were tuned on.
+
+**What readers see.** When a size's model id changes, a reader who already downloaded the old build (listed under `previous`) is asked before anything downloads:
+
+- in the chat, on their next question with Local: **Update model** or **Skip this version**;
+- in the model dialog (Choose model…): an "Update available" tag on that size, with **Update now** and **Skip this version**.
+
+*Skip this version* keeps the older build running and is remembered for that model id only, on that device (`aiLocalSkip` in localStorage, not in the settings that sync). The next new model is offered again. *Update* downloads the current model, and only after it has loaded is the older build removed from the browser's cache. A failed update loses nothing. A copy saved in a download folder is never touched. A reader with nothing downloaded just gets the current model; a reader using a model server is never asked.
+
+**What you do.**
+- Swap a model: edit `local-models.js` (move the current ids to `previous`, put the new ids in, update `size` and `gpu`), run `npm run webllm:check`, and try real questions on a GPU first. List an old build under `previous` only while it still exists in the pinned WebLLM's list.
+- New WebLLM versions: the weekly workflow (`.github/workflows/webllm-check.yml`, also runnable by hand) opens a Pull Request that changes only the `WEBLLM_VERSION` line when every model id still exists in the newer release (releases younger than 14 days are ignored). The description lists the newer models in that release for you to try. If an id has disappeared the run fails and says which.
+
+Tests: `engines/model-update.test.js`, `ai-panel-update.test.js`, `ai-config-update.test.js`, `local-models.test.js`, `scripts/check-webllm.test.js`.
+

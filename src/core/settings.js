@@ -11,6 +11,7 @@
 // DOM and wired to its control.
 
 import { KNOWN_LANGS, limitLangs } from './langs.js';
+import { readJson, writeJson } from './storage.js';
 
 export const SETTINGS_KEY = 'settings';
 
@@ -20,6 +21,11 @@ export const SETTINGS_KEY = 'settings';
 // that paper's physical proportions too.
 export const PAPER_SIZES = ['dynamic', 'a4', 'a3'];
 const DEFAULT_PAPER_SIZE = 'dynamic';
+
+// Colour theme (see core/theme.js and tokens.css). 'auto' follows the device's light/dark setting and is the
+// default; 'light' and 'dark' override it. Screen only: print is always light. Kept on this device (not synced).
+export const THEMES = ['auto', 'light', 'dark'];
+const DEFAULT_THEME = 'auto';
 
 // AI assistant engine (see ai/). 'off' is the default: 'local' downloads a
 // model of hundreds of MB, and 'cloud' sends the reader's question (plus the
@@ -100,8 +106,7 @@ export function round1(n) {
 
 /** Reads the full settings object, filling in defaults for anything missing/invalid. */
 export function loadSettings() {
-    let saved;
-    try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (_) {}
+    const saved = readJson(SETTINGS_KEY, null);
 
     // At most two languages (see langs.js MAX_ACTIVE_LANGS), registry order.
     const langs = limitLangs(saved?.langs);
@@ -126,6 +131,10 @@ export function loadSettings() {
         offline:      typeof saved?.offline      === 'boolean' ? saved.offline      : false,
         // Study companion (see study/): questions after a section is marked read. Off by default.
         studyCompanion: typeof saved?.studyCompanion === 'boolean' ? saved.studyCompanion : false,
+        // Keyboard shortcuts (see core/shortcuts.js): the single-key ones can be switched off (WCAG 2.1.4). On by default.
+        keyboardShortcuts: typeof saved?.keyboardShortcuts === 'boolean' ? saved.keyboardShortcuts : true,
+        // Keep what the reader types in the study panel (History). On by default; "Keep my typed answers" in History.
+        studyKeepAnswers: typeof saved?.studyKeepAnswers === 'boolean' ? saved.studyKeepAnswers : true,
         aiEngine:     AI_ENGINES.includes(saved?.aiEngine) ? saved.aiEngine : DEFAULT_AI_ENGINE,
         aiCloudSource: AI_CLOUD_SOURCES.includes(saved?.aiCloudSource) ? saved.aiCloudSource : DEFAULT_AI_CLOUD_SOURCE,
         aiLocalModel: AI_LOCAL_TIERS.includes(saved?.aiLocalModel) ? saved.aiLocalModel : DEFAULT_AI_LOCAL_TIER,
@@ -135,6 +144,7 @@ export function loadSettings() {
         aiPanelWidth,
         paperSize,
         fontScale,
+        theme: THEMES.includes(saved?.theme) ? saved.theme : DEFAULT_THEME,
     };
 }
 
@@ -148,7 +158,7 @@ export function saveSettings(partial) {
     // Keep only the known, non-secret fields, so nothing extra (an API key, say) can be saved by accident.
     if ('aiCustom' in partial) merged.aiCustom = loadAiCustom(partial.aiCustom);
     if ('aiLocalServer' in partial) merged.aiLocalServer = loadAiLocalServer(partial.aiLocalServer);
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(merged));
+    writeJson(SETTINGS_KEY, merged);   // if storage is blocked or full the settings still apply for this visit
     // Lets features that follow settings (sync) hear about a change without this file knowing them.
     if (typeof document !== 'undefined') document.dispatchEvent(new CustomEvent('pooja:settings-saved', { detail: { keys: Object.keys(partial) } }));
     return merged;
@@ -157,7 +167,7 @@ export function saveSettings(partial) {
 // CommonJS shim for Jest
 if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, {
-        SETTINGS_KEY, PAPER_SIZES, AI_ENGINES, AI_CLOUD_SOURCES, AI_LOCAL_TIERS, AI_LOCAL_SOURCES, AI_LOCAL_SERVER_DEFAULT_URL, AI_PROVIDERS, AI_PANEL_WIDTH_MIN, AI_PANEL_WIDTH_MAX, AI_PANEL_WIDTH_DEFAULT, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP,
+        SETTINGS_KEY, PAPER_SIZES, THEMES, AI_ENGINES, AI_CLOUD_SOURCES, AI_LOCAL_TIERS, AI_LOCAL_SOURCES, AI_LOCAL_SERVER_DEFAULT_URL, AI_PROVIDERS, AI_PANEL_WIDTH_MIN, AI_PANEL_WIDTH_MAX, AI_PANEL_WIDTH_DEFAULT, FONT_SCALE_MIN, FONT_SCALE_MAX, FONT_SCALE_STEP,
         loadSettings, saveSettings, round1,
     });
 }

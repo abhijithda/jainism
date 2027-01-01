@@ -36,8 +36,8 @@ test('it names the file really written to Drive, and the real ways to sign out a
 
 test('every setting it says is synced is one that really syncs, and device-only ones are called out', () => {
     const { SYNCED_PREFS } = require('../../src/sync/sync-merge');
-    expect(SYNCED_PREFS).toEqual(['langs', 'videos', 'qrs', 'readTracking', 'studyCompanion', 'paperSize', 'fontScale']);
-    ['languages', 'videos', 'QR codes', 'read tracking', 'study companion', 'paper size', 'font size'].forEach(w => expect(page).toContain(w));
+    expect(SYNCED_PREFS).toEqual(['langs', 'videos', 'qrs', 'readTracking', 'studyCompanion', 'studyKeepAnswers', 'paperSize', 'fontScale']);
+    ['languages', 'videos', 'QR codes', 'read tracking', 'study companion', 'keeping your typed answers', 'paper size', 'font size'].forEach(w => expect(page).toContain(w));
     expect(page).toMatch(/offline copy switch and everything about the AI assistant/);
 });
 

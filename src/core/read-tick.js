@@ -1,10 +1,10 @@
 // read-tick.js — The "mark as read" tick button, built once for every view.
 //
-// Continuous and book view each carried an identical copy of this: create
+// Scroll and book view each carried an identical copy of this: create
 // the button, set its title/aria-label/✓ for the current state, and on click
 // toggle the block in storage, repaint the button and refresh the header
 // progress counter. They differed only in what ELSE a view wants repainted
-// (continuous also marks the whole row read) — that is the `onToggle` hook.
+// (scroll also marks the whole row read) — that is the `onToggle` hook.
 
 import { getReadBlocks, saveReadBlocks, toggleBlockRead, updateProgressDisplay } from './read-tracking.js';
 
@@ -47,8 +47,8 @@ export function buildReadTick(block, { isRead = false, totalBlockCount = 0, onTo
 
     tick.onclick = e => {
         e.stopPropagation();
-        const newSet = toggleBlockRead(block.id, getReadBlocks(localStorage));
-        saveReadBlocks(newSet, localStorage);
+        const newSet = toggleBlockRead(block.id, getReadBlocks());
+        saveReadBlocks(newSet);
         const nowRead = newSet.has(block.id);
         paint(nowRead);
         if (onToggle) onToggle(nowRead);

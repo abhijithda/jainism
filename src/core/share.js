@@ -69,7 +69,7 @@ const ITEM_WORD = { question: 'question', answer: 'answer' };
  */
 export function shareTarget(data, id) {
     const { blockById, itemById } = buildBlockIndex(data);
-    let block = blockById[id] || null;
+    const block = blockById[id] || null;
     const item = block ? data.find(i => (i.blocks || []).includes(block)) : itemById[id];
     if (!item) return null;
     const number = itemNumber(item, itemById);

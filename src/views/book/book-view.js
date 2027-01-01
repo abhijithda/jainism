@@ -1,11 +1,16 @@
 // book-view.js — Book spread view powered by CSS Multi-column Layout.
 
 import { createVideoCard, appendLinkedText } from '../../core/media.js';
+import { hydrateIcons } from '../../core/icons.js';
+import { initBookZoom } from './book-zoom.js';
 import { getBookTitle } from '../../core/book-title.js';
 import { getReadBlocks, isBlockTrackable, countTrackableBlocks, updateProgressDisplay } from '../../core/read-tracking.js';
 import { buildReadTick } from '../../core/read-tick.js';
 import { buildShareButton } from '../../core/share-ui.js';
 import { formatIdForDisplay, resolveReference, buildBlockIndex, classifyInsert, langsWithText, imageUrl } from '../../core/blocks.js';
+import { buildTitleTextWrap, titleTextGroups } from '../../core/title-text.js';
+import { isModalOpen } from '../../core/esc-layers.js';
+import { readText, writeText } from '../../core/storage.js';
 
 const state = {
     data: [],
@@ -21,15 +26,22 @@ const state = {
 // Dynamic paper size. Must stay in step with the `@media screen and (max-width: 700px)` block at the
 // end of book-view.css. matchMedia is missing in jsdom (the unit tests), where
 // this falls back to the desktop two-page behaviour.
+//
+// One more case: a side panel (Ask AI or Study) is open beside the book and leaves too little room for two pages
+// (core/panel-layout.js sets body.panel-single). Then Dynamic shows one page, laid out like the phone, from the
+// mirrored `body.panel-single` block at the end of book-view.css.
 const SINGLE_PAGE_QUERY = '(max-width: 700px)';
 
 function pagesPerSpread() {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return 2;
-    if (!window.matchMedia(SINGLE_PAGE_QUERY).matches) return 2;
+    if (typeof window === 'undefined') return 2;
     // A4 / A3 are a deliberate real-paper preview: keep the two-page spread
     // (and let it scroll sideways) exactly as on desktop. Only Dynamic adapts.
     const paper = document.body && document.body.dataset ? document.body.dataset.paperSize : 'dynamic';
-    return (paper === 'a4' || paper === 'a3') ? 2 : 1;
+    const realPaper = paper === 'a4' || paper === 'a3';
+    if (!realPaper && document.body && document.body.classList.contains('panel-single')) return 1;
+    if (typeof window.matchMedia !== 'function') return 2;
+    if (!window.matchMedia(SINGLE_PAGE_QUERY).matches) return 2;
+    return realPaper ? 2 : 1;
 }
 
 // The saved position means something different in each mode (a spread of two
@@ -39,7 +51,7 @@ function storageKey(ppp = pagesPerSpread()) {
 }
 
 function saveSpread() {
-    localStorage.setItem(storageKey(), state.currentSpread);
+    writeText(storageKey(), state.currentSpread);
 }
 
 // ── Card factory (VERBATIM from your original code) ───────────────────────
@@ -91,11 +103,11 @@ function createBookCard(entry, activeLangs, readBlocks) {
         }
     });
 
-    // Same markup as continuous view (.media-wrap > .video-card + .qr-code),
+    // Same markup as scroll view (.media-wrap > .video-card + .qr-code),
     // so the play badge, thumbnail and QR are styled by one set of rules;
     // only the LAYOUT differs per view (see ".book-card .media-wrap" in
     // book-view.css). Visibility follows the body.show-videos / show-qrs
-    // classes, exactly as in continuous view.
+    // classes, exactly as in scroll view.
     (block.videos || []).forEach(v => card.insertAdjacentHTML('beforeend', createVideoCard(v.url)));
 
     if (block.images && block.images.length > 0) {
@@ -138,12 +150,158 @@ function createBookCard(entry, activeLangs, readBlocks) {
 
     return card;
 }
+// ── Insert pages (cover, dividers, front matter, plain photos) ─────────────
+// `langs` is the set of languages to draw: normally the reader's active ones, or a single one when a text page
+// is split by language (see fitTextInserts). `cardId` overrides the DOM id (the extra pages of a split).
+function createInsertCard(item, langs, cardId) {
+    const { block: insertBlock, image: imgData, kind, showId } = classifyInsert(item, langs);
+    const titleStyle = kind === 'title'; // block.content present -> big style
+
+    const card = document.createElement('div');
+    card.className = `book-card ${titleStyle ? 'title-style-page' : 'standalone-image'}`;
+    card.id = cardId || `book-${item.id}`;
+
+    // Same id badge every normal card gets (see createBookCard's
+    // `bid` below) — suppressed only by `hideId: true` (meant for
+    // the front cover), matching scroll view's id-badge rule
+    // exactly. An earlier version never rendered this badge at all
+    // for inserts, in either style, which was a book-view-only
+    // regression once scroll view's badge was restored.
+    if (showId) {
+        const bid = document.createElement('span');
+        bid.className = 'book-bid';
+        bid.textContent = formatIdForDisplay(insertBlock);
+        card.appendChild(bid);
+    }
+
+    if (imgData) {
+        const wrap = document.createElement('div');
+        wrap.className = titleStyle ? 'book-image-wrap title-style-image-wrap' : 'book-image-wrap';
+        const imgEl = document.createElement('img');
+        imgEl.src = imageUrl(imgData.src);
+        imgEl.className = titleStyle ? 'book-image title-style-image' : 'book-image';
+        wrap.appendChild(imgEl);
+
+        if (!titleStyle) {
+            // Small per-image caption — the old plain "images" look.
+            langs.forEach(lang => {
+                const capText = imgData.caption?.[lang];
+                if (capText && capText.trim()) {
+                    const capEl = document.createElement('p');
+                    capEl.className = `book-image-caption lang-${lang}`;
+                    capEl.textContent = capText;
+                    wrap.appendChild(capEl);
+                }
+            });
+        }
+
+        card.appendChild(wrap);
+    }
+
+    // block.content.<lang> is an array of lines/paragraphs, so an
+    // insert's title-style text can span multiple lines just as
+    // easily as a single short title. A page without a picture also
+    // gets a short dash between its languages.
+    if (titleStyle) {
+        card.appendChild(buildTitleTextWrap(insertBlock, langs, { separate: !imgData }));
+        // A text-only page is measured against the page after layout (fitTextInserts): when its languages don't fit
+        // together they are shown one per page, and when one language alone is still too tall it is shrunk to fit.
+        if (!imgData) card.dataset.fitItem = item.id;
+    }
+    return card;
+}
+
+// The height a title-style page can give its text (its own height less padding), or 0 before layout (e.g. jsdom).
+function pageRoom(card) {
+    if (!(card.clientHeight > 0)) return 0;
+    const cs = getComputedStyle(card);
+    return card.clientHeight - (parseFloat(cs.paddingTop) || 0) - (parseFloat(cs.paddingBottom) || 0);
+}
+
+// Does the text of a title-style page need more room than the page has? (Always false before layout.)
+function insertOverflows(card) {
+    const wrap = card.querySelector('.title-style-text-wrap');
+    const room = pageRoom(card);
+    return !!wrap && room > 0 && wrap.offsetHeight > room + 1;
+}
+
+// The smallest the text of a page is ever shrunk to (a share of its normal size). Below this it would be
+// unreadable, so a page that still doesn't fit is left as it is rather than made tiny.
+export const MIN_TEXT_SCALE = 0.6;
+
+// Shrinks the text of a page that is too tall (font size and the gaps between lines, via --ts-scale in
+// book-view.css) until it fits, down to MIN_TEXT_SCALE. Lines don't shrink in proportion to the font because of
+// the fixed minimum size of the font, so it measures again and corrects a few times.
+function shrinkToFit(card) {
+    const wrap = card.querySelector('.title-style-text-wrap');
+    if (!wrap) return;
+    wrap.style.removeProperty('--ts-scale');
+    for (let i = 0; i < 5; i++) {
+        const room = pageRoom(card);
+        const height = wrap.offsetHeight;
+        if (!(room > 0) || height <= room + 1) return;
+        const now = parseFloat(wrap.style.getPropertyValue('--ts-scale')) || 1;
+        const next = Math.max(MIN_TEXT_SCALE, now * (room / height) * 0.98);
+        if (next >= now) return;
+        wrap.style.setProperty('--ts-scale', next.toFixed(3));
+    }
+}
+
+// A text-only insert (e.g. the Namokara list, 17 lines per language) can be too tall for one page. Cutting it
+// off is never acceptable, and shrinking two languages into one page makes them unreadable, so when the
+// languages don't fit together each gets its own page, in the order of the active languages. When they fit
+// together they stay on one page. A page that is still too tall (one language, or a short window) is shrunk a
+// little (shrinkToFit). Rebuilds each such page from scratch, so it also merges a split back when the page has
+// become big enough (a taller window).
+export function fitTextInserts(columns = document.getElementById('book-columns')) {
+    if (!columns) return;
+    const cards = [...columns.querySelectorAll('.title-style-page[data-fit-item]')];
+    const done = new Set();
+    cards.forEach(first => {
+        const id = first.dataset.fitItem;
+        if (done.has(id)) return;
+        done.add(id);
+        const item = state.itemById[id];
+        if (!item) return;
+        const pieces = cards.filter(c => c.dataset.fitItem === id);
+        let result = [createInsertCard(item, state.activeLangs)];
+        first.before(result[0]);
+        pieces.forEach(c => c.remove());
+        if (insertOverflows(result[0])) {
+            const { block } = classifyInsert(item, state.activeLangs);
+            const groups = titleTextGroups(block, state.activeLangs);
+            if (groups.length > 1) {
+                const parts = groups.map((g, i) =>
+                    createInsertCard(item, [g.lang], i === 0 ? undefined : `book-${item.id}-${g.lang}`));
+                result[0].replaceWith(...parts);
+                result = parts;
+            }
+            result.forEach(shrinkToFit);
+        }
+    });
+}
+
+// Runs the fit when the page size, text size or languages changed since the last time (and the book is on
+// screen at all: a hidden book has no size to measure). Returns true when it ran.
+function refitInserts() {
+    const spread = document.getElementById('book-spread');
+    const columns = document.getElementById('book-columns');
+    if (!spread || !columns || !(spread.clientHeight > 0)) return false;
+    const scale = getComputedStyle(spread).getPropertyValue('--font-scale');
+    const key = `${spread.clientWidth}x${spread.clientHeight}|${scale}|${state.activeLangs.join()}|${pagesPerSpread()}`;
+    if (key === state.fitKey) return false;
+    state.fitKey = key;
+    fitTextInserts(columns);
+    return true;
+}
+
 // ── View population ───────────────────────────────────────────────────────
 function populateBookColumns() {
     const columns = document.getElementById('book-columns');
     if (!columns) return;
     columns.innerHTML = '';
-    const readBlocks = getReadBlocks(localStorage);
+    state.fitKey = null;   // fresh cards: measure them again
+    const readBlocks = getReadBlocks();
 
     state.data.forEach(item => {
         // --- 0. HANDLE "insert" ITEMS ---
@@ -151,78 +309,9 @@ function populateBookColumns() {
         // pure blank pages are one item type; core/blocks.js's
         // classifyInsert() tells them apart (title / photo / blank). Each is
         // forced onto its own column, so it never shares a page with
-        // anything else.
+        // anything else. See createInsertCard.
         if (item.type === 'insert') {
-            const { block: insertBlock, image: imgData, kind, showId } =
-                classifyInsert(item, state.activeLangs);
-            const titleStyle = kind === 'title'; // block.content present -> big style
-
-            const card = document.createElement('div');
-            card.className = `book-card ${titleStyle ? 'title-style-page' : 'standalone-image'}`;
-            card.id = `book-${item.id}`;
-
-            // Same id badge every normal card gets (see createBookCard's
-            // `bid` below) — suppressed only by `hideId: true` (meant for
-            // the front cover), matching continuous view's id-badge rule
-            // exactly. An earlier version never rendered this badge at all
-            // for inserts, in either style, which was a book-view-only
-            // regression once continuous view's badge was restored.
-            if (showId) {
-                const bid = document.createElement('span');
-                bid.className = 'book-bid';
-                bid.textContent = formatIdForDisplay(insertBlock);
-                card.appendChild(bid);
-            }
-
-            if (imgData) {
-                const wrap = document.createElement('div');
-                wrap.className = titleStyle ? 'book-image-wrap title-style-image-wrap' : 'book-image-wrap';
-                const imgEl = document.createElement('img');
-                imgEl.src = imageUrl(imgData.src);
-                imgEl.className = titleStyle ? 'book-image title-style-image' : 'book-image';
-                wrap.appendChild(imgEl);
-
-                if (!titleStyle) {
-                    // Small per-image caption — the old plain "images" look.
-                    state.activeLangs.forEach(lang => {
-                        const capText = imgData.caption?.[lang];
-                        if (capText && capText.trim()) {
-                            const capEl = document.createElement('p');
-                            capEl.className = `book-image-caption lang-${lang}`;
-                            capEl.textContent = capText;
-                            wrap.appendChild(capEl);
-                        }
-                    });
-                }
-
-                card.appendChild(wrap);
-            }
-
-            // block.content.<lang> is an array of lines/paragraphs, so an
-            // insert's title-style text can span multiple lines just as
-            // easily as a single short title.
-            if (titleStyle) {
-                const textWrap = document.createElement('div');
-                textWrap.className = 'title-style-text-wrap';
-                const ruleTop = document.createElement('div');
-                ruleTop.className = 'title-style-text-rule';
-                textWrap.appendChild(ruleTop);
-                state.activeLangs.forEach(lang => {
-                    (insertBlock?.content?.[lang] || []).forEach(line => {
-                        if (!line.trim()) return;
-                        const lineEl = document.createElement('div');
-                        lineEl.className = `title-style-text-line lang-${lang}`;
-                        lineEl.textContent = line;
-                        textWrap.appendChild(lineEl);
-                    });
-                });
-                const ruleBottom = document.createElement('div');
-                ruleBottom.className = 'title-style-text-rule';
-                textWrap.appendChild(ruleBottom);
-                card.appendChild(textWrap);
-            }
-
-            columns.appendChild(card);
+            columns.appendChild(createInsertCard(item, state.activeLangs));
             return;
         }
 
@@ -242,7 +331,7 @@ function populateBookColumns() {
 // is looking at: the first card that starts on the current spread, or, when the
 // spread only holds the tail of a long card, the last card that started before
 // it. After the layout changes (rotate, resize) we jump to the spread that now
-// contains that card. Uses offsetLeft, like searchBookView, which ignores the
+// contains that card. Uses offsetLeft, which ignores the
 // sliding transform.
 function findAnchorId(columns, spreadWidth, spreadIndex) {
     if (!columns || !(spreadWidth > 0)) return null;
@@ -258,6 +347,12 @@ function findAnchorId(columns, spreadWidth, spreadIndex) {
     return before ? (before.id || null) : null;
 }
 
+// A fingerprint of how the pages are laid out right now (page size and how many columns the book makes). When it
+// changes the same page number holds different content, so the reader is re-anchored to the card they were on.
+function layoutKeyOf(spread, columns) {
+    return spread && columns ? `${spread.clientWidth}x${spread.clientHeight}:${columns.scrollWidth}` : '';
+}
+
 // ── Spread rendering & Navigation ─────────────────────────────────────────
 export function renderCurrentSpread() {
     const columns = document.getElementById('book-columns');
@@ -270,6 +365,8 @@ export function renderCurrentSpread() {
     
     if (!columns || !spread) return;
 
+    refitInserts();   // may add or remove pages, so before the page count below
+
     const spreadWidth = spread.clientWidth;
     const totalSpreads = Math.max(1, Math.ceil(columns.scrollWidth / spreadWidth));
 
@@ -278,6 +375,7 @@ export function renderCurrentSpread() {
 
     columns.style.transform = `translateX(-${state.currentSpread * spreadWidth}px)`;
     state.anchorId = findAnchorId(columns, spreadWidth, state.currentSpread);
+    state.layoutKey = layoutKeyOf(spread, columns);
 
     // Cover spread (spread 0, when present) is a title page: no running
     // head/footer, no page number — matching how a real printed book
@@ -311,6 +409,10 @@ export function renderCurrentSpread() {
     if (prevBtn) prevBtn.disabled = state.currentSpread <= 0;
     if (nextBtn) nextBtn.disabled = state.currentSpread >= totalSpreads - 1;
 
+    // The thin line under the bar: how far through the book this spread is.
+    const fill = document.getElementById('book-progress-fill');
+    if (fill) fill.style.width = `${totalSpreads > 1 ? Math.round(((state.currentSpread + 1) / totalSpreads) * 100) : 100}%`;
+
 }
 
 export function goToPrevSpread() {
@@ -322,6 +424,19 @@ export function goToPrevSpread() {
 
 export function goToNextSpread() {
     state.currentSpread++;
+    renderCurrentSpread();
+    saveSpread();
+}
+
+export function goToFirstSpread() {
+    if (state.currentSpread <= 0) return;
+    state.currentSpread = 0;
+    renderCurrentSpread();
+    saveSpread();
+}
+
+export function goToLastSpread() {
+    state.currentSpread = Number.MAX_SAFE_INTEGER;     // renderCurrentSpread() clamps it to the last spread
     renderCurrentSpread();
     saveSpread();
 }
@@ -364,29 +479,10 @@ export function jumpToBlock(blockId) {
 }
 
 // ── Search ────────────────────────────────────────────────────────────────
-export function searchBookView(query) {
-    if (!query.trim()) return;
-    const q = query.toLowerCase();
-    const cards = document.querySelectorAll('#book-columns .book-card');
-
-    for (let card of cards) {
-        if (card.textContent.toLowerCase().includes(q)) {
-            // Find which CSS column this card landed in natively
-            const spreadWidth = document.getElementById('book-spread').clientWidth;
-            const spreadIndex = Math.floor(card.offsetLeft / spreadWidth);
-
-            state.currentSpread = Math.max(0, spreadIndex);
-            renderCurrentSpread();
-            saveSpread();
-            return;
-        }
-    }
-}
-
 // ── Print ─────────────────────────────────────────────────────────────────
 // (Video / QR visibility needs no code here: it is the body.show-videos /
 // body.show-qrs classes that header.js's updateMediaVisibility() maintains,
-// same as continuous view.)
+// same as scroll view.)
 
 // Stub function to prevent errors from your existing app.js calls
 export function renderPrintBook() { }
@@ -428,18 +524,37 @@ export function initBookView(data, activeLangs, containerId = 'book-container') 
                 <div class="book-static-foot left" id="book-page-num-left"></div>
                 <div class="book-static-foot right" id="book-page-num-right"></div>
             </div>
+        </div>
 
-            <div class="book-nav">
-                <button class="book-nav-btn" id="book-prev">← Prev</button>
-                <div class="book-jump">
-                    <span class="book-jump-label">Page</span>
-                    <input type="number" id="book-jump-input" min="1" placeholder="1" title="Jump to page">
-                    <span class="book-jump-label" id="book-spread-info"></span>
-                    <button class="book-jump-go" id="book-jump-go">Go</button>
-                </div>
-                <button class="book-nav-btn" id="book-next">Next →</button>
+        <div class="book-nav">
+            <div class="book-nav-side">
+                <button class="book-nav-btn" id="book-prev" aria-label="Previous page"><span class="ic" data-icon="chevron-left"></span><span class="book-nav-text">Prev</span></button>
             </div>
+            <div class="book-jump">
+                <span class="book-jump-label">Page</span>
+                <input type="number" id="book-jump-input" min="1" placeholder="1" title="Jump to page" aria-label="Page number">
+                <span class="book-jump-label" id="book-spread-info"></span>
+                <button class="book-jump-go" id="book-jump-go">Go</button>
+            </div>
+            <div class="book-nav-side book-nav-side--end">
+                <button class="book-nav-btn" id="book-next" aria-label="Next page"><span class="book-nav-text">Next</span><span class="ic" data-icon="chevron-right"></span></button>
+                <div class="book-zoom">
+                    <button class="book-nav-btn book-zoom-btn" id="book-zoom-btn" aria-haspopup="true" aria-expanded="false" aria-controls="book-zoom-menu" aria-label="View size" title="View size"><span class="ic" data-icon="zoom-in-area"></span></button>
+                    <div class="book-zoom-menu" id="book-zoom-menu" role="menu" aria-label="View size" hidden>
+                        <button type="button" class="book-zoom-row" role="menuitemradio" aria-checked="false" data-zoom="page"><span class="ic" data-icon="viewport-tall"></span><span>Fit both pages</span><span class="ic book-zoom-check" data-icon="check"></span></button>
+                        <button type="button" class="book-zoom-row" role="menuitemradio" aria-checked="false" data-zoom="width"><span class="ic" data-icon="viewport-wide"></span><span>Fit width</span><span class="ic book-zoom-check" data-icon="check"></span></button>
+                        <button type="button" class="book-zoom-row" role="menuitemradio" aria-checked="true" data-zoom="actual"><span class="ic" data-icon="zoom-scan"></span><span>100%</span><em>actual size</em><span class="ic book-zoom-check" data-icon="check"></span></button>
+                        <div class="book-zoom-step">
+                            <button type="button" data-step="-1" aria-label="Smaller"><span class="ic" data-icon="minus"></span></button>
+                            <b id="book-zoom-pct">100%</b>
+                            <button type="button" data-step="1" aria-label="Bigger"><span class="ic" data-icon="plus"></span></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="book-progress" aria-hidden="true"><i id="book-progress-fill"></i></div>
         </div>`;
+    hydrateIcons(container);
 
     // Running heads: the title comes from data.json, never hard-coded.
     const bookTitle = getBookTitle(data);
@@ -466,12 +581,13 @@ export function initBookView(data, activeLangs, containerId = 'book-container') 
     });
 
     populateBookColumns();
-    updateProgressDisplay(getReadBlocks(localStorage), state.totalBlockCount);
+    updateProgressDisplay(getReadBlocks(), state.totalBlockCount);
     state.mode = pagesPerSpread();
-    state.currentSpread = parseInt(localStorage.getItem(storageKey()) || '0', 10);
+    state.currentSpread = parseInt(readText(storageKey(), '0'), 10);
     if (!Number.isFinite(state.currentSpread) || state.currentSpread < 0) state.currentSpread = 0;
     attachSwipe(document.getElementById('book-spread'));
 
+    initBookZoom({ reflow: reflowBookView });
     setTimeout(renderCurrentSpread, 150);
 }
 
@@ -508,31 +624,48 @@ export function attachSwipe(el) {
 // land on the spread that now holds the card they were reading (state.anchorId,
 // recorded by renderCurrentSpread under the old layout).
 function syncModeAfterResize() {
+    refitInserts();   // a new page size can split or merge text pages; do it before measuring where the reader is
     const ppp = pagesPerSpread();
-    if (state.mode && state.mode !== ppp) {
+    const spread = document.getElementById('book-spread');
+    const columns = document.getElementById('book-columns');
+    if (state.mode) {
+        // The pages hold different content when the mode changed (phone <-> desktop) or when the page size changed
+        // (window height, paper size, text size, View size). Then the reader stays on the same content, not the same
+        // page number. When nothing changed this is skipped, so resizing never nudges the reader.
+        const key = layoutKeyOf(spread, columns);
+        const changed = state.mode !== ppp || (state.layoutKey && key && key !== state.layoutKey);
         state.mode = ppp;
-        const spread = document.getElementById('book-spread');
         const anchor = state.anchorId ? document.getElementById(state.anchorId) : null;
-        if (anchor && spread && spread.clientWidth > 0) {
-            state.currentSpread = Math.max(0, Math.floor(anchor.offsetLeft / spread.clientWidth));
+        if (changed && anchor && spread && spread.clientWidth > 0) {
+            // +1: a card may start a pixel before its spread (see findAnchorId), and must still count as on it
+            state.currentSpread = Math.max(0, Math.floor((anchor.offsetLeft + 1) / spread.clientWidth));
         }
         saveSpread();
     }
     renderCurrentSpread();
 }
 
+/** Called by book-zoom.js after it changes how big the pages are shown: stay on the same content. */
+export function reflowBookView() {
+    syncModeAfterResize();
+}
+
+// One pending re-layout at a time: a window drag fires dozens of resize events, and each used to queue its own
+// pass (measure, re-anchor, re-render). Now the last event wins, 150ms after things settle.
+let resyncTimer = null;
+function scheduleResync() {
+    clearTimeout(resyncTimer);
+    resyncTimer = setTimeout(syncModeAfterResize, 150);
+}
+
 // Auto-recalculate the sliding distance if user resizes the window
-window.addEventListener('resize', () => {
-    setTimeout(syncModeAfterResize, 150);
-});
+window.addEventListener('resize', scheduleResync);
 
 // A paper-size or font-scale change resizes/rescales the page just like a
 // window resize would (see header.js's notifyLayoutChanged()), but doesn't
 // fire a native 'resize' event on its own — listen for the explicit signal
 // too so pagination (spread width, total page count) doesn't go stale.
-window.addEventListener('pooja:layout-changed', () => {
-    setTimeout(syncModeAfterResize, 150);
-});
+window.addEventListener('pooja:layout-changed', scheduleResync);
 
 // Registered once, at module scope — NOT inside initBookView. That function
 // can run more than once in a session (e.g. re-rendering on every view-toggle
@@ -549,16 +682,19 @@ document.addEventListener('keydown', e => {
     // study panels' answer boxes: moving the caret must not turn the page), to a control that already
     // handled the key (the panel's resize handle), and to the browser when a modifier is held (Alt+Left = Back).
     if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (isModalOpen()) return;     // a dialog is open (the "?" list, share, video): PgUp/PgDn scroll it and the page behind stays put
     if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') goToPrevSpread();
     if (e.key === 'ArrowRight' || e.key === 'PageDown') goToNextSpread();
+    if (e.key === 'Home') { e.preventDefault(); goToFirstSpread(); }
+    if (e.key === 'End') { e.preventDefault(); goToLastSpread(); }
 });
 
 // CommonJS shim for Jest
 if (typeof module !== 'undefined' && module.exports) {
     Object.assign(module.exports, {
         initBookView, renderCurrentSpread,
-        goToPrevSpread, goToNextSpread, jumpToPage, searchBookView,
-        onBookLangChange, renderPrintBook, attachSwipe,
+        goToPrevSpread, goToNextSpread, goToFirstSpread, goToLastSpread, jumpToPage,
+        onBookLangChange, renderPrintBook, attachSwipe, fitTextInserts,
     });
 }

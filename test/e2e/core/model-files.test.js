@@ -18,7 +18,7 @@ test.describe('model files: save to a folder, load back into the cache', () => {
         await page.evaluate(async () => {
             for (const name of await caches.keys()) if (name.startsWith('webllm/')) await caches.delete(name);
             const root = await navigator.storage.getDirectory();
-            try { await root.removeEntry('pooja-model-test', { recursive: true }); } catch (_) {}
+            try { await root.removeEntry('pooja-model-test', { recursive: true }); } catch (_) { /* nothing to clean up */ }
         });
     });
 

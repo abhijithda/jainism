@@ -1,9 +1,9 @@
 // home/home.js — Home: the landing page shown when the app first opens (and
 // whenever the header's Home icon is clicked). NOT a third toggle state
-// alongside Book/Continuous in the data sense — it renders no book content
+// alongside Book/Scroll in the data sense — it renders no book content
 // of its own, just the cover, overall progress, a plain-language choice
 // between the two real views, and settings. app.js owns showing/hiding it
-// relative to #book-container/#continuous-container.
+// relative to #book-container/#scroll-container.
 //
 // Settings here are NOT a second copy: every control below proxies its
 // change onto the corresponding header control (setting its value/checked
@@ -15,15 +15,15 @@
 // is just a second, larger-font, always-expanded place to reach the same
 // switches (the whole point of putting settings here instead of a link).
 
-import { KNOWN_LANGS } from '../core/langs.js';
-import { loadSettings, getActiveLangs } from '../header/header.js';
+import { loadSettings, getActiveLangs, refreshLangPickers } from '../header/header.js';
 import { getReadBlocks, isBlockTrackable, computeProgress } from '../core/read-tracking.js';
+import { hasViewModePreference } from '../core/nav-state.js';
 
 let coverItem = null;
 let allData = [];
 
 function totalBlockCount() {
-    // Same exclusion as book/continuous view: "insert" items (front cover,
+    // Same exclusion as book/scroll view: "insert" items (front cover,
     // dividers) don't count toward read progress even if their block
     // carries title text.
     return allData.reduce((sum, item) =>
@@ -69,8 +69,26 @@ function renderCover() {
 function renderProgress() {
     const el = document.getElementById('home-progress');
     if (!el) return;
-    const { read, total, percentage } = computeProgress(getReadBlocks(localStorage), totalBlockCount());
-    el.textContent = total > 0 ? `✓ ${read}/${total} read (${percentage}%)` : '';
+    const { read, total, percentage } = computeProgress(getReadBlocks(), totalBlockCount());
+    el.replaceChildren();
+    if (total > 0) {
+        const top = document.createElement('div');
+        top.className = 'home-progress-top';
+        const count = document.createElement('span');
+        count.textContent = `${read} of ${total} read`;
+        const pct = document.createElement('span');
+        pct.textContent = `${percentage}%`;
+        top.append(count, pct);
+        const bar = document.createElement('div');
+        bar.className = 'bar';
+        const fill = document.createElement('i');
+        fill.style.width = `${percentage}%`;
+        bar.appendChild(fill);
+        el.append(top, bar);
+    }
+    // The main button: carry on where the reader was, or start if they have not read anything yet.
+    const label = document.getElementById('home-continue-label');
+    if (label) label.textContent = read > 0 || hasViewModePreference() ? 'Continue reading' : 'Start reading';
 }
 
 // Proxy a value onto the real header control and fire the header's own
@@ -82,33 +100,6 @@ function proxyToHeader(headerId, apply) {
     el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-function renderLangList() {
-    const list = document.getElementById('home-lang-list');
-    if (!list) return;
-    const active = getActiveLangs();
-    list.innerHTML = '';
-
-    KNOWN_LANGS.forEach(lang => {
-        const row = document.createElement('label');
-        row.className = 'home-lang-row';
-
-        const chk = document.createElement('input');
-        chk.type = 'checkbox';
-        chk.checked = active.includes(lang.code);
-        chk.addEventListener('change', () => {
-            proxyToHeader(`lang-chk-${lang.code}`, (headerChk) => { headerChk.checked = chk.checked; });
-            refreshHomeView(); // re-sync in case the header enforced "at least one"
-        });
-
-        const labelText = document.createElement('span');
-        labelText.textContent = `${lang.label} (${lang.name})`;
-
-        row.appendChild(chk);
-        row.appendChild(labelText);
-        list.appendChild(row);
-    });
-}
-
 function renderSettingsMirror() {
     const saved = loadSettings();
 
@@ -118,6 +109,7 @@ function renderSettingsMirror() {
     const offline = document.getElementById('home-toggle-offline');
     const study = document.getElementById('home-toggle-study');
     const paperSize = document.getElementById('home-paper-size-select');
+    const theme = document.getElementById('home-theme-select');
     const aiEngine = document.getElementById('home-ai-engine-select');
     const fontDisplay = document.getElementById('home-font-scale-display');
 
@@ -127,10 +119,11 @@ function renderSettingsMirror() {
     if (offline) offline.checked = saved.offline;
     if (study) study.checked = saved.studyCompanion;
     if (paperSize) paperSize.value = saved.paperSize;
+    if (theme) theme.value = saved.theme;
     if (aiEngine) aiEngine.value = saved.aiEngine;
     if (fontDisplay) fontDisplay.textContent = `${Math.round(saved.fontScale * 100)}%`;
 
-    renderLangList();
+    refreshLangPickers();   // the Home copy of the language picker, kept in step with the header's
 }
 
 // Called on boot and every time the Home page becomes visible again (app.js
@@ -167,6 +160,9 @@ export function initHomeControls(data) {
     });
     document.getElementById('home-paper-size-select')?.addEventListener('change', (e) => {
         proxyToHeader('paper-size-select', (headerSelect) => { headerSelect.value = e.target.value; });
+    });
+    document.getElementById('home-theme-select')?.addEventListener('change', (e) => {
+        proxyToHeader('theme-select', (headerSelect) => { headerSelect.value = e.target.value; });
     });
     document.getElementById('home-ai-engine-select')?.addEventListener('change', (e) => {
         proxyToHeader('ai-engine-select', (headerSelect) => { headerSelect.value = e.target.value; });

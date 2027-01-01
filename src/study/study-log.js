@@ -5,16 +5,17 @@
 //   status 'got'    the reader said they knew it
 //   status 'again'  "review later": offered again from the Study panel's review list
 
+import { localStore, readJson, writeJson } from '../core/storage.js';
+import { isPlainObject } from '../core/util.js';
 export const STUDY_LOG_KEY = 'studyLog';
 const MAX_ENTRIES = 500;
 const STATUSES = ['got', 'again'];
 
 /** @returns {Object} id -> {status, desc} */
-export function loadStudyLog(storage) {
-    let saved;
-    try { saved = JSON.parse(storage.getItem(STUDY_LOG_KEY)); } catch (_) { /* unreadable: start fresh */ }
+export function loadStudyLog(storage = localStore()) {
+    const saved = readJson(STUDY_LOG_KEY, null, storage);   // unreadable: start fresh
     const log = {};
-    if (saved && typeof saved === 'object' && !Array.isArray(saved)) {
+    if (isPlainObject(saved)) {
         for (const [id, v] of Object.entries(saved)) {
             if (v && STATUSES.includes(v.status) && v.desc && typeof v.desc === 'object') log[id] = { status: v.status, desc: v.desc };
         }
@@ -22,10 +23,10 @@ export function loadStudyLog(storage) {
     return log;
 }
 
-export function saveStudyLog(log, storage) {
+export function saveStudyLog(log, storage = localStore()) {
     // Keep the most recent entries if it ever grows large (insertion order is time order).
     const entries = Object.entries(log).slice(-MAX_ENTRIES);
-    try { storage.setItem(STUDY_LOG_KEY, JSON.stringify(Object.fromEntries(entries))); } catch (_) { /* full or blocked */ }
+    return writeJson(STUDY_LOG_KEY, Object.fromEntries(entries), storage);   // false when storage is full or blocked
 }
 
 /** Pure: returns a new log with `id` recorded (it moves to the end, as the most recent). */
