@@ -81,6 +81,11 @@ A follow-up answer is written like any other answer, just placed right below the
 - It has **no question of its own**, so it cannot take a number the way an answer under a question does: give it a `num`
   (as `z5xxer` has 20). The PR flags it until you do.
 - If you write any `references` yourself, the agent leaves them alone and links nothing by position.
+- **Interleaving (the author's choice):** follow-ups are normally *not* placed under what they extend. They are appended at
+  the end of the file so the reader is reminded of a topic after other topics (see "Notes for AI assistants and agents" in the
+  README). For such a follow-up, write the `references` yourself (block ids of the earlier content, as the README says): the
+  agent leaves them alone and links nothing by position. The position-based linking below and the `followup: yes` inbox option
+  only cover a follow-up placed right under its target; picking an older answer as the target is not built.
 - Only the item **directly** above counts. A photo or blank page between the two means the agent will not link them; write the
   `references` yourself in that case.
 
@@ -338,4 +343,3 @@ any of the places stops the change.
   `src/study/study-config.test.js` requires every word of a name to be in the book's own text. Example: the book spells
   `ಮಿತ್ಯಾದೃಷ್ಟಿ` once and the config names the topic `Mithya Drishti` with that spelling; changing the book to the more correct
   `ಮಿಥ್ಯಾದೃಷ್ಟಿ` is a good idea, but the config name must change with it.
-
