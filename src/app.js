@@ -3,7 +3,7 @@
 // Both views share the same header; settings apply to whichever view is active.
 
 import { renderScrollView, goBackToMessage, jumpToReference } from './views/scroll/scroll-view.js';
-import { initBookView, onBookLangChange, jumpToBlock } from './views/book/book-view.js';
+import { initBookView, onBookLangChange, jumpToBlock, goBackInBook } from './views/book/book-view.js';
 import { initHeaderControls, applySettings, updateMediaVisibility, getActiveLangs, applyPaperSize, peekHeader } from './header/header.js';
 import { initHomeControls, refreshHomeView } from './home/home.js';
 import { initOffline } from './core/offline.js';
@@ -65,6 +65,10 @@ function setActiveScreen(screen) {
     // decides which (if any) looks selected — same reasoning as the rest
     // of this function: one source of truth instead of each caller having
     // to remember to update it themselves.
+    // A "Back to Message" button belongs to the screen where the reference was followed: never carry it to another.
+    const back = document.getElementById('back-to-message');
+    if (back) back.style.display = 'none';
+
     const homeBtn = document.getElementById('home-btn');
     homeBtn?.classList.toggle('active', screen === 'home');
     if (screen === 'home') homeBtn?.setAttribute('aria-current', 'page'); else homeBtn?.removeAttribute('aria-current');
@@ -89,7 +93,6 @@ function showHome() { setActiveScreen('home'); }
 // ── View mode ─────────────────────────────────────────────────────────────
 function setViewMode(mode) {
     const book       = document.getElementById('book-container');
-    const backBtn    = document.getElementById('back-to-message');
 
     const isBook = mode === 'book';
 
@@ -99,7 +102,6 @@ function setViewMode(mode) {
     setActiveScreen(mode);
 
     if (book)       book.classList.toggle('active', isBook);
-    if (backBtn && isBook) backBtn.style.display = 'none';
 
     // Swap view-specific stylesheets
     const cssScroll = document.getElementById('css-scroll');
@@ -331,9 +333,9 @@ async function init() {
         btn.addEventListener('click', () => activateView(btn.dataset.view))
     );
 
-    // ── Back button (scroll view) ─────────────────────────────────────
+    // ── Back button (after following a reference) ─────────────────────────────────────
     const backBtn = document.getElementById('back-to-message');
-    if (backBtn) backBtn.onclick = goBackToMessage;
+    if (backBtn) backBtn.onclick = () => (getViewMode() === 'book' ? goBackInBook() : goBackToMessage());
 
     // ── Activate the initial screen ──────────────────────────────────────
     // (Scroll view's scroll-position restore now lives inside

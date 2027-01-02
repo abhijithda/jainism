@@ -263,6 +263,11 @@ body.show-read-tracking .book-lang-line {
     font-size: clamp(calc(8px * var(--font-scale)), calc(1.1cqi * var(--font-scale)), calc(12px * var(--font-scale)));
 }
 
+/* The strip is a link to the referred block. The first one also leaves room for the share button in the corner. */
+.book-excerpt[role="button"] { cursor: pointer; }
+.book-excerpt[role="button"]:hover .book-ref { text-decoration: underline; }
+.book-excerpt:first-child { padding-right: 28px; }
+
 .book-ref {
     font-family: monospace;
     font-weight: bold;
