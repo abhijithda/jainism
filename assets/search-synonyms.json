@@ -1,0 +1,27 @@
+{
+  "note": "Optional dataset-specific synonym groups for search and Ask AI (src/ai/retrieval.js). Keep groups tight so out-of-scope queries stay low-scoring. Latin-script single words only (tokenize() already handles trailing -s/-es/-ies and spelling variants like pooja/puja, daana/dana).",
+  "groups": [
+    ["women", "woman", "female", "lady", "stree", "mahila"],
+    ["men", "man", "male", "purusha"],
+    ["monk", "sadhu", "muni", "acharya", "swamiji"],
+    ["layperson", "householder", "shravaka", "shravika", "grihastha"],
+    ["queen", "rani"],
+    ["worship", "pooja", "aaradhana"],
+    ["abhisheka", "anointing", "bathing"],
+    ["offering", "arghya"],
+    ["boon", "wish", "desire", "vara", "varadana"],
+    ["trouble", "obstacle", "difficulty", "problem", "crisis", "sankata", "vighna"],
+    ["god", "gods", "bhagawan", "jinendra", "tirthankara", "jina"],
+    ["deity", "devata", "devi", "demigod"],
+    ["charity", "donation", "giving", "daana"],
+    ["merit", "punya"],
+    ["liberation", "salvation", "moksha", "nirvana"],
+    ["scripture", "agama", "shastra", "grantha"],
+    ["mantra", "stotra", "shloka", "hymn", "prayer"],
+    ["delusion", "superstition", "moodhata"],
+    ["vow", "vrata", "vrati"],
+    ["unrestrained", "asanyami"],
+    ["bow", "salute", "prostrate", "namaskara", "vande"],
+    ["prison", "jail", "imprisoned", "chains", "shackles"]
+  ]
+}

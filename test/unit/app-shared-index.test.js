@@ -36,6 +36,7 @@ test('booting builds no index; Study and Ask AI share one createIndex() call', a
     // bootApp mocks fetch() for data.json; ensure study-config also resolves cleanly if re-queried and cloud POST answers.
     global.fetch = jest.fn(async (url) => {
         if (String(url).includes('study-config.json')) return { ok: true, json: async () => studyConfig };
+        if (String(url).includes('search-synonyms.json')) return { ok: true, json: async () => [] };
         return { ok: true, json: async () => ({ text: 'See [Q-3.1].' }) };
     });
 
@@ -53,11 +54,11 @@ test('booting builds no index; Study and Ask AI share one createIndex() call', a
     document.getElementById('ai-btn').click();
     document.getElementById('ai-input').value = 'shasana devata';
     document.getElementById('ai-send').click();
-    for (let i = 0; i < 20 && document.getElementById('ai-send').disabled; i++) await flush();
+    for (let i = 0; i < 40 && document.getElementById('ai-send').disabled; i++) await flush();
 
     expect(mockCreateIndexSpy).toHaveBeenCalledTimes(1);
     expect(document.getElementById('ai-messages').textContent).toContain('See');
-});
+}, 15000);
 
 test('Ask AI first, then Study also reuses the same single createIndex() call', async () => {
     localStorage.setItem('settings', JSON.stringify({
@@ -70,6 +71,7 @@ test('Ask AI first, then Study also reuses the same single createIndex() call', 
     await bootApp('');
     global.fetch = jest.fn(async (url) => {
         if (String(url).includes('study-config.json')) return { ok: true, json: async () => studyConfig };
+        if (String(url).includes('search-synonyms.json')) return { ok: true, json: async () => [] };
         return { ok: true, json: async () => ({ text: 'See [Q-3.1].' }) };
     });
 
@@ -79,7 +81,7 @@ test('Ask AI first, then Study also reuses the same single createIndex() call', 
     document.getElementById('ai-btn').click();
     document.getElementById('ai-input').value = 'shasana devata';
     document.getElementById('ai-send').click();
-    for (let i = 0; i < 20 && document.getElementById('ai-send').disabled; i++) await flush();
+    for (let i = 0; i < 40 && document.getElementById('ai-send').disabled; i++) await flush();
     expect(mockCreateIndexSpy).toHaveBeenCalledTimes(1);
 
     // 2. Trigger Study by marking a block read in Scroll view.
@@ -87,4 +89,4 @@ test('Ask AI first, then Study also reuses the same single createIndex() call', 
     await flush();
     document.querySelector('#scroll-container .read-tick').click();
     expect(mockCreateIndexSpy).toHaveBeenCalledTimes(1);
-});
+}, 15000);

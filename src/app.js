@@ -10,7 +10,7 @@ import { initOffline } from './core/offline.js';
 import { getViewMode, rememberViewMode, getLastScreen, rememberLastScreen, getScrollPosition, rememberScrollPosition } from './core/nav-state.js';
 import { installVideoModal, openVideoModal } from './core/video-modal.js';
 import { initAi, askWith, collapseToPill, revealTargetWhenSettled, openDrawer } from './ai/ai-panel.js';
-import { createIndex } from './ai/retrieval.js';
+import { createIndex, loadSynonyms } from './ai/retrieval.js';
 import { hydrateIcons } from './core/icons.js';
 import { initSkipLink } from './header/skip-link.js';
 import { initOmnibox } from './header/omnibox.js';
@@ -216,6 +216,8 @@ async function init() {
 
     // The study companion's per-book names (assets/study-config.json). Starts now, never fails, awaited where it is used.
     const studyConfig = loadStudyConfig();
+    // Optional synonym groups for search and Ask AI (assets/search-synonyms.json). Starts now, never fails.
+    const searchSynonyms = loadSynonyms();
 
     try {
         data = await fetch('assets/data.json').then(r => r.json());
@@ -288,8 +290,9 @@ async function init() {
         onAsk: (question) => { closeStudy(); askWith(question); },
     });
     // Built lazily on first use and shared by Ask AI and Study so data.json is indexed at most once.
+    const synonyms = await searchSynonyms;
     let sharedIndex = null;
-    const getIndex = () => (sharedIndex ||= createIndex(data));
+    const getIndex = () => (sharedIndex ||= createIndex(data, { synonyms }));
 
     initAi({
         data,

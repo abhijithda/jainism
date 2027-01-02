@@ -17,7 +17,9 @@ const { createIndex, search, getContext } = require('./retrieval');
 
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'assets', 'data.json'), 'utf8'));
 const { questions } = JSON.parse(fs.readFileSync(path.join(__dirname, 'eval', 'questions.json'), 'utf8'));
-const index = createIndex(data);
+const synonymsPath = path.join(__dirname, '..', '..', 'assets', 'search-synonyms.json');
+const synonyms = fs.existsSync(synonymsPath) ? JSON.parse(fs.readFileSync(synonymsPath, 'utf8')) : [];
+const index = createIndex(data, { synonyms });
 const labelOf = new Map(index.chunks.map(c => [c.id, c.label]));
 
 const answerable = questions.filter(q => q.gold.length);
