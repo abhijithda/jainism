@@ -156,6 +156,19 @@ describe('search (real data.json)', () => {
         // Unrelated short/non-matching word still returns nothing
         expect(search(synIndex, 'fxyzabc', { k: 1 })).toEqual([]);
     });
+
+    test('expands query terms using optional synonym groups at lower weight than exact match', () => {
+        const synthetic = [
+            { id: 'i1', num: 1, type: 'answer', blocks: [{ id: 'b1', num: 1, type: 'paragraph', tags: [], content: { kn: [], en: ['Rule about topicX and topicY.'] } }] },
+        ];
+        const synIndex = createIndex(synthetic, { synonyms: [['topicX', 'aliasOne', 'aliasTwo']] });
+        const exact = search(synIndex, 'topicX', { k: 1 });
+        const viaAlias = search(synIndex, 'aliasOne', { k: 1 });
+        expect(exact).toHaveLength(1);
+        expect(viaAlias).toHaveLength(1);
+        expect(viaAlias[0].chunk.id).toBe('b1');
+        expect(viaAlias[0].score).toBeLessThan(exact[0].score);
+    });
 });
 
 describe('getContext', () => {

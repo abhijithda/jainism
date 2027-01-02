@@ -33,6 +33,7 @@ const OOV_PREFIX_KEY = 4;   // bucket key length for bounded OOV Latin prefix lo
 const OOV_MIN_LEN = 5;      // only fall back for longer unknown Latin tokens
 const OOV_MIN_PREFIX = 5;   // minimum shared prefix length with a known corpus term
 const OOV_WEIGHT = 0.5;     // conservative discount so exact matches always outrank fallbacks
+const SYNONYM_WEIGHT = 0.7; // discount for query-time synonym expansion from optional config
 const LATIN_WORD = /^[a-z]+$/;
 // Kannada and Devanagari (Hindi/Sanskrit/Marathi) are agglutinative or carry vowel signs that Latin folding would
 // strip, so both are indexed as character trigrams. (Devanagari matters for the Hindi video transcripts.)
@@ -76,7 +77,10 @@ export function tokenize(text) {
             for (let i = 0; i + 3 <= chars.length; i++) terms.push(chars.slice(i, i + 3).join(''));
         } else {
             if (STOPWORDS.has(word) || word.length < 2) continue;
-            const stem = word.length > 4 && word.endsWith('s') && !word.endsWith('ss') ? word.slice(0, -1) : word;
+            let stem = word;
+            if (word.length > 4 && word.endsWith('ies')) stem = `${word.slice(0, -3)}y`;
+            else if (word.length > 5 && /(?:sh|ch|ss|x|z)es$/.test(word)) stem = word.slice(0, -2);
+            else if (word.length > 4 && word.endsWith('s') && !word.endsWith('ss')) stem = word.slice(0, -1);
             terms.push(foldLatin(stem));
         }
     }
@@ -84,11 +88,54 @@ export function tokenize(text) {
 }
 
 /**
+ * Builds a folded-token -> sibling-folded-tokens map from optional synonym groups.
+ * Accepts either an array of string arrays or `{ groups: string[][] }`.
+ */
+export function buildSynonymMap(raw) {
+    const groups = Array.isArray(raw) ? raw : (Array.isArray(raw?.groups) ? raw.groups : []);
+    const map = new Map();
+    for (const group of groups) {
+        if (!Array.isArray(group)) continue;
+        // Skip multi-token / trigram-split entries so individual character trigrams aren't cross-mapped across languages.
+        const terms = [...new Set(group.flatMap(entry => {
+            if (typeof entry !== 'string') return [];
+            const toks = tokenize(entry);
+            return toks.length === 1 ? toks : [];
+        }))];
+        if (terms.length < 2) continue;
+        for (const t of terms) {
+            let set = map.get(t);
+            if (!set) { set = new Set(); map.set(t, set); }
+            for (const other of terms) {
+                if (other !== t) set.add(other);
+            }
+        }
+    }
+    return map;
+}
+
+/**
+ * Loads optional synonym groups from JSON next to data.json. Never fails the page:
+ * returns [] when the file is absent, unreachable, or malformed.
+ */
+export async function loadSynonyms(url = 'assets/search-synonyms.json') {
+    try {
+        const res = await fetch(url);
+        if (!res.ok) return [];
+        const raw = await res.json();
+        return Array.isArray(raw) ? raw : (Array.isArray(raw?.groups) ? raw.groups : []);
+    } catch (_) {
+        return [];
+    }
+}
+
+/**
  * Turns the dataset into one searchable chunk per block that has text, plus
  * one per tagged block without text (a photo), marked `textless`.
  * @param {Array} data  parsed data.json
+ * @param {{synonyms?: Array|Object}} [opts]  optional dataset-specific synonym groups
  */
-export function createIndex(data) {
+export function createIndex(data, { synonyms = [] } = {}) {
     const { blockById, itemById } = buildBlockIndex(data);
     const chunks = [];
 
@@ -136,7 +183,8 @@ export function createIndex(data) {
         bucket.push(term);
     }
     const avgLength = chunks.length ? chunks.reduce((s, c) => s + c.length, 0) / chunks.length : 0;
-    return { chunks, df, byPrefix, avgLength, blockById, itemById, data };
+    const synonymMap = buildSynonymMap(synonyms);
+    return { chunks, df, byPrefix, synonymMap, avgLength, blockById, itemById, data };
 }
 
 function containsPhrase(haystack, needle) {
@@ -192,12 +240,19 @@ export function search(index, query, { k = 6, textOnly = false } = {}) {
     const unique = [...new Set(queryTerms)];
     if (!unique.length || !index.chunks.length) return [];
     const termWeights = new Map();
+    const addWeight = (t, w) => {
+        if (index.df.has(t) && w > (termWeights.get(t) || 0)) termWeights.set(t, w);
+    };
     for (const term of unique) {
         if (index.df.has(term)) {
-            termWeights.set(term, 1);
+            addWeight(term, 1);
         } else {
             const fallback = resolveOovTerm(index, term);
-            if (fallback && !termWeights.has(fallback)) termWeights.set(fallback, OOV_WEIGHT);
+            if (fallback) addWeight(fallback, OOV_WEIGHT);
+        }
+        const syns = index.synonymMap?.get(term);
+        if (syns) {
+            for (const syn of syns) addWeight(syn, SYNONYM_WEIGHT);
         }
     }
     if (!termWeights.size) return [];

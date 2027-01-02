@@ -47,6 +47,8 @@ const DATA_URL = new URL('assets/data.json', SCOPE).href;
 const STUDY_CONFIG_URL = new URL('assets/study-config.json', SCOPE).href;
 // Sign-in's client ID (optional too). Saved so Settings looks the same offline.
 const SYNC_CONFIG_URL = new URL('assets/sync-config.json', SCOPE).href;
+// Optional search synonym groups for Ask AI / search. Saved when present; absence never stops install.
+const SEARCH_SYNONYMS_URL = new URL('assets/search-synonyms.json', SCOPE).href;
 
 let precacheRunning = false;
 let slowUntil = 0;
@@ -130,6 +132,10 @@ async function crawlShell() {
     try {
         const res = await fetch(SYNC_CONFIG_URL, { cache: 'reload', credentials: 'same-origin' });
         if (res.ok) saved.set(keyFor(SYNC_CONFIG_URL), res);
+    } catch (_) { /* optional */ }
+    try {
+        const res = await fetch(SEARCH_SYNONYMS_URL, { cache: 'reload', credentials: 'same-origin' });
+        if (res.ok) saved.set(keyFor(SEARCH_SYNONYMS_URL), res);
     } catch (_) { /* optional */ }
     return saved;
 }
