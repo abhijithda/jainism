@@ -153,6 +153,26 @@ describe('failure modes keep the book working', () => {
         await again.engine.syncNow();
         expect(again.auth.getToken.mock.calls.length).toBe(calls + 1);   // only the explicit syncNow above, no tap-triggered retries
     });
+    test('while needs-signin, ticks, visibilitychange, and online do not keep retrying getToken()', async () => {
+        localStorage.setItem(SYNC_STATE_KEY, JSON.stringify({ account: { email: 'a@x.com' }, lastSyncAt: 5 }));
+        const getToken = jest.fn(async () => { throw new Error('interaction_required'); });
+        const { engine } = make({ auth: fakeAuth({ getToken }), now: () => 10 * 60 * 1000 });
+        engine.start();
+        await engine.syncNow();
+        expect(engine.snapshot().status).toBe('needs-signin');
+        const callsAfterFail = getToken.mock.calls.length;
+
+        // Tick / study / setting changes still stamp local metadata, but never schedule another getToken() popup.
+        tick('z');
+        expect(loadMeta(localStorage).read.z).toBe(10 * 60 * 1000);
+        expect(engine.fire).toBeUndefined();
+
+        // Tab resume and online events also stay quiet while needs-signin.
+        Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+        window.dispatchEvent(new Event('online'));
+        expect(getToken).toHaveBeenCalledTimes(callsAfterFail);
+    });
     test('401 from Drive means reconnect; other errors retry later', async () => {
         const drive = fakeDrive(); const { engine, auth } = make({ drive });
         await engine.signIn();

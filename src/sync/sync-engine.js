@@ -99,9 +99,11 @@ export function createSyncEngine({ storage, auth, drive, isKnownId, onApplied, o
     }
 
     function schedule() {
-        if (!state.account) return;
+        // When signed out or waiting for the user to reconnect, don't keep calling GIS in the background
+        // (each requestAccessToken({ prompt: 'none' }) can pop up Google's dialog again).
+        if (!state.account || status === 'needs-signin') return;
         clearTimer(timer);
-        timer = setTimer(() => { timer = null; return syncNow(); }, DEBOUNCE_MS);
+        timer = setTimer(() => { timer = null; if (status !== 'needs-signin') return syncNow(); }, DEBOUNCE_MS);
     }
 
     // Remember when each tick / answer / setting last changed. Recorded even when signed out, so a later sign-in merges correctly.
@@ -119,11 +121,11 @@ export function createSyncEngine({ storage, auth, drive, isKnownId, onApplied, o
             if (keys.length) stamp(m => stampPrefs(m, keys, now()));
         });
         doc.addEventListener('visibilitychange', () => {
-            if (!state.account) return;
+            if (!state.account || status === 'needs-signin') return;
             if (doc.visibilityState === 'hidden') { if (timer) syncNow(); }                       // push what is waiting before the tab goes away
             else if (now() - state.lastSyncAt > RESUME_AFTER_MS) syncNow();                        // pick up what another device did
         });
-        win.addEventListener('online', () => { syncNow(); });
+        win.addEventListener('online', () => { if (status !== 'needs-signin') syncNow(); });
     }
 
     return {
