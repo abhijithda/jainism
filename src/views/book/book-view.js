@@ -72,7 +72,9 @@ function createBookCard(entry, activeLangs, readBlocks) {
             refLabel.className = 'book-ref';
             refLabel.textContent = `Ref: ${formatIdForDisplay(refBlock)}`;
             strip.appendChild(refLabel);
-            const previewLines = refBlock.content?.[activeLangs[0]] || [];
+            // The first chosen language the referred block actually has: some have English only, and must not show blank.
+            const previewLang = langsWithText(refBlock, activeLangs)[0];
+            const previewLines = previewLang ? refBlock.content[previewLang] : [];
             if (previewLines.length) {
                 const preview = document.createElement('span');
                 preview.className = 'book-excerpt-preview';
@@ -80,6 +82,16 @@ function createBookCard(entry, activeLangs, readBlocks) {
                 preview.textContent = text.length > 80 ? text.slice(0, 80) + '…' : text;
                 strip.appendChild(preview);
             }
+            // The whole strip is the link: tap (or Enter / Space) turns to the referred block.
+            strip.setAttribute('role', 'button');
+            strip.tabIndex = 0;
+            strip.title = `Go to ${formatIdForDisplay(refBlock)}`;
+            strip.addEventListener('click', () => jumpToBookReference(refBlock.id));
+            strip.addEventListener('keydown', e => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                jumpToBookReference(refBlock.id);
+            });
             card.appendChild(strip);
         });
     }
@@ -478,6 +490,36 @@ export function jumpToBlock(blockId) {
     return true;
 }
 
+// ── Reference links, and the way back ─────────────────────────────────────
+// The button is shared with Scroll view (#back-to-message, index.html); app.js sends its click to the view on screen.
+// Remembered by card, not page number, so it still lands right after a resize.
+let backStack = [];
+
+function showBackButton(show) {
+    const btn = document.getElementById('back-to-message');
+    if (btn) btn.style.display = show ? 'block' : 'none';
+}
+
+export function jumpToBookReference(blockId) {
+    const from = { id: state.anchorId, spread: state.currentSpread };
+    if (!jumpToBlock(blockId)) return;   // no card for it in the chosen languages: stay put
+    backStack.push(from);
+    showBackButton(true);
+}
+
+export function goBackInBook() {
+    const from = backStack.pop();
+    if (from) {
+        const id = from.id?.replace(/^book-/, '');
+        if (!id || !jumpToBlock(id)) {
+            state.currentSpread = from.spread;
+            renderCurrentSpread();
+            saveSpread();
+        }
+    }
+    showBackButton(backStack.length > 0);
+}
+
 // ── Search ────────────────────────────────────────────────────────────────
 // ── Print ─────────────────────────────────────────────────────────────────
 // (Video / QR visibility needs no code here: it is the body.show-videos /
@@ -504,6 +546,8 @@ export function initBookView(data, activeLangs, containerId = 'book-container') 
     state.containerId = containerId;
     ({ blockById: state.blockById, itemById: state.itemById } = buildBlockIndex(data));
     state.totalBlockCount = countTrackableBlocks(data);
+    backStack = [];
+    showBackButton(false);
     // A cover item, when present, is always the very first entry and always
     // occupies exactly one spread (image page + title page) — see
     // populateBookColumns. Page numbering treats it like a real book's
@@ -696,5 +740,6 @@ if (typeof module !== 'undefined' && module.exports) {
         initBookView, renderCurrentSpread,
         goToPrevSpread, goToNextSpread, goToFirstSpread, goToLastSpread, jumpToPage,
         onBookLangChange, renderPrintBook, attachSwipe, fitTextInserts,
+        jumpToBookReference, goBackInBook,
     });
 }
